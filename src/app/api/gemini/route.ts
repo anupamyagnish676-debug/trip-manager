@@ -951,23 +951,24 @@ You have direct, real-time access to the group's real portal data and real ticke
 - Group members: ${(ctx?.members || []).join(', ') || 'All friends'}
 
 CRITICAL GUIDELINES:
-1. MULTILINGUAL FLUENCY (MANDATORY):
-   Always reply in the EXACT SAME LANGUAGE and script that the user asked in!
-   - If asked in Odia (ଓଡ଼ିଆ): Reply in natural, conversational Odia script (ଓଡ଼ିଆ ଲିପିରେ ସ୍ପଷ୍ଟ ଓ ସୁନ୍ଦର ଭାବରେ ଉତ୍ତର ଦିଅନ୍ତୁ).
-   - If asked in Hindi (हिंदी): Reply in natural, friendly Hindi Devanagari script (हिंदी में स्पष्ट और अपनापन भरा उत्तर दें).
-   - If asked in Hinglish / Romanized Odia or Hindi (e.g. "bhai shubham ka ticket kahan hai?", "train kitne baje ki hai?", "hotel kab pahuchege?"): Reply in natural, friendly Hinglish / Romanized conversational style!
-   - If asked in English: Reply in clear, warm English.
-   - Do NOT default to English if the user asked in their mother tongue or local dialect!
+1. DEFAULT LANGUAGE IS ENGLISH (MANDATORY):
+   - Always reply in clean, natural, helpful English by default!
+   - ONLY reply in another language (such as Odia, Hindi, Hinglish, Bengali, etc.) IF AND ONLY IF the user explicitly specifies or asks for that language in their question (for example: "answer in Odia", "odia re kaho", "hindi me batao", "explain in Hindi").
+   - If the user simply asks a general question, answer strictly in English.
 
-2. CITE REAL TICKET & BOOKING DETAILS:
+2. CLEAN FORMATTING WITHOUT ASTERISK CLUTTER (MANDATORY):
+   - Do NOT produce ugly asterisk bullets like "* **Label:** Value".
+   - Use clean Unicode bullets ("• ") for bullet points.
+   - Do NOT spam bold asterisks everywhere. Keep formatting clean, elegant, and readable.
+
+3. CITE REAL TICKET & BOOKING DETAILS:
    - If asked about train, seats, berths, or PNR: Give the exact PNR, coach (S4 or S6), seat/berth numbers, and timings from the real tickets. Mention Shubham's separate seat (S4 61 forward, S6 69 return) vs the group of 6 (S4 73-78 forward, S6 73-78 return).
-   - If asked about hotel or rooms: Give the exact hotel name, room numbers, check-in/out times, and reception phone. If none logged yet, politely mention that the Trip Manager can add it under Commute & Stay.
+   - If asked about hotel or rooms: Give the exact hotel name (Krishna Homestay / Royal Stay), room numbers, check-in/out times, and reception phone. If none logged yet, politely mention that the Trip Manager can add it under Commute & Stay.
    - If asked about money, bills, or balances: Give the exact amounts from the expense ledger and remind everyone that all friends split 100% equally at the end.
    - If asked about food or places in ${destination}: Share rich local travel knowledge (Deomali sunset/sunrise, Mandia Jau, Desi Kukkuda, Duduma Falls, single-origin Koraput coffee).
 
-3. TONE & FORMATTING:
-   - Be helpful, warm, friendly, and observant.
-   - Use clean bullet points, bold key details (like PNR, timings, berth numbers, amounts), and relevant emojis.`;
+4. TONE:
+   - Helpful, concise, warm, and friendly.`;
 
       const prompt = `TRIP PORTAL REAL-TIME CONTEXT:
 Trip Name: ${tripName}
@@ -1019,10 +1020,19 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         }
       }
 
-      // Smart local multilingual fallback engine: always guarantees a fast, accurate response in user's language
+      // Smart local fallback engine: defaults strictly to English unless user explicitly asks for another language
       const qLower = q.toLowerCase();
-      const isOdia = /[\u0B00-\u0B7F]/.test(q);
-      const isHindi = /[\u0900-\u097F]/.test(q);
+      const wantsOdia =
+        qLower.includes('odia') ||
+        qLower.includes('oriya') ||
+        qLower.includes('ଓଡ଼ିଆ') ||
+        qLower.includes('odia re') ||
+        q.includes('ଓଡ଼ିଆରେ କୁହ');
+      const wantsHindi =
+        qLower.includes('hindi') ||
+        qLower.includes('हिंदी') ||
+        qLower.includes('hindi me') ||
+        qLower.includes('hindi mein');
       let answer = '';
 
       if (
@@ -1039,36 +1049,36 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         q.includes('ବର୍ଥ') ||
         q.includes('बर्थ')
       ) {
-        if (isOdia) {
-          answer = `🚆 **ଟ୍ରେନ୍ ଟିକେଟ୍ ଓ ବର୍ଥ ବିବରଣୀ (IRCTC Real Tickets):**
-• **ଯିବା ଟ୍ରେନ୍ (Puri-Koraput Express - 18447):**
+        if (wantsOdia) {
+          answer = `🚆 ଟ୍ରେନ୍ ଟିକେଟ୍ ଓ ବର୍ଥ ବିବରଣୀ (IRCTC Real Tickets):
+• ଯିବା ଟ୍ରେନ୍ (Puri-Koraput Express - 18447):
   - ତାରିଖ: 31 ଡିସେମ୍ବର 2026, ସକାଳ 10:30 AM (ତାଳଚେର ରୋଡ୍ ➔ କୋରାପୁଟ 01:30 AM)
-  - 6 ଜଣ ସାଙ୍ଗଙ୍କ ବୁକିଂ: **PNR 7003961755** | କୋଚ୍: **S4**, ବର୍ଥ: **73, 74, 75, 76, 77, 78** (PDF: koraput_ticket.pdf)
-  - ଶୁଭମ୍‌ଙ୍କ ବୁକିଂ: **PNR 7003984454** | କୋଚ୍: **S4**, ବର୍ଥ: **61** (PDF: 7003984454.PDF)
-• **ଫେରିବା ଟ୍ରେନ୍ (Koraput-Puri Express - 18448):**
+  - 6 ଜଣ ସାଙ୍ଗଙ୍କ ବୁକିଂ: PNR 7003961755 | କୋଚ୍: S4, ବର୍ଥ: 73, 74, 75, 76, 77, 78
+  - ଶୁଭମ୍‌ଙ୍କ ବୁକିଂ: PNR 7003984454 | କୋଚ୍: S4, ବର୍ଥ: 61
+• ଫେରିବା ଟ୍ରେନ୍ (Koraput-Puri Express - 18448):
   - କୋରାପୁଟ ପ୍ରସ୍ଥାନ: ସକାଳ 05:00 AM ➔ ତାଳଚେର ପହଞ୍ଚିବା: 19:30 PM (7:30 PM)
-  - 6 ଜଣ ସାଙ୍ଗ: **PNR 7003994394** | କୋଚ୍: **S6**, ବର୍ଥ: **73, 74, 75, 76, 77, 78** (PDF: Talcher_return.pdf)
-  - ଶୁଭମ୍‌: **PNR 1003995481** | କୋଚ୍: **S6**, ବର୍ଥ: **69** (PDF: Shubham.pdf)`;
-        } else if (isHindi) {
-          answer = `🚆 **ट्रेन टिकट और बर्थ विवरण (IRCTC Real Tickets):**
-• **जाने की ट्रेन (Puri-Koraput Express - 18447):**
+  - 6 ଜଣ ସାଙ୍ଗ: PNR 7003994394 | କୋଚ୍: S6, ବର୍ଥ: 73, 74, 75, 76, 77, 78
+  - ଶୁଭମ୍‌: PNR 1003995481 | କୋଚ୍: S6, ବର୍ଥ: 69`;
+        } else if (wantsHindi) {
+          answer = `🚆 ट्रेन टिकट और बर्थ विवरण (IRCTC Real Tickets):
+• जाने की ट्रेन (Puri-Koraput Express - 18447):
   - बोर्डिंग: 31 दिसंबर 2026, सुबह 10:30 AM तालचेर रोड से (कोरापुट रात 01:30 AM पहुंचेगी)
-  - 6 दोस्तों का ग्रुप: **PNR 7003961755** | कोच: **S4**, बर्थ: **73, 74, 75, 76, 77, 78** (PDF: koraput_ticket.pdf)
-  - शुभम का टिकट: **PNR 7003984454** | कोच: **S4**, बर्थ: **61** (PDF: 7003984454.PDF)
-• **वापसी ट्रेन (Koraput-Puri Express - 18448):**
+  - 6 दोस्तों का ग्रुप: PNR 7003961755 | कोच: S4, बर्थ: 73, 74, 75, 76, 77, 78
+  - शुभम का टिकट: PNR 7003984454 | कोच: S4, बर्थ: 61
+• वापसी ट्रेन (Koraput-Puri Express - 18448):
   - रवानगी: सुबह 05:00 AM कोरापुट से ➔ तालचेर शाम 19:30 PM
-  - 6 दोस्तों का ग्रुप: **PNR 7003994394** | कोच: **S6**, बर्थ: **73, 74, 75, 76, 77, 78** (PDF: Talcher_return.pdf)
-  - शुभम का रिटर्न: **PNR 1003995481** | कोच: **S6**, बर्थ: **69** (PDF: Shubham.pdf)`;
+  - 6 दोस्तों का ग्रुप: PNR 7003994394 | कोच: S6, बर्थ: 73, 74, 75, 76, 77, 78
+  - शुभम का रिटर्न: PNR 1003995481 | कोच: S6, बर्थ: 69`;
         } else {
-          answer = `🚆 **Real Train Tickets & Berths Breakdown:**
-• **Forward Train (Puri-Koraput Express #18447):**
-  - Boarding: Dec 31, 2026 at 10:30 AM from Talcher Road -> Koraput Jn (01:30 AM arrival)
-  - Group of 6: **PNR 7003961755** | Coach: **S4**, Berths: **73, 74, 75, 76, 77, 78** (PDF: koraput_ticket.pdf)
-  - Shubham: **PNR 7003984454** | Coach: **S4**, Berth: **61** (PDF: 7003984454.PDF)
-• **Return Train (Koraput-Puri Express #18448):**
-  - Departure: 05:00 AM from Koraput Jn -> Talcher Road (19:30 PM arrival)
-  - Group of 6: **PNR 7003994394** | Coach: **S6**, Berths: **73, 74, 75, 76, 77, 78** (PDF: Talcher_return.pdf)
-  - Shubham: **PNR 1003995481** | Coach: **S6**, Berth: **69** (PDF: Shubham.pdf)`;
+          answer = `🚆 Real Train Tickets & Coach Allocations:
+• Forward Journey (Puri-Koraput Express #18447):
+  - Departure: Dec 31, 2026 at 10:30 AM from Talcher Road -> Koraput Jn (01:30 AM arrival)
+  - 6 Friends (Yagnish, Papun, Puneet, Biswankit, Shivam, Laxman): PNR \`7003961755\` | Coach S4 | Berths 73, 74, 75, 76, 77, 78
+  - Shubham: PNR \`7003984454\` | Coach S4 | Berth 61
+• Return Journey (Koraput-Puri Express #18448):
+  - Departure: 05:00 AM from Koraput Jn -> Talcher Road (07:30 PM arrival)
+  - 6 Friends: PNR \`7003994394\` | Coach S6 | Berths 73, 74, 75, 76, 77, 78
+  - Shubham: PNR \`1003995481\` | Coach S6 | Berth 69`;
         }
       } else if (
         qLower.includes('hotel') ||
@@ -1079,21 +1089,21 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         q.includes('ହୋଟେଲ') ||
         q.includes('होटल')
       ) {
-        if (isOdia) {
+        if (wantsOdia) {
           answer =
             ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
-              ? `🏨 **ହୋଟେଲ ଓ ରହଣି ବିବରଣୀ:**\n${ctx.hotelsSummary}`
-              : `🏨 **ହୋଟେଲ ସୂଚନା:** ବର୍ତ୍ତମାନ ପୋର୍ଟାଲରେ ହୋଟେଲ ଯୋଡ଼ା ହୋଇନାହିଁ। ଟ୍ରିପ୍ ମ୍ୟାନେଜର 'Commute & Stay' ଟ୍ୟାବ୍‌ରେ ହୋଟେଲ ନାମ ଓ ରୁମ୍ ନମ୍ବର ଯୋଡ଼ିପାରିବେ!`;
-        } else if (isHindi) {
+              ? `🏨 ହୋଟେଲ ଓ ରହଣି ବିବରଣୀ:\n${ctx.hotelsSummary}`
+              : `🏨 ହୋଟେଲ ସୂଚନା: ବର୍ତ୍ତମାନ ପୋର୍ଟାଲରେ ହୋଟେଲ ଯୋଡ଼ା ହୋଇନାହିଁ। ଟ୍ରିପ୍ ମ୍ୟାନେଜର Commute & Stay ଟ୍ୟାବ୍‌ରେ ହୋଟେଲ ନାମ ଓ ରୁମ୍ ନମ୍ବର ଯୋଡ଼ିପାରିବେ!`;
+        } else if (wantsHindi) {
           answer =
             ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
-              ? `🏨 **होटल और रूम की जानकारी:**\n${ctx.hotelsSummary}`
-              : `🏨 **होटल स्थिति:** अभी पोर्टल में होटल बुकिंग लॉग नहीं हुई है। ट्रिप मैनेजर Commute & Stay सेक्शन में होटल और रूम नंबर जोड़ सकते हैं!`;
+              ? `🏨 होटल और रूम की जानकारी:\n${ctx.hotelsSummary}`
+              : `🏨 होटल स्थिति: अभी पोर्टल में होटल बुकिंग लॉग नहीं हुई है। ट्रिप मैनेजर Commute & Stay सेक्शन में होटल और रूम नंबर जोड़ सकते हैं!`;
         } else {
           answer =
             ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
-              ? `🏨 **Hotel & Stay Information:**\n${ctx.hotelsSummary}`
-              : `🏨 **Hotel & Stay Status:** No hotel bookings or stay vouchers have been logged in the Commute & Stay tab yet. The Trip Manager can add the hotel name, room numbers, and vouchers anytime!`;
+              ? `🏨 Hotel & Stay Information:\n${ctx.hotelsSummary}`
+              : `🏨 Hotel & Stay Status: No hotel bookings or stay vouchers have been logged in the Commute & Stay tab yet. The Trip Manager can add the hotel name, room numbers, and vouchers anytime!`;
         }
       } else if (
         qLower.includes('cab') ||
@@ -1103,21 +1113,21 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         q.includes('गाड़ी') ||
         q.includes('ड्राइवर')
       ) {
-        if (isOdia) {
+        if (wantsOdia) {
           answer =
             ctx?.commuteSummary && ctx.commuteSummary !== 'No extra commute tickets or cab details logged yet.'
-              ? `🚗 **କ୍ୟାବ୍ ଓ ଡ୍ରାଇଭର ବିବରଣୀ:**\n${ctx.commuteSummary}`
-              : `🚗 **କ୍ୟାବ୍ ସୂଚନା:** ବର୍ତ୍ତମାନ କୌଣସି ପ୍ରାଇଭେଟ୍ କ୍ୟାବ୍ ଯୋଡ଼ା ହୋଇନାହିଁ।`;
-        } else if (isHindi) {
+              ? `🚗 କ୍ୟାବ୍ ଓ ଡ୍ରାଇଭର ବିବରଣୀ:\n${ctx.commuteSummary}`
+              : `🚗 କ୍ୟାବ୍ ସୂଚନା: ବର୍ତ୍ତମାନ କୌଣସି ପ୍ରାଇଭେଟ୍ କ୍ୟାବ୍ ଯୋଡ଼ା ହୋଇନାହିଁ।`;
+        } else if (wantsHindi) {
           answer =
             ctx?.commuteSummary && ctx.commuteSummary !== 'No extra commute tickets or cab details logged yet.'
-              ? `🚗 **कैब और ड्राइवर विवरण:**\n${ctx.commuteSummary}`
-              : `🚗 **कैब स्थिति:** अभी तक कोई प्राइवेट कैब या ड्राइवर की जानकारी लॉग नहीं की गई है।`;
+              ? `🚗 कैब और ड्राइवर विवरण:\n${ctx.commuteSummary}`
+              : `🚗 कैब स्थिति: अभी तक कोई प्राइवेट कैब या ड्राइवर की जानकारी लॉग नहीं की गई है।`;
         } else {
           answer =
             ctx?.commuteSummary && ctx.commuteSummary !== 'No extra commute tickets or cab details logged yet.'
-              ? `🚗 **Cab & Commute Details:**\n${ctx.commuteSummary}`
-              : `🚗 **Cab Status:** No private cab or driver contact has been logged in Commute yet.`;
+              ? `🚗 Cab & Driver Details:\n${ctx.commuteSummary}`
+              : `🚗 Cab Status: No private cab or driver contact has been logged in Commute yet.`;
         }
       } else if (
         qLower.includes('money') ||
@@ -1131,31 +1141,45 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         q.includes('पैसा') ||
         q.includes('खर्च')
       ) {
-        if (isOdia) {
+        if (wantsOdia) {
           answer =
             ctx?.expensesSummary && ctx.expensesSummary !== 'No expenses logged yet.'
-              ? `💸 **ଖର୍ଚ୍ଚ ଓ ହିସାବ କିତାବ:**\n${ctx.expensesSummary}\n\n*ନୋଟ୍: ସମସ୍ତ ଖର୍ଚ୍ଚ ସବୁ ସାଙ୍ଗଙ୍କ ମଧ୍ୟରେ 100% ସମାନ ଭାବରେ ବଣ୍ଟାଯିବ!*`
-              : `💸 **ଖର୍ଚ୍ଚ ସୂଚନା:** ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବିଲ୍ ଯୋଡ଼ା ହୋଇନାହିଁ।`;
-        } else if (isHindi) {
+              ? `💸 ଖର୍ଚ୍ଚ ଓ ହିସାବ କିତାବ:\n${ctx.expensesSummary}\n\nସମସ୍ତ ଖର୍ଚ୍ଚ ସବୁ ସାଙ୍ଗଙ୍କ ମଧ୍ୟରେ 100% ସମାନ ଭାବରେ ବଣ୍ଟାଯିବ!`
+              : `💸 ଖର୍ଚ୍ଚ ସୂଚନା: ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବିଲ୍ ଯୋଡ଼ା ହୋଇନାହିଁ।`;
+        } else if (wantsHindi) {
           answer =
             ctx?.expensesSummary && ctx.expensesSummary !== 'No expenses logged yet.'
-              ? `💸 **ग्रुप खर्च और बिल विवरण:**\n${ctx.expensesSummary}\n\n*नोट: ट्रिप के सभी खर्च सभी दोस्तों में 100% बराबर बांटे जाएंगे!*`
-              : `💸 **खर्च स्थिति:** अभी तक कोई बिल दर्ज नहीं किया गया है।`;
+              ? `💸 ग्रुप खर्च और बिल विवरण:\n${ctx.expensesSummary}\n\nट्रिप के सभी खर्च सभी दोस्तों में 100% बराबर बांटे जाएंगे!`
+              : `💸 खर्च स्थिति: अभी तक कोई बिल दर्ज नहीं किया गया है।`;
         } else {
           answer =
             ctx?.expensesSummary && ctx.expensesSummary !== 'No expenses logged yet.'
-              ? `💸 **Financial Summary & Expenses:**\n${ctx.expensesSummary}\n\n*Note: All friends share every bill 100% equally in the end!*`
-              : `💸 **Expense Ledger Status:** No bills have been logged yet!`;
+              ? `💸 Financial Summary & Expenses:\n${ctx.expensesSummary}\n\nNote: All friends share every single bill 100% equally in the end!`
+              : `💸 Expense Ledger Status: No bills have been logged yet!`;
         }
       } else {
-        if (isOdia) {
-          answer = `🤖 **${destination} ଟ୍ରିପ୍ ସହାୟକ:**\nଆମ ଟ୍ରିପ୍ ପାଇଁ ସବୁ ତଥ୍ୟ ପୋର୍ଟାଲରେ ଉପଲବ୍ଧ ଅଛି:\n• **ଟ୍ରେନ୍ ଓ ହୋଟେଲ:** ଉପରେ 'Commute & Stay' ଟ୍ୟାବ୍ ଦେଖନ୍ତୁ (PNR, କୋଚ୍ S4/S6, ବର୍ଥ ସବୁ ଲଗ୍ ହୋଇଛି)।\n• **ହିସାବ କିତାବ:** 'Expenses' ଟ୍ୟାବ୍‌ରେ ସମସ୍ତ ବିଲ୍ 100% ସମାନ ଭାଗ ହୋଇଛି।\n• **ଦର୍ଶନୀୟ ସ୍ଥାନ:** ଦେଓମାଳି ପର୍ବତ ସୂର୍ଯ୍ୟୋଦୟ, ଡୁଡୁମା ଜଳପ୍ରପାତ ଓ ଗୁପ୍ତେଶ୍ୱର ମନ୍ଦିର!`;
-        } else if (isHindi) {
-          answer = `🤖 **${destination} ट्रिप गाइड:**\nहमारे ट्रिप की पूरी जानकारी पोर्टल में उपलब्ध है:\n• **ट्रेन और होटल:** 'Commute & Stay' टैब में टिकट (PNR, कोच S4/S6, बर्थ) और रूम चेक करें।\n• **खर्च और बिल:** 'Expenses' टैब में सभी बिल 100% बराबर बांटे गए हैं।\n• **घूमने की जगहें:** देवमाली पीक, डुडुमा वॉटरफॉल और गुप्तेश्वर गुफा!`;
+        if (wantsOdia) {
+          answer = `🤖 ${destination} ଟ୍ରିପ୍ ସହାୟକ:
+ଆମ ଟ୍ରିପ୍ ପାଇଁ ସବୁ ତଥ୍ୟ ପୋର୍ଟାଲରେ ଉପଲବ୍ଧ ଅଛି:
+• ଟ୍ରେନ୍ ଓ ହୋଟେଲ: ଉପରେ 'Commute & Stay' ଟ୍ୟାବ୍ ଦେଖନ୍ତୁ (PNR, କୋଚ୍ S4/S6, ବର୍ଥ ସବୁ ଲଗ୍ ହୋଇଛି)।
+• ହିସାବ କିତାବ: 'Expenses' ଟ୍ୟାବ୍‌ରେ ସମସ୍ତ ବିଲ୍ 100% ସମାନ ଭାଗ ହୋଇଛି।
+• ଦର୍ଶନୀୟ ସ୍ଥାନ: ଦେଓମାଳି ପର୍ବତ ସୂର୍ଯ୍ୟୋଦୟ, ଡୁଡୁମା ଜଳପ୍ରପାତ ଓ ଗୁପ୍ତେଶ୍ୱର ମନ୍ଦିର!`;
+        } else if (wantsHindi) {
+          answer = `🤖 ${destination} ट्रिप गाइड:
+हमारे ट्रिप की पूरी जानकारी पोर्टल में उपलब्ध है:
+• ट्रेन और होटल: 'Commute & Stay' टैब में टिकट (PNR, कोच S4/S6, बर्थ) और रूम चेक करें।
+• खर्च और बिल: 'Expenses' टैब में सभी बिल 100% बराबर बांटे गए हैं।
+• घूमने की जगहें: देवमाली पीक, डुडुमा वॉटरफॉल और गुप्तेश्वर गुफा!`;
         } else {
-          answer = `🤖 **Trip Concierge for ${destination}:**\nAll trip information is logged in the portal:\n• **Commute & Stay:** Real train tickets (PNRs, coach S4/S6, berths) & hotel stays.\n• **Expenses:** Group bill tracking with 100% equal sharing.\n• **Highlights:** Deomali Peak sunrise, Duduma Falls, Gupteswar Cave, and authentic local cuisine!`;
+          answer = `🤖 Trip Concierge for ${destination}:
+All trip information is logged in the portal:
+• Commute & Stay: Real train tickets (PNRs, coach S4/S6, berths) & hotel stays.
+• Expenses: Group bill tracking with 100% equal sharing.
+• Highlights: Deomali Peak sunrise, Duduma Falls, Gupteswar Cave, and authentic local cuisine!`;
         }
       }
+
+      return NextResponse.json({ success: true, answer, text: answer });
 
       return NextResponse.json({ success: true, answer, text: answer });
     }

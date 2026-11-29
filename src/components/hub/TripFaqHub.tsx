@@ -329,9 +329,9 @@ ${recentBills || '  No bills logged yet.'}`;
                 </div>
               </div>
 
-              {/* AI Answer with clean left-border accent */}
-              <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 pl-3 border-l-2 border-indigo-500 dark:border-indigo-400 whitespace-pre-line leading-relaxed font-normal">
-                {item.answer}
+              {/* AI Answer with clean left-border accent and formatted text (no raw asterisks!) */}
+              <div className="pl-3 border-l-2 border-indigo-500 dark:border-indigo-400">
+                <FormattedAiAnswer text={item.answer} />
               </div>
             </div>
           ))}
@@ -339,4 +339,85 @@ ${recentBills || '  No bills logged yet.'}`;
       )}
     </div>
   );
+}
+
+// ── Clean Formatter: Strips Irritating Raw Asterisks & Renders Sleek Markdown ──
+function FormattedAiAnswer({ text }: { text: string }) {
+  const lines = text.split('\n');
+
+  return (
+    <div className="space-y-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal">
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <div key={idx} className="h-1" />;
+        }
+
+        // Horizontal divider (--- or ***)
+        if (trimmed === '---' || trimmed === '***') {
+          return <hr key={idx} className="my-2 border-slate-200 dark:border-slate-800" />;
+        }
+
+        // Section header (### or ##)
+        if (trimmed.startsWith('#')) {
+          const headerClean = trimmed.replace(/^#+\s*/, '');
+          return (
+            <h5 key={idx} className="font-bold text-slate-900 dark:text-white pt-1 text-xs sm:text-sm">
+              {renderCleanInline(headerClean)}
+            </h5>
+          );
+        }
+
+        // Bullet point: starts with * or - or •
+        const isBullet = /^[*\-•]\s+/.test(trimmed);
+        const bulletContent = isBullet ? trimmed.replace(/^[*\-•]\s+/, '') : trimmed;
+
+        return (
+          <div key={idx} className={`flex items-start gap-2 ${isBullet ? 'pl-1' : ''}`}>
+            {isBullet && (
+              <span className="text-indigo-500 font-bold select-none text-xs mt-0.5">•</span>
+            )}
+            <div className="flex-1">
+              {renderCleanInline(bulletContent)}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function renderCleanInline(rawText: string) {
+  // Regex to split by `code` or **bold**
+  const regex = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+  const parts = rawText.split(regex);
+  const tokens: React.ReactNode[] = [];
+
+  parts.forEach((part, i) => {
+    if (!part) return;
+    if (part.startsWith('`') && part.endsWith('`')) {
+      const code = part.slice(1, -1);
+      tokens.push(
+        <code
+          key={i}
+          className="px-1.5 py-0.5 mx-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] font-semibold border border-indigo-200/60 dark:border-indigo-800/60"
+        >
+          {code}
+        </code>
+      );
+    } else if (part.startsWith('**') && part.endsWith('**')) {
+      const boldText = part.slice(2, -2).replace(/\*/g, '');
+      tokens.push(
+        <strong key={i} className="font-bold text-slate-900 dark:text-white">
+          {boldText}
+        </strong>
+      );
+    } else {
+      // Remove any leftover stray asterisks from plain text
+      const clean = part.replace(/\*/g, '');
+      tokens.push(clean);
+    }
+  });
+
+  return tokens;
 }
