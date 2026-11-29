@@ -951,13 +951,15 @@ You have direct, real-time access to the group's real portal data and real ticke
 - Group members: ${(ctx?.members || []).join(', ') || 'All friends'}
 
 CRITICAL GUIDELINES:
-1. DEFAULT LANGUAGE IS ENGLISH (MANDATORY):
-   - Always reply in clean, natural, helpful English by default!
-   - ONLY reply in another language (such as Odia, Hindi, Hinglish, Bengali, etc.) IF AND ONLY IF the user explicitly specifies or asks for that language in their question (for example: "answer in Odia", "odia re kaho", "hindi me batao", "explain in Hindi").
-   - If the user simply asks a general question, answer strictly in English.
+1. MATCH USER LANGUAGE (MANDATORY):
+   - Always respond in the EXACT SAME LANGUAGE and script in which the user asked the question!
+   - If the user asks in Odia (ଓଡ଼ିଆ ଲିପିରେ କିମ୍ବା Romanized Odia ଯଥା "aama train ketebele jiba?"): Reply naturally, warmly, and accurately in natural Odia (ଓଡ଼ିଆ ଲିପିରେ ସୁନ୍ଦର ଭାବରେ ଉତ୍ତର ଦିଅନ୍ତୁ)!
+   - If the user asks in Hindi (हिंदी देवनागरी में या Hinglish जैसे "train kab pahuchegi?", "shubham ka ticket kahan hai?"): Reply in natural, friendly Hindi (हिंदी में स्पष्ट उत्तर दें)!
+   - If the user asks in English: Reply strictly in clean, clear English!
+   - If the user asks in any other language (e.g. Bengali, Telugu, etc.): Reply in that exact language!
 
 2. CLEAN FORMATTING WITHOUT ASTERISK CLUTTER (MANDATORY):
-   - Do NOT produce ugly asterisk bullets like "* **Label:** Value".
+   - Do NOT produce raw asterisk bullets like "* **Label:** Value".
    - Use clean Unicode bullets ("• ") for bullet points.
    - Do NOT spam bold asterisks everywhere. Keep formatting clean, elegant, and readable.
 
@@ -1020,19 +1022,35 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         }
       }
 
-      // Smart local fallback engine: defaults strictly to English unless user explicitly asks for another language
+      // Smart local fallback engine: automatically matches user's language (Odia, Hindi, Hinglish, English)
       const qLower = q.toLowerCase();
-      const wantsOdia =
+      const isOdiaScript = /[\u0B00-\u0B7F]/.test(q);
+      const isRomanizedOdia =
+        qLower.includes('ketebele') ||
+        qLower.includes('aama') ||
+        qLower.includes('aame') ||
+        qLower.includes('kuha') ||
+        qLower.includes('kete') ||
+        qLower.includes('jiba') ||
+        qLower.includes('kahaku') ||
         qLower.includes('odia') ||
         qLower.includes('oriya') ||
-        qLower.includes('ଓଡ଼ିଆ') ||
-        qLower.includes('odia re') ||
-        q.includes('ଓଡ଼ିଆରେ କୁହ');
-      const wantsHindi =
+        qLower.includes('keniti');
+      const isOdia = isOdiaScript || isRomanizedOdia;
+
+      const isHindiScript = /[\u0900-\u097F]/.test(q);
+      const isHinglish =
+        qLower.includes('kab') ||
+        qLower.includes('kahan') ||
+        qLower.includes('kaha') ||
+        qLower.includes('kitne') ||
+        qLower.includes('kitna') ||
+        qLower.includes('hoga') ||
+        qLower.includes('batao') ||
+        qLower.includes('bhai') ||
         qLower.includes('hindi') ||
-        qLower.includes('हिंदी') ||
-        qLower.includes('hindi me') ||
-        qLower.includes('hindi mein');
+        qLower.includes('kaise');
+      const isHindi = !isOdia && (isHindiScript || isHinglish);
       let answer = '';
 
       if (
@@ -1049,7 +1067,7 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         q.includes('ବର୍ଥ') ||
         q.includes('बर्थ')
       ) {
-        if (wantsOdia) {
+        if (isOdia) {
           answer = `🚆 ଟ୍ରେନ୍ ଟିକେଟ୍ ଓ ବର୍ଥ ବିବରଣୀ (IRCTC Real Tickets):
 • ଯିବା ଟ୍ରେନ୍ (Puri-Koraput Express - 18447):
   - ତାରିଖ: 31 ଡିସେମ୍ବର 2026, ସକାଳ 10:30 AM (ତାଳଚେର ରୋଡ୍ ➔ କୋରାପୁଟ 01:30 AM)
@@ -1059,7 +1077,7 @@ Please answer this question accurately, clearly, and warmly in the user's langua
   - କୋରାପୁଟ ପ୍ରସ୍ଥାନ: ସକାଳ 05:00 AM ➔ ତାଳଚେର ପହଞ୍ଚିବା: 19:30 PM (7:30 PM)
   - 6 ଜଣ ସାଙ୍ଗ: PNR 7003994394 | କୋଚ୍: S6, ବର୍ଥ: 73, 74, 75, 76, 77, 78
   - ଶୁଭମ୍‌: PNR 1003995481 | କୋଚ୍: S6, ବର୍ଥ: 69`;
-        } else if (wantsHindi) {
+        } else if (isHindi) {
           answer = `🚆 ट्रेन टिकट और बर्थ विवरण (IRCTC Real Tickets):
 • जाने की ट्रेन (Puri-Koraput Express - 18447):
   - बोर्डिंग: 31 दिसंबर 2026, सुबह 10:30 AM तालचेर रोड से (कोरापुट रात 01:30 AM पहुंचेगी)
@@ -1089,12 +1107,12 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         q.includes('ହୋଟେଲ') ||
         q.includes('होटल')
       ) {
-        if (wantsOdia) {
+        if (isOdia) {
           answer =
             ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
               ? `🏨 ହୋଟେଲ ଓ ରହଣି ବିବରଣୀ:\n${ctx.hotelsSummary}`
               : `🏨 ହୋଟେଲ ସୂଚନା: ବର୍ତ୍ତମାନ ପୋର୍ଟାଲରେ ହୋଟେଲ ଯୋଡ଼ା ହୋଇନାହିଁ। ଟ୍ରିପ୍ ମ୍ୟାନେଜର Commute & Stay ଟ୍ୟାବ୍‌ରେ ହୋଟେଲ ନାମ ଓ ରୁମ୍ ନମ୍ବର ଯୋଡ଼ିପାରିବେ!`;
-        } else if (wantsHindi) {
+        } else if (isHindi) {
           answer =
             ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
               ? `🏨 होटल और रूम की जानकारी:\n${ctx.hotelsSummary}`
@@ -1113,12 +1131,12 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         q.includes('गाड़ी') ||
         q.includes('ड्राइवर')
       ) {
-        if (wantsOdia) {
+        if (isOdia) {
           answer =
             ctx?.commuteSummary && ctx.commuteSummary !== 'No extra commute tickets or cab details logged yet.'
               ? `🚗 କ୍ୟାବ୍ ଓ ଡ୍ରାଇଭର ବିବରଣୀ:\n${ctx.commuteSummary}`
               : `🚗 କ୍ୟାବ୍ ସୂଚନା: ବର୍ତ୍ତମାନ କୌଣସି ପ୍ରାଇଭେଟ୍ କ୍ୟାବ୍ ଯୋଡ଼ା ହୋଇନାହିଁ।`;
-        } else if (wantsHindi) {
+        } else if (isHindi) {
           answer =
             ctx?.commuteSummary && ctx.commuteSummary !== 'No extra commute tickets or cab details logged yet.'
               ? `🚗 कैब और ड्राइवर विवरण:\n${ctx.commuteSummary}`
@@ -1141,12 +1159,12 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         q.includes('पैसा') ||
         q.includes('खर्च')
       ) {
-        if (wantsOdia) {
+        if (isOdia) {
           answer =
             ctx?.expensesSummary && ctx.expensesSummary !== 'No expenses logged yet.'
               ? `💸 ଖର୍ଚ୍ଚ ଓ ହିସାବ କିତାବ:\n${ctx.expensesSummary}\n\nସମସ୍ତ ଖର୍ଚ୍ଚ ସବୁ ସାଙ୍ଗଙ୍କ ମଧ୍ୟରେ 100% ସମାନ ଭାବରେ ବଣ୍ଟାଯିବ!`
               : `💸 ଖର୍ଚ୍ଚ ସୂଚନା: ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ବିଲ୍ ଯୋଡ଼ା ହୋଇନାହିଁ।`;
-        } else if (wantsHindi) {
+        } else if (isHindi) {
           answer =
             ctx?.expensesSummary && ctx.expensesSummary !== 'No expenses logged yet.'
               ? `💸 ग्रुप खर्च और बिल विवरण:\n${ctx.expensesSummary}\n\nट्रिप के सभी खर्च सभी दोस्तों में 100% बराबर बांटे जाएंगे!`
@@ -1158,13 +1176,13 @@ Please answer this question accurately, clearly, and warmly in the user's langua
               : `💸 Expense Ledger Status: No bills have been logged yet!`;
         }
       } else {
-        if (wantsOdia) {
+        if (isOdia) {
           answer = `🤖 ${destination} ଟ୍ରିପ୍ ସହାୟକ:
 ଆମ ଟ୍ରିପ୍ ପାଇଁ ସବୁ ତଥ୍ୟ ପୋର୍ଟାଲରେ ଉପଲବ୍ଧ ଅଛି:
 • ଟ୍ରେନ୍ ଓ ହୋଟେଲ: ଉପରେ 'Commute & Stay' ଟ୍ୟାବ୍ ଦେଖନ୍ତୁ (PNR, କୋଚ୍ S4/S6, ବର୍ଥ ସବୁ ଲଗ୍ ହୋଇଛି)।
 • ହିସାବ କିତାବ: 'Expenses' ଟ୍ୟାବ୍‌ରେ ସମସ୍ତ ବିଲ୍ 100% ସମାନ ଭାଗ ହୋଇଛି।
 • ଦର୍ଶନୀୟ ସ୍ଥାନ: ଦେଓମାଳି ପର୍ବତ ସୂର୍ଯ୍ୟୋଦୟ, ଡୁଡୁମା ଜଳପ୍ରପାତ ଓ ଗୁପ୍ତେଶ୍ୱର ମନ୍ଦିର!`;
-        } else if (wantsHindi) {
+        } else if (isHindi) {
           answer = `🤖 ${destination} ट्रिप गाइड:
 हमारे ट्रिप की पूरी जानकारी पोर्टल में उपलब्ध है:
 • ट्रेन और होटल: 'Commute & Stay' टैब में टिकट (PNR, कोच S4/S6, बर्थ) और रूम चेक करें।
