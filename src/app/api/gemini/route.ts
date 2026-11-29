@@ -69,16 +69,16 @@ async function fetchGeminiWithEndpoint(
   apiKey: string,
   prompt: string,
   systemInstruction?: string,
-  responseJson: boolean = false
+  responseJson: boolean = false,
+  timeoutMs: number = 5000
 ): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/${endpoint.version}/models/${endpoint.model}:generateContent?key=${apiKey}`;
 
-  // For v1beta: systemInstruction and responseMimeType are supported
-  // For v1: only contents is supported; systemInstruction and responseMimeType will cause 400 Bad Request
   let effectivePrompt = prompt;
   const payload: any = {
     generationConfig: {
-      temperature: 0.7,
+      temperature: 0.6,
+      maxOutputTokens: responseJson ? 2048 : 512,
     },
   };
 
@@ -106,6 +106,7 @@ async function fetchGeminiWithEndpoint(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!res.ok) {
@@ -122,12 +123,13 @@ async function fetchGeminiWithEndpoint(
             ],
           },
         ],
-        generationConfig: { temperature: 0.7 },
+        generationConfig: { temperature: 0.6, maxOutputTokens: 2048 },
       };
       const retryRes = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(fallbackPayload),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (retryRes.ok) {
         const retryData = await retryRes.json();
@@ -209,7 +211,7 @@ async function callGeminiApi(
   systemInstruction?: string,
   responseJson: boolean = false
 ): Promise<string> {
-  // 1. Try cached working endpoint first
+  // 1. Try cached working endpoint first with fast 4.5s timeout
   if (cachedWorkingEndpoint) {
     try {
       return await fetchGeminiWithEndpoint(
@@ -217,71 +219,66 @@ async function callGeminiApi(
         apiKey,
         prompt,
         systemInstruction,
-        responseJson
+        responseJson,
+        4500
       );
     } catch (e) {
-      console.warn('Cached Gemini endpoint failed, refreshing available models:', e);
+      console.warn('Cached Gemini endpoint failed, refreshing:', e);
       cachedWorkingEndpoint = null;
     }
   }
 
-  // 2. Dynamically query Google's ListModels API to get exact supported models for this key
-  try {
-    const discovered = await discoverAvailableModels(apiKey);
-    if (discovered.length > 0) {
-      for (const endpoint of discovered) {
-        try {
-          const result = await fetchGeminiWithEndpoint(
-            endpoint,
-            apiKey,
-            prompt,
-            systemInstruction,
-            responseJson
-          );
-          cachedWorkingEndpoint = endpoint;
-          return result;
-        } catch (err: any) {
-          console.warn(`Discovered model ${endpoint.version}/${endpoint.model} failed:`, err.message);
-        }
-      }
-    }
-  } catch (discoveryErr) {
-    console.warn('Dynamic model discovery failed, falling back to static roster:', discoveryErr);
-  }
-
-  // 3. Fallback static candidate roster across Google GenAI versions
-  const staticCandidates: ModelEndpoint[] = [
-    { version: 'v1beta', model: 'gemini-2.0-flash' },
-    { version: 'v1beta', model: 'gemini-2.0-flash-exp' },
-    { version: 'v1beta', model: 'gemini-1.5-flash-latest' },
-    { version: 'v1beta', model: 'gemini-1.5-flash-002' },
-    { version: 'v1beta', model: 'gemini-1.5-flash-001' },
-    { version: 'v1', model: 'gemini-1.5-flash' },
+  // 2. Direct Fast-Path: Try standard production Flash models first (ZERO ListModels latency!)
+  const fastPriorityModels: ModelEndpoint[] = [
     { version: 'v1beta', model: 'gemini-1.5-flash' },
-    { version: 'v1beta', model: 'gemini-2.5-flash' },
-    { version: 'v1beta', model: 'gemini-1.5-pro-latest' },
-    { version: 'v1', model: 'gemini-1.5-pro' },
-    { version: 'v1', model: 'gemini-pro' },
+    { version: 'v1beta', model: 'gemini-2.0-flash' },
+    { version: 'v1beta', model: 'gemini-1.5-flash-latest' },
+    { version: 'v1', model: 'gemini-1.5-flash' },
   ];
 
-  let lastError: Error | null = null;
-  for (const candidate of staticCandidates) {
+  for (const candidate of fastPriorityModels) {
     try {
       const result = await fetchGeminiWithEndpoint(
         candidate,
         apiKey,
         prompt,
         systemInstruction,
-        responseJson
+        responseJson,
+        4000
       );
       cachedWorkingEndpoint = candidate;
       return result;
     } catch (err: any) {
-      lastError = err;
+      // Continue to next fast candidate
     }
   }
 
-  throw lastError || new Error('Failed to generate content from Gemini API with any available model.');
+  // 3. Fallback: discover available models if fast-path failed
+  try {
+    const discovered = await discoverAvailableModels(apiKey);
+    if (discovered.length > 0) {
+      for (const endpoint of discovered.slice(0, 3)) {
+        try {
+          const result = await fetchGeminiWithEndpoint(
+            endpoint,
+            apiKey,
+            prompt,
+            systemInstruction,
+            responseJson,
+            4000
+          );
+          cachedWorkingEndpoint = endpoint;
+          return result;
+        } catch (err: any) {
+          // continue
+        }
+      }
+    }
+  } catch (discoveryErr) {
+    console.warn('Dynamic discovery fallback failed:', discoveryErr);
+  }
+
+  throw new Error('All fast Gemini model endpoints timed out or quota exceeded.');
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -866,22 +863,10 @@ Keep replies friendly, practical, and direct with bullet points where useful.`;
         return NextResponse.json({ error: 'MISSING_QUESTION', message: 'No question was provided.' }, { status: 400 });
       }
 
-      const systemInstruction = `You are the intelligent, observant 24/7 Group AI Concierge for "${tripName}" in ${destination}.
-You have direct, full access to the group's real-time portal:
-- Live day-by-day Itinerary schedule & landmarks
-- Hotel bookings, room numbers, check-in/out times, reception numbers, and hotel bills
-- Train/flight tickets, berths, PNRs, cab driver contact, vehicle plate numbers
-- Complete financial ledger: total group spend, all logged bills, who paid, and equal-split settlement balances
-- Group members: ${(ctx?.members || []).join(', ') || 'All friends'}
-
-GUIDELINES:
-1. Provide a direct, highly accurate, friendly answer to the member's question using the live data provided.
-2. If the user asks about hotels, rooms, or check-in/out: cite the exact hotel name, room numbers, check-in/out times, or bill details.
-3. If the user asks about money, bills, or who paid for what: cite the exact expenses, amounts, and who paid from the ledger. (Remember: all friends share equally in the end!).
-4. If the user asks about travel, train berths, or driver: give the exact driver phone, car plate, or train PNR/berths.
-5. If the user asks about places to visit, food to eat, or weather in ${destination}: provide rich local insider knowledge.
-6. If the requested information hasn't been added to the portal yet (e.g., no cab added or no hotel voucher uploaded), politely state that it hasn't been logged yet in the portal and explain where the Trip Manager can add it.
-7. Keep responses concise, warm, helpful, and formatted with clean bullet points.`;
+      const systemInstruction = `You are the fast 24/7 Group AI Concierge for "${tripName}" in ${destination}.
+Answer the member's question directly, clearly, and concisely in 2 to 4 bullet points.
+Cite exact hotel names, room numbers, check-in times, cab driver details, or bill amounts from the provided live portal data.
+If an item has not been logged in the portal yet, state so briefly in 1 sentence. Avoid greetings or filler text.`;
 
       const prompt = `TRIP PORTAL REAL-TIME CONTEXT:
 Trip Name: ${tripName}
