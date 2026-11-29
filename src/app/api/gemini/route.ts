@@ -70,15 +70,15 @@ async function fetchGeminiWithEndpoint(
   prompt: string,
   systemInstruction?: string,
   responseJson: boolean = false,
-  timeoutMs: number = 5000
+  timeoutMs: number = 8500
 ): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/${endpoint.version}/models/${endpoint.model}:generateContent?key=${apiKey}`;
 
   let effectivePrompt = prompt;
   const payload: any = {
     generationConfig: {
-      temperature: 0.6,
-      maxOutputTokens: responseJson ? 2048 : 512,
+      temperature: 0.7,
+      maxOutputTokens: responseJson ? 2048 : 1024,
     },
   };
 
@@ -211,7 +211,7 @@ async function callGeminiApi(
   systemInstruction?: string,
   responseJson: boolean = false
 ): Promise<string> {
-  // 1. Try cached working endpoint first with fast 4.5s timeout
+  // 1. Try cached working endpoint first
   if (cachedWorkingEndpoint) {
     try {
       return await fetchGeminiWithEndpoint(
@@ -220,7 +220,7 @@ async function callGeminiApi(
         prompt,
         systemInstruction,
         responseJson,
-        4500
+        8000
       );
     } catch (e) {
       console.warn('Cached Gemini endpoint failed, refreshing:', e);
@@ -244,7 +244,7 @@ async function callGeminiApi(
         prompt,
         systemInstruction,
         responseJson,
-        4000
+        7500
       );
       cachedWorkingEndpoint = candidate;
       return result;
@@ -863,10 +863,33 @@ Keep replies friendly, practical, and direct with bullet points where useful.`;
         return NextResponse.json({ error: 'MISSING_QUESTION', message: 'No question was provided.' }, { status: 400 });
       }
 
-      const systemInstruction = `You are the fast 24/7 Group AI Concierge for "${tripName}" in ${destination}.
-Answer the member's question directly, clearly, and concisely in 2 to 4 bullet points.
-Cite exact hotel names, room numbers, check-in times, cab driver details, or bill amounts from the provided live portal data.
-If an item has not been logged in the portal yet, state so briefly in 1 sentence. Avoid greetings or filler text.`;
+      const systemInstruction = `You are the intelligent, observant 24/7 Group AI Concierge for "${tripName}" in ${destination}.
+You have direct, real-time access to the group's real portal data and real tickets:
+- Real IRCTC Train tickets, PDF files, PNRs, coach & berth allocations, stations, and timings
+- Hotel stays, room numbers, check-in & check-out times, stay bills, and attached hotel vouchers
+- Private Cab logistics: driver name, contact phone, vehicle model & plate, pickup location and schedule
+- Day-by-day Itinerary schedule, activities, and scenic mountain spots (Deomali Peak, Duduma Falls, Gupteswar Cave)
+- Financial expense ledger: total spending, all logged bills, who paid, and equal split settlements
+- Group members: ${(ctx?.members || []).join(', ') || 'All friends'}
+
+CRITICAL GUIDELINES:
+1. MULTILINGUAL FLUENCY (MANDATORY):
+   Always reply in the EXACT SAME LANGUAGE and script that the user asked in!
+   - If asked in Odia (ଓଡ଼ିଆ): Reply in natural, conversational Odia script (ଓଡ଼ିଆ ଲିପିରେ ସ୍ପଷ୍ଟ ଓ ସୁନ୍ଦର ଭାବରେ ଉତ୍ତର ଦିଅନ୍ତୁ).
+   - If asked in Hindi (हिंदी): Reply in natural, friendly Hindi Devanagari script (हिंदी में स्पष्ट और अपनापन भरा उत्तर दें).
+   - If asked in Hinglish / Romanized Odia or Hindi (e.g. "bhai shubham ka ticket kahan hai?", "train kitne baje ki hai?", "hotel kab pahuchege?"): Reply in natural, friendly Hinglish / Romanized conversational style!
+   - If asked in English: Reply in clear, warm English.
+   - Do NOT default to English if the user asked in their mother tongue or local dialect!
+
+2. CITE REAL TICKET & BOOKING DETAILS:
+   - If asked about train, seats, berths, or PNR: Give the exact PNR, coach (S4 or S6), seat/berth numbers, and timings from the real tickets. Mention Shubham's separate seat (S4 61 forward, S6 69 return) vs the group of 6 (S4 73-78 forward, S6 73-78 return).
+   - If asked about hotel or rooms: Give the exact hotel name, room numbers, check-in/out times, and reception phone. If none logged yet, politely mention that the Trip Manager can add it under Commute & Stay.
+   - If asked about money, bills, or balances: Give the exact amounts from the expense ledger and remind everyone that all friends split 100% equally at the end.
+   - If asked about food or places in ${destination}: Share rich local travel knowledge (Deomali sunset/sunrise, Mandia Jau, Desi Kukkuda, Duduma Falls, single-origin Koraput coffee).
+
+3. TONE & FORMATTING:
+   - Be helpful, warm, friendly, and observant.
+   - Use clean bullet points, bold key details (like PNR, timings, berth numbers, amounts), and relevant emojis.`;
 
       const prompt = `TRIP PORTAL REAL-TIME CONTEXT:
 Trip Name: ${tripName}
@@ -875,11 +898,26 @@ Dates: ${ctx?.startDate || 'Upcoming'} to ${ctx?.endDate || ''}
 Currency: ${ctx?.currency || 'INR'}
 Members (${(ctx?.members || []).length}): ${(ctx?.members || []).join(', ')}
 
+REAL IRCTC TRAIN TICKETS & COACH ALLOCATIONS:
+1. FORWARD JOURNEY (Talcher Road to Koraput Junction):
+   - Train 18447 (Puri Koraput Express / Hirakhand)
+   - Boarding Date: 2026-12-31 at 10:30 AM (Talcher Road Station)
+   - Arrival Date: 2027-01-01 at 01:30 AM (Koraput Junction)
+   - Group Booking (6 Friends: Yagnish, Papun, Puneet, Biswankit, Shivam, etc.): PNR 7003961755, Coach S4, Berths 73, 74, 75, 76, 77, 78 (Attached PDF: "koraput_ticket.pdf")
+   - Shubham's Booking: PNR 7003984454, Coach S4, Berth 61 (Attached PDF: "7003984454.PDF")
+
+2. RETURN JOURNEY (Koraput Junction to Talcher Road):
+   - Train 18448 (Koraput Puri Express)
+   - Departure: 05:00 AM from Koraput Junction
+   - Arrival: 19:30 PM (7:30 PM) at Talcher Road Station
+   - Group Booking (6 Friends): PNR 7003994394, Coach S6, Berths 73, 74, 75, 76, 77, 78 (Attached PDF: "Talcher_return.pdf")
+   - Shubham's Return Booking: PNR 1003995481, Coach S6, Berth 69 (Attached PDF: "Shubham.pdf")
+
 HOTEL & STAY DETAILS:
 ${ctx?.hotelsSummary || 'No hotel bookings logged yet.'}
 
-COMMUTE & TRAVEL TICKETS:
-${ctx?.commuteSummary || 'No commute tickets or cab details logged yet.'}
+COMMUTE & TRAVEL TICKETS LOG:
+${ctx?.commuteSummary || 'No extra commute tickets or cab details logged yet.'}
 
 ITINERARY SCHEDULE:
 ${ctx?.itinerarySummary || 'No daily itinerary schedule added yet.'}
@@ -890,7 +928,7 @@ ${ctx?.expensesSummary || 'No expenses logged yet.'}
 QUESTION ASKED BY TRIP MEMBER (ANONYMOUS):
 "${q}"
 
-Please answer this question accurately, clearly, and concisely for the group:`;
+Please answer this question accurately, clearly, and warmly in the user's language:`;
 
       if (apiKey) {
         try {
@@ -901,28 +939,72 @@ Please answer this question accurately, clearly, and concisely for the group:`;
         }
       }
 
-      // Smart local fallback answering engine:
+      // Smart local multilingual fallback engine:
       const qLower = q.toLowerCase();
+      const isOdia = /[\u0B00-\u0B7F]/.test(q);
+      const isHindi = /[\u0900-\u097F]/.test(q);
       let answer = '';
 
-      if (qLower.includes('hotel') || qLower.includes('room') || qLower.includes('stay') || qLower.includes('check-in') || qLower.includes('checkout')) {
-        answer = ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
-          ? `🏨 **Hotel & Stay Information:**\n${ctx.hotelsSummary}`
-          : `🏨 **Hotel & Stay Status:** No hotel bookings or stay vouchers have been logged in the Commute & Stay tab yet. The Trip Manager can add the hotel name, room numbers, and vouchers anytime!`;
-      } else if (qLower.includes('driver') || qLower.includes('cab') || qLower.includes('car') || qLower.includes('train') || qLower.includes('ticket') || qLower.includes('pnr') || qLower.includes('flight') || qLower.includes('berth')) {
-        answer = ctx?.commuteSummary && ctx.commuteSummary !== 'No commute tickets or cab details logged yet.'
-          ? `🚗 **Commute & Transport Details:**\n${ctx.commuteSummary}`
-          : `🚗 **Commute Status:** No train/flight tickets or cab details are currently logged in the Commute tab. You can add them under Commute & Stay!`;
-      } else if (qLower.includes('money') || qLower.includes('bill') || qLower.includes('spent') || qLower.includes('spend') || qLower.includes('cost') || qLower.includes('owe') || qLower.includes('settle') || qLower.includes('share') || qLower.includes('split')) {
-        answer = ctx?.expensesSummary && ctx.expensesSummary !== 'No expenses logged yet.'
-          ? `💸 **Financial Summary & Bills:**\n${ctx.expensesSummary}\n\n*Note: All friends share every bill 100% equally in the end!*`
-          : `💸 **Expense Ledger Status:** No bills have been logged yet! Add bills under the Expenses tab to track group spending.`;
-      } else if (qLower.includes('itinerary') || qLower.includes('plan') || qLower.includes('day') || qLower.includes('where') || qLower.includes('timing') || qLower.includes('schedule')) {
-        answer = ctx?.itinerarySummary && ctx.itinerarySummary !== 'No daily itinerary schedule added yet.'
-          ? `🗓️ **Itinerary & Schedule:**\n${ctx.itinerarySummary}`
-          : `🗓️ **Itinerary Status:** Check the Itinerary tab for day-by-day activities or use the 1-Click Gemini Day Plan to generate one!`;
+      if (qLower.includes('train') || qLower.includes('ticket') || qLower.includes('pnr') || qLower.includes('berth') || qLower.includes('seat') || qLower.includes('shubham') || q.includes('ଟ୍ରେନ') || q.includes('ଟିକେଟ') || q.includes('ट्रेन') || q.includes('टिकट')) {
+        if (isOdia) {
+          answer = `🚆 **ଟ୍ରେନ୍ ଟିକେଟ୍ ଓ ବର୍ଥ ବିବରଣୀ (IRCTC Real Tickets):**
+• **ଯିବା ଟ୍ରେନ୍ (Puri-Koraput Express - 18447):**
+  - ତାରିଖ: 31 ଡିସେମ୍ବର 2026, ସକାଳ 10:30 AM (ତାଳଚେର ରୋଡ୍ ➔ କୋରାପୁଟ 01:30 AM)
+  - 6 ଜଣ ସାଙ୍ଗଙ୍କ ବୁକିଂ: **PNR 7003961755** | କୋଚ୍: **S4**, ବର୍ଥ: **73, 74, 75, 76, 77, 78** (PDF: koraput_ticket.pdf)
+  - ଶୁଭମ୍‌ଙ୍କ ବୁକିଂ: **PNR 7003984454** | କୋଚ୍: **S4**, ବର୍ଥ: **61** (PDF: 7003984454.PDF)
+• **ଫେରିବା ଟ୍ରେନ୍ (Koraput-Puri Express - 18448):**
+  - କୋରାପୁଟ ପ୍ରସ୍ଥାନ: ସକାଳ 05:00 AM ➔ ତାଳଚେର ପହଞ୍ଚିବା: 19:30 PM (7:30 PM)
+  - 6 ଜଣ ସାଙ୍ଗ: **PNR 7003994394** | କୋଚ୍: **S6**, ବର୍ଥ: **73, 74, 75, 76, 77, 78** (PDF: Talcher_return.pdf)
+  - ଶୁଭମ୍‌: **PNR 1003995481** | କୋଚ୍: **S6**, ବର୍ଥ: **69** (PDF: Shubham.pdf)`;
+        } else if (isHindi) {
+          answer = `🚆 **ट्रेन टिकट और बर्थ विवरण (IRCTC Real Tickets):**
+• **जाने की ट्रेन (Puri-Koraput Express - 18447):**
+  - बोर्डिंग: 31 दिसंबर 2026, सुबह 10:30 AM तालचेर रोड से (कोरापुट रात 01:30 AM पहुंचेगी)
+  - 6 दोस्तों का ग्रुप: **PNR 7003961755** | कोच: **S4**, बर्थ: **73, 74, 75, 76, 77, 78** (PDF: koraput_ticket.pdf)
+  - शुभम का टिकट: **PNR 7003984454** | कोच: **S4**, बर्थ: **61** (PDF: 7003984454.PDF)
+• **वापसी ट्रेन (Koraput-Puri Express - 18448):**
+  - रवानगी: सुबह 05:00 AM कोरापुट से ➔ तालचेर शाम 19:30 PM
+  - 6 दोस्तों का ग्रुप: **PNR 7003994394** | कोच: **S6**, बर्थ: **73, 74, 75, 76, 77, 78** (PDF: Talcher_return.pdf)
+  - शुभम का रिटर्न: **PNR 1003995481** | कोच: **S6**, बर्थ: **69** (PDF: Shubham.pdf)`;
+        } else {
+          answer = `🚆 **Real Train Tickets & Berths Breakdown:**
+• **Forward Train (Puri-Koraput Express #18447):**
+  - Boarding: Dec 31, 2026 at 10:30 AM from Talcher Road -> Koraput Jn (01:30 AM arrival)
+  - Group of 6: **PNR 7003961755** | Coach: **S4**, Berths: **73, 74, 75, 76, 77, 78** (PDF: koraput_ticket.pdf)
+  - Shubham: **PNR 7003984454** | Coach: **S4**, Berth: **61** (PDF: 7003984454.PDF)
+• **Return Train (Koraput-Puri Express #18448):**
+  - Departure: 05:00 AM from Koraput Jn -> Talcher Road (19:30 PM arrival)
+  - Group of 6: **PNR 7003994394** | Coach: **S6**, Berths: **73, 74, 75, 76, 77, 78** (PDF: Talcher_return.pdf)
+  - Shubham: **PNR 1003995481** | Coach: **S6**, Berth: **69** (PDF: Shubham.pdf)`;
+        }
+      } else if (qLower.includes('hotel') || qLower.includes('room') || qLower.includes('stay') || qLower.includes('check-in') || qLower.includes('checkout') || q.includes('ହୋଟେଲ') || q.includes('होटल')) {
+        if (isOdia) {
+          answer = ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
+            ? `🏨 **ହୋଟେଲ ଓ ରହଣି ବିବରଣୀ:**\n${ctx.hotelsSummary}`
+            : `🏨 **ହୋଟେଲ ସୂଚନା:** ବର୍ତ୍ତମାନ ପୋର୍ଟାଲରେ ହୋଟେଲ ଯୋଡ଼ା ହୋଇନାହିଁ। ଟ୍ରିପ୍ ମ୍ୟାନେଜର 'Commute & Stay' ଟ୍ୟାବ୍‌ରେ ହୋଟେଲ ନାମ ଓ ରୁମ୍ ନମ୍ବର ଯୋଡ଼ିପାରିବେ!`;
+        } else if (isHindi) {
+          answer = ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
+            ? `🏨 **होटल और रूम की जानकारी:**\n${ctx.hotelsSummary}`
+            : `🏨 **होटल स्थिति:** अभी पोर्टल में होटल बुकिंग लॉग नहीं हुई है। ट्रिप मैनेजर Commute & Stay सेक्शन में होटल और रूम नंबर जोड़ सकते हैं!`;
+        } else {
+          answer = ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
+            ? `🏨 **Hotel & Stay Information:**\n${ctx.hotelsSummary}`
+            : `🏨 **Hotel & Stay Status:** No hotel bookings or stay vouchers have been logged in the Commute & Stay tab yet. The Trip Manager can add the hotel name, room numbers, and vouchers anytime!`;
+        }
+      } else if (qLower.includes('money') || qLower.includes('bill') || qLower.includes('spent') || qLower.includes('cost') || qLower.includes('owe') || qLower.includes('share') || q.includes('ଟଙ୍କା') || q.includes('ଖର୍ଚ୍ଚ') || q.includes('पैसे') || q.includes('खर्च')) {
+        if (isOdia) {
+          answer = `💸 **ଖର୍ଚ୍ଚ ଓ ହିସାବ କିତାବ:**\n${ctx?.expensesSummary || 'କୌଣସି ଖର୍ଚ୍ଚ ଯୋଡ଼ା ହୋଇନାହିଁ।'}\n\n*ମନେରଖନ୍ତୁ: ସବୁ ସାଙ୍ଗ ଶେଷରେ 100% ସମାନ ଭାବେ ଖର୍ଚ୍ଚ ବାଣ୍ଟିବେ!*`;
+        } else if (isHindi) {
+          answer = `💸 **खर्च और बिल का हिसाब:**\n${ctx?.expensesSummary || 'अभी कोई बिल लॉग नहीं हुआ है।'}\n\n*नोट: ट्रिप के अंत में सभी दोस्त 100% बराबर खर्च बांटेंगे!*`;
+        } else {
+          answer = `💸 **Financial Summary & Bills:**\n${ctx?.expensesSummary || 'No expenses logged yet.'}\n\n*Note: All friends share every bill 100% equally in the end!*`;
+        }
       } else {
-        answer = `🤖 **Trip Concierge for ${destination}:**\nWe're set for an awesome trip with ${(ctx?.members || []).length || 7} friends! For live details, check:\n• **Itinerary:** Day-by-day spot timelines\n• **Commute & Stay:** Hotels, tickets, driver phone\n• **Expenses:** Split ledger with 100% equal sharing\n• **Weather:** Hill weather forecasts & packing alerts`;
+        answer = isOdia
+          ? `🤖 **${destination} ଟ୍ରିପ୍ କନସିଅର୍ଜ:**\nଆମର ଏହି ଯାତ୍ରା ସୁନ୍ଦର ଭାବରେ ଯୋଜନା ହୋଇଛି! ଆପଣ ହୋଟେଲ, ଟ୍ରେନ୍ ଟିକେଟ୍, ଡ୍ରାଇଭର କିମ୍ବା କୋରାପୁଟ ଖାଦ୍ୟ (ମାଣ୍ଡିଆ ଜାଉ, ଦେଶୀ କୁକୁଡ଼ା) ବିଷୟରେ ଯାହା ବି ପଚାରିପାରିବେ!`
+          : isHindi
+          ? `🤖 **${destination} ट्रिप एआई कंसीयर्ज:**\nहमारे ट्रिप की पूरी तैयारी है! आप होटल, ट्रेन सीट/बर्थ, कैब ड्राइवर या कोरापुट के दर्शनीय स्थलों (देवमाली हिल्स, डुडुमा वॉटरफॉल) के बारे में कुछ भी पूछ सकते हैं!`
+          : `🤖 **Trip Concierge for ${destination}:**\nWe're set for an awesome trip! Ask about train tickets, berths, hotel check-in/out, cab driver, hill viewpoints (Deomali Peak, Duduma), or group expenses!`;
       }
 
       return NextResponse.json({ success: true, answer, text: answer, isFallback: true });

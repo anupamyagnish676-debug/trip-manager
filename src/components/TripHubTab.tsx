@@ -1719,7 +1719,7 @@ export function TripHubTab({
       {activeSubTab === 'faq' && (
         <TripFaqHub
           trip={trip}
-          onUpdateTrip={onUpdateTrip}
+          onUpdateTrip={(updatedTrip) => updateHubData({ faqs: updatedTrip.faqs })}
           currentMember={currentMember}
         />
       )}

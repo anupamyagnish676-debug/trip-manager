@@ -238,8 +238,10 @@ export default function TripFinancePortal() {
           setSession(null);
         }
         try {
+          const cleanForStorage = sanitizeForLocalStorage(normalized);
           localStorage.setItem('active_trip_id', normalized.id);
-          localStorage.setItem(`trip_portal_${normalized.id}`, JSON.stringify(normalized));
+          localStorage.setItem(`trip_portal_${normalized.id}`, JSON.stringify(cleanForStorage));
+          localStorage.setItem('trip_portal_clean_v1', JSON.stringify(cleanForStorage));
         } catch {}
       } else {
         // No trips in cloud! Do not re-upload stale deleted trips
