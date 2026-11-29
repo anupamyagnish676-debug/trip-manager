@@ -126,6 +126,8 @@ export async function fetchTripFromSupabase(tripId: string): Promise<Trip | null
       cabLogistics: cleanCab,
       awards: hubData?.awards || [],
       awardCategories: hubData?.awardCategories || [],
+      hotelBookings: hubData?.hotelBookings || [],
+      faqs: hubData?.faqs || [],
     };
   } catch (err) {
     console.error('Error fetching from Supabase:', err);
@@ -166,6 +168,8 @@ export async function seedTripToSupabase(trip: Trip): Promise<boolean> {
         cabLogistics: trip.cabLogistics || null,
         awards: trip.awards || [],
         awardCategories: trip.awardCategories || [],
+        hotelBookings: trip.hotelBookings || [],
+        faqs: trip.faqs || [],
       },
     };
 
@@ -241,6 +245,8 @@ export async function updateTripInSupabase(trip: Trip): Promise<boolean> {
         cabLogistics: trip.cabLogistics || null,
         awards: trip.awards || [],
         awardCategories: trip.awardCategories || [],
+        hotelBookings: trip.hotelBookings || [],
+        faqs: trip.faqs || [],
       },
     };
 
