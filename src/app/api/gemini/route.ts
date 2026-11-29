@@ -52,55 +52,17 @@ export class GeminiFatalError extends Error {
   }
 }
 
-export function cleanApiKey(key?: string | null): string | null {
-  if (!key) return null;
-  const trimmed = key.trim().replace(/^["']|["']$/g, '').trim();
-  return trimmed.length > 5 ? trimmed : null;
-}
+export function getVercelApiKey(): string {
+  const raw =
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.NEXT_PUBLIC_GEMINI_API_KEY ||
+    process.env.GOOGLE_GENAI_API_KEY ||
+    process.env.GEMINI_KEY ||
+    process.env.GEMINI_APIKEY ||
+    '';
 
-export function resolveApiKey(
-  headerKey?: string | null,
-  bodyKey?: string | null
-): { key: string | null; source: string; preview: string | null } {
-  const header = cleanApiKey(headerKey);
-  if (header) {
-    return {
-      key: header,
-      source: 'client-key (custom input)',
-      preview: `${header.substring(0, 6)}...${header.substring(header.length - 4)}`,
-    };
-  }
-
-  const body = cleanApiKey(bodyKey);
-  if (body) {
-    return {
-      key: body,
-      source: 'client-key (payload)',
-      preview: `${body.substring(0, 6)}...${body.substring(body.length - 4)}`,
-    };
-  }
-
-  const envs = [
-    { name: 'GEMINI_API_KEY', val: process.env.GEMINI_API_KEY },
-    { name: 'GOOGLE_API_KEY', val: process.env.GOOGLE_API_KEY },
-    { name: 'NEXT_PUBLIC_GEMINI_API_KEY', val: process.env.NEXT_PUBLIC_GEMINI_API_KEY },
-    { name: 'GOOGLE_GENAI_API_KEY', val: process.env.GOOGLE_GENAI_API_KEY },
-    { name: 'GEMINI_KEY', val: process.env.GEMINI_KEY },
-    { name: 'GEMINI_APIKEY', val: process.env.GEMINI_APIKEY },
-  ];
-
-  for (const env of envs) {
-    const cleaned = cleanApiKey(env.val);
-    if (cleaned) {
-      return {
-        key: cleaned,
-        source: `server (${env.name})`,
-        preview: `${cleaned.substring(0, 6)}...${cleaned.substring(cleaned.length - 4)}`,
-      };
-    }
-  }
-
-  return { key: null, source: 'none', preview: null };
+  return raw.trim().replace(/^["']|["']$/g, '').trim();
 }
 
 let cachedWorkingEndpoint: ModelEndpoint | null = null;
@@ -627,25 +589,11 @@ function generateFallbackTripWrapped(summary: any, tripName: string, destination
   };
 }
 
-export async function GET(req: NextRequest) {
-  const headerKey = req.headers.get('x-gemini-api-key');
-  const resolved = resolveApiKey(headerKey);
-  return NextResponse.json({
-    status: 'ok',
-    hasKey: Boolean(resolved.key),
-    source: resolved.source,
-    preview: resolved.preview,
-    environment: process.env.VERCEL_ENV || process.env.NODE_ENV || 'unknown',
-  });
-}
-
 export async function POST(req: NextRequest) {
   try {
-    const headerKey = req.headers.get('x-gemini-api-key');
     const body: GeminiRequestPayload = await req.json();
     const { action } = body;
-    const resolved = resolveApiKey(headerKey, (body as any).apiKey);
-    const apiKey = resolved.key;
+    const apiKey = getVercelApiKey();
 
     // ── 1. GENERATE ITINERARY ──
     if (action === 'generate_itinerary') {
@@ -1052,35 +1000,27 @@ QUESTION ASKED BY TRIP MEMBER (ANONYMOUS):
 Please answer this question accurately, clearly, and warmly in the user's language:`;
 
       if (!apiKey) {
-        return NextResponse.json({
-          success: false,
-          error: 'MISSING_API_KEY',
-          needsApiKey: true,
-          keySource: resolved.source,
-          answer: `🔑 **Google Gemini API Key Required**\n\nThe AI Assistant needs a Google Gemini API Key to generate live, intelligent answers in Odia (ଓଡ଼ିଆ), Hindi (हिंदी), Hinglish, or English.\n\n• **Instant Option:** Tap **"Connect Gemini Key 🔑"** at the top right to paste your free key from [Google AI Studio](https://aistudio.google.com/apikey).\n• **Server Option:** Add \`GEMINI_API_KEY\` to your Vercel Project Settings (ensure the **Preview** environment is checked if using a preview branch URL).`,
-        });
+        return NextResponse.json(
+          {
+            error: 'MISSING_API_KEY',
+            message: 'GEMINI_API_KEY is not configured in Vercel environment variables. Please add GEMINI_API_KEY to your Vercel Project Settings.',
+          },
+          { status: 500 }
+        );
       }
 
       try {
         const result = await callGeminiApi(apiKey, prompt, systemInstruction, false);
-        return NextResponse.json({
-          success: true,
-          answer: result,
-          text: result,
-          keySource: resolved.source,
-          keyPreview: resolved.preview,
-        });
+        return NextResponse.json({ success: true, answer: result, text: result });
       } catch (apiErr: any) {
         console.error('Gemini trip_faq failed:', apiErr);
-        const isAuthError = apiErr.code === 'API_KEY_INVALID' || apiErr.code === 'PERMISSION_DENIED';
-        return NextResponse.json({
-          success: false,
-          error: apiErr.code || 'GEMINI_CALL_FAILED',
-          needsApiKey: isAuthError,
-          keySource: resolved.source,
-          keyPreview: resolved.preview,
-          answer: `⚠️ **AI Generation Notice:** ${apiErr.message}\n\n*Key source: ${resolved.source}${resolved.preview ? ` (${resolved.preview})` : ''}*\n\nPlease tap **"Connect Gemini Key 🔑"** at the top right to verify or update your key from [Google AI Studio](https://aistudio.google.com/apikey).`,
-        });
+        return NextResponse.json(
+          {
+            error: 'GEMINI_CALL_FAILED',
+            message: `Gemini AI failed: ${apiErr.message}`,
+          },
+          { status: 500 }
+        );
       }
     }
 

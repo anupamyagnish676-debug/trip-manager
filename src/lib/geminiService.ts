@@ -1,48 +1,20 @@
 /**
- * Service for interacting with the Google Gemini AI backend API
- * Authentication is supported via server GEMINI_API_KEY environment variable
- * or client-supplied x-gemini-api-key header.
+ * Service for interacting with the Google Gemini AI backend API.
+ * Authentication is handled server-side via the Vercel GEMINI_API_KEY environment variable.
  */
 
-export function getStoredGeminiApiKey(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('gemini_api_key') || null;
-}
-
-export function saveStoredGeminiApiKey(key: string): void {
-  if (typeof window === 'undefined') return;
-  const clean = key.trim();
-  if (clean) {
-    localStorage.setItem('gemini_api_key', clean);
-  } else {
-    localStorage.removeItem('gemini_api_key');
-  }
-}
-
-export function removeStoredGeminiApiKey(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem('gemini_api_key');
-}
-
 async function postToGeminiApi(payload: any): Promise<any> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-
-  const storedKey = getStoredGeminiApiKey();
-  if (storedKey) {
-    headers['x-gemini-api-key'] = storedKey;
-  }
-
   const res = await fetch('/api/gemini', {
     method: 'POST',
-    headers,
+    headers: {
+      'Content-Type': 'application/json',
+    },
     body: JSON.stringify(payload),
   });
 
   const data = await res.json();
   if (!res.ok) {
-    const error: any = new Error(data.message || 'Gemini AI request failed');
+    const error: any = new Error(data.message || data.answer || 'Gemini AI request failed');
     error.code = data.error;
     throw error;
   }
@@ -191,13 +163,10 @@ export interface TripFaqContextPayload {
 export async function askGeminiTripFaq(options: {
   question: string;
   tripContext: TripFaqContextPayload;
-}): Promise<{ answer: string; needsApiKey?: boolean }> {
+}): Promise<string> {
   const response = await postToGeminiApi({
     action: 'trip_faq',
     ...options,
   });
-  return {
-    answer: response.answer || response.text || 'No response generated.',
-    needsApiKey: Boolean(response.needsApiKey),
-  };
+  return response.answer || response.text || 'No response generated.';
 }

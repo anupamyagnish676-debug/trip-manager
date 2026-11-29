@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Sparkles,
   Send,
@@ -10,16 +10,11 @@ import {
   Copy,
   Check,
   Trash2,
-  Key,
-  ExternalLink,
 } from 'lucide-react';
 import { Trip, TripFaqItem, Member } from '@/types';
 import {
   askGeminiTripFaq,
   TripFaqContextPayload,
-  getStoredGeminiApiKey,
-  saveStoredGeminiApiKey,
-  removeStoredGeminiApiKey,
 } from '@/lib/geminiService';
 
 interface TripFaqHubProps {
@@ -42,62 +37,6 @@ export function TripFaqHub({ trip, onUpdateTrip }: TripFaqHubProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  // Gemini API Key management
-  const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
-  const [savedKey, setSavedKey] = useState<string | null>(null);
-  const [tempKeyInput, setTempKeyInput] = useState('');
-  const [serverKeyStatus, setServerKeyStatus] = useState<{
-    checked: boolean;
-    hasKey: boolean;
-    source: string;
-    preview: string | null;
-  }>({
-    checked: false,
-    hasKey: false,
-    source: 'checking',
-    preview: null,
-  });
-
-  useEffect(() => {
-    const k = getStoredGeminiApiKey();
-    setSavedKey(k);
-    if (k) setTempKeyInput(k);
-
-    fetch('/api/gemini')
-      .then((res) => res.json())
-      .then((data) => {
-        setServerKeyStatus({
-          checked: true,
-          hasKey: Boolean(data.hasKey),
-          source: data.source || 'none',
-          preview: data.preview || null,
-        });
-      })
-      .catch(() => {
-        setServerKeyStatus({
-          checked: true,
-          hasKey: false,
-          source: 'error',
-          preview: null,
-        });
-      });
-  }, []);
-
-  const handleSaveKey = () => {
-    const clean = tempKeyInput.trim();
-    if (!clean) return;
-    saveStoredGeminiApiKey(clean);
-    setSavedKey(clean);
-    setIsKeyModalOpen(false);
-  };
-
-  const handleRemoveKey = () => {
-    removeStoredGeminiApiKey();
-    setSavedKey(null);
-    setTempKeyInput('');
-    setIsKeyModalOpen(false);
-  };
 
   const faqs = trip.faqs || [];
 
@@ -181,20 +120,16 @@ ${recentBills || '  No bills logged yet.'}`;
 
     try {
       const tripContext = buildTripContext();
-      const res = await askGeminiTripFaq({
+      const answer = await askGeminiTripFaq({
         question: q,
         tripContext,
       });
-
-      if (res.needsApiKey) {
-        setIsKeyModalOpen(true);
-      }
 
       // Save anonymously into trip.faqs
       const newFaqItem: TripFaqItem = {
         id: `faq-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         question: q,
-        answer: res.answer,
+        answer,
         askedAt: new Date().toISOString(),
       };
 
@@ -245,41 +180,15 @@ ${recentBills || '  No bills logged yet.'}`;
             Trip AI Q&A
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Ask in <strong>Odia (ଓଡ଼ିଆ), Hindi (हिंदी), Hinglish, or English</strong>. Answers with real tickets & bills.
+            Ask in <strong>Odia (ଓଡ଼ିଆ), Hindi (हिंदी), Hinglish, or English</strong>. Answers dynamically with real tickets & bills.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsKeyModalOpen(true)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-              savedKey
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                : serverKeyStatus.hasKey
-                ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
-                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100'
-            }`}
-            title="Google Gemini AI status & key connection"
-          >
-            <Key className="h-3.5 w-3.5" />
-            <span>
-              {savedKey
-                ? 'Gemini: Client Key Active ✨'
-                : serverKeyStatus.hasKey
-                ? 'Gemini: Vercel Active ✨'
-                : serverKeyStatus.checked
-                ? 'Connect Key 🔑'
-                : 'Gemini Checking...'}
-            </span>
-          </button>
-
-          {faqs.length > 0 && (
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl shrink-0">
-              {faqs.length} Q&A{faqs.length === 1 ? '' : 's'}
-            </span>
-          )}
-        </div>
+        {faqs.length > 0 && (
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl shrink-0 self-start sm:self-auto">
+            {faqs.length} Q&A{faqs.length === 1 ? '' : 's'}
+          </span>
+        )}
       </div>
 
       {/* ── CLEAN ASK BOX ── */}
@@ -306,8 +215,8 @@ ${recentBills || '  No bills logged yet.'}`;
                 </>
               ) : (
                 <>
-                  <span>Ask</span>
                   <Send className="h-3.5 w-3.5" />
+                  <span>Ask AI</span>
                 </>
               )}
             </button>
@@ -315,63 +224,58 @@ ${recentBills || '  No bills logged yet.'}`;
         </form>
 
         {submitError && (
-          <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-300 text-xs font-medium border border-rose-200 dark:border-rose-900/50">
-            ⚠️ {submitError}
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+            {submitError}
           </div>
         )}
 
-        {/* Quick Suggestion Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-          <span className="text-[11px] text-slate-400 font-medium shrink-0">Quick:</span>
-          {QUICK_PROMPTS.map((item, idx) => (
+        {/* ── 1-TAP QUICK PROMPT CHIPS ── */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none pt-0.5">
+          {QUICK_PROMPTS.map((p, idx) => (
             <button
               key={idx}
               type="button"
               disabled={isSubmitting}
               onClick={() => {
-                setQuestionInput(item.query);
-                handleAskQuestion(undefined, item.query);
+                setQuestionInput(p.query);
+                handleAskQuestion(undefined, p.query);
               }}
-              className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200/60 dark:border-slate-700/60 shrink-0 transition-colors cursor-pointer"
+              className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-400 text-slate-600 dark:text-slate-300 transition-colors shrink-0 cursor-pointer"
             >
-              {item.label}
+              {p.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* ── SEARCH (Only if multiple FAQs exist) ── */}
+      {/* ── SEARCH BAR (if multiple FAQs exist) ── */}
       {faqs.length > 2 && (
         <div className="relative">
-          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search questions & answers..."
-            className="w-full pl-8 pr-8 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700/80 focus:outline-none"
+            placeholder="Search previous questions & answers..."
+            className="w-full pl-8 pr-8 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3 w-3" />
             </button>
           )}
         </div>
       )}
 
-      {/* ── FAQ LIST ── */}
+      {/* ── FAQ STREAM ── */}
       {filteredFaqs.length === 0 ? (
-        <div className="p-8 rounded-2xl text-center border border-dashed border-slate-200 dark:border-slate-800 space-y-2">
-          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-            {searchQuery ? 'No matching questions found' : 'No questions asked yet'}
-          </p>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            {searchQuery
-              ? 'Try another search term or clear the filter.'
-              : 'Tap any quick chip above or type a question in Odia, Hindi, Hinglish, or English.'}
+        <div className="text-center py-8 px-4 rounded-2xl bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-800">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {searchQuery ? 'No matching questions found.' : 'No questions asked yet. Ask the first question above!'}
           </p>
         </div>
       ) : (
@@ -414,7 +318,6 @@ ${recentBills || '  No bills logged yet.'}`;
                       <Copy className="h-3.5 w-3.5" />
                     )}
                   </button>
-
                   <button
                     type="button"
                     onClick={() => handleDeleteFaq(item.id)}
@@ -432,116 +335,6 @@ ${recentBills || '  No bills logged yet.'}`;
               </div>
             </div>
           ))}
-        </div>
-      )}
-
-      {/* ── GEMINI API KEY MODAL ── */}
-      {isKeyModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-fadeIn">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-indigo-500" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Connect Google Gemini Key
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsKeyModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Power live AI answers in <strong>Odia, Hindi, Hinglish, or English</strong>. Answers reference actual train coaches, berths, hotel stays, and group bills.
-            </p>
-
-            {/* Live Server Diagnosis Badge */}
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 space-y-1.5 text-xs">
-              <div className="flex items-center justify-between font-bold text-slate-700 dark:text-slate-300">
-                <span>Vercel Server Status:</span>
-                {serverKeyStatus.hasKey ? (
-                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                    <Check className="h-3.5 w-3.5" /> Key Detected
-                  </span>
-                ) : (
-                  <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                    Not Detected
-                  </span>
-                )}
-              </div>
-              {serverKeyStatus.hasKey ? (
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Loaded from <code className="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono text-[10px]">{serverKeyStatus.source}</code> ({serverKeyStatus.preview}). It is active server-wide!
-                </p>
-              ) : (
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed space-y-1">
-                  <p>
-                    If you added <code className="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono text-[10px]">GEMINI_API_KEY</code> to Vercel Settings:
-                  </p>
-                  <ul className="list-disc list-inside space-y-0.5 text-slate-600 dark:text-slate-300">
-                    <li>Ensure the <strong>Preview</strong> environment checkbox is enabled in Vercel.</li>
-                    <li>Trigger a new deployment so Vercel injects the variable into the runtime.</li>
-                  </ul>
-                  <p className="pt-0.5">
-                    Or paste your key below to activate instantly on this device:
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                Paste Gemini API Key
-              </label>
-              <input
-                type="password"
-                value={tempKeyInput}
-                onChange={(e) => setTempKeyInput(e.target.value)}
-                placeholder="AIzaSy..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-mono"
-              />
-              <a
-                href="https://aistudio.google.com/apikey"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
-              >
-                <span>Get Free Key at Google AI Studio</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              {savedKey && (
-                <button
-                  type="button"
-                  onClick={handleRemoveKey}
-                  className="px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl cursor-pointer"
-                >
-                  Remove Key
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsKeyModalOpen(false)}
-                className="px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={!tempKeyInput.trim()}
-                onClick={handleSaveKey}
-                className="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white rounded-xl shadow-xs cursor-pointer"
-              >
-                Save Key ✨
-              </button>
-            </div>
-          </div>
         </div>
       )}
     </div>
