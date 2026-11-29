@@ -46,6 +46,7 @@ import { TripWrappedView } from './hub/TripWrappedView';
 import { ItineraryAiCopilot } from './hub/ItineraryAiCopilot';
 import { HotelBookingsSection } from './hub/HotelBookingsSection';
 import { TripFaqHub } from './hub/TripFaqHub';
+import { saveDocument, getDocument } from '@/lib/documentStorage';
 
 interface TripHubTabProps {
   trip: Trip;
@@ -519,6 +520,9 @@ export function TripHubTab({
     };
 
     const updated = [...transportTickets, newTicket];
+    if (newTicketPdfUrl) {
+      saveDocument(`tkt_doc_${newTicket.id}`, newTicketPdfUrl).catch(() => {});
+    }
     updateHubData({ transportTickets: updated });
     setNewTicketTitle('');
     setNewTicketPnr('');
@@ -573,6 +577,9 @@ export function TripHubTab({
       };
     });
 
+    if (editTicketPdfUrl) {
+      saveDocument(`tkt_doc_${editingTicket.id}`, editTicketPdfUrl).catch(() => {});
+    }
     updateHubData({ transportTickets: updated });
     setEditingTicket(null);
   };
@@ -582,6 +589,25 @@ export function TripHubTab({
     if (!confirm('Are you sure you want to delete this travel ticket?')) return;
     const updated = transportTickets.filter((t) => t.id !== ticketId);
     updateHubData({ transportTickets: updated });
+  };
+
+  // ── Open / Download Ticket PDF ──
+  const handleOpenTicketPdf = async (t: TransportTicket) => {
+    let url = t.ticketPdfUrl;
+    if (!url) {
+      url = (await getDocument(`tkt_doc_${t.id}`)) || (await getDocument(t.id)) || undefined;
+    }
+    if (url) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = t.ticketPdfName || `${t.title.replace(/\s+/g, '_')}_Ticket.pdf`;
+      a.target = '_blank';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } else {
+      alert('Ticket document was attached on a local device.');
+    }
   };
 
   // ── Save Cab Logistics ──
@@ -1545,17 +1571,15 @@ export function TripHubTab({
                     </div>
 
                     {/* View / Download Ticket PDF Option */}
-                    {t.ticketPdfUrl && (
-                      <a
-                        href={t.ticketPdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        download={t.ticketPdfName || 'Ticket.pdf'}
-                        className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white transition-colors min-h-[38px] touch-manipulation shadow-xs"
+                    {(t.ticketPdfUrl || t.ticketPdfName) && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenTicketPdf(t)}
+                        className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white transition-colors min-h-[38px] touch-manipulation shadow-xs cursor-pointer"
                       >
                         <FileText className="h-4 w-4" />
                         <span>View / Download Ticket PDF ({t.ticketPdfName || 'PDF'})</span>
-                      </a>
+                      </button>
                     )}
 
                     {t.liveStatusUrl && (

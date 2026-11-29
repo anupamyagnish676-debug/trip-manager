@@ -214,6 +214,23 @@ export default function TripFinancePortal() {
 
       if (cloudTrip) {
         const normalized = normalizeFinanceLead(cloudTrip);
+
+        // Safeguard: Preserve hotelBookings and faqs from local cache if cloud returned empty
+        try {
+          const localSaved =
+            localStorage.getItem(`trip_portal_${normalized.id}`) ||
+            localStorage.getItem('trip_portal_clean_v1');
+          if (localSaved) {
+            const parsed = JSON.parse(localSaved);
+            if ((!normalized.hotelBookings || normalized.hotelBookings.length === 0) && parsed.hotelBookings?.length > 0) {
+              normalized.hotelBookings = parsed.hotelBookings;
+            }
+            if ((!normalized.faqs || normalized.faqs.length === 0) && parsed.faqs?.length > 0) {
+              normalized.faqs = parsed.faqs;
+            }
+          }
+        } catch {}
+
         setTrip(normalized);
         const curSession = getSession();
         if (curSession && !normalized.members.some((m) => m.id === curSession.memberId)) {
@@ -257,15 +274,37 @@ export default function TripFinancePortal() {
     }
   }, [loadTripData, hasSupabase, trip.id]);
 
+  // ── Helper to keep localStorage lean and prevent 5MB QuotaExceededError ──
+  const sanitizeForLocalStorage = (t: Trip): Trip => {
+    return {
+      ...t,
+      transportTickets: (t.transportTickets || []).map((tk) => {
+        if (tk.ticketPdfUrl && tk.ticketPdfUrl.length > 100000) {
+          return { ...tk, ticketPdfUrl: undefined, hasPdf: true };
+        }
+        return tk;
+      }),
+      hotelBookings: (t.hotelBookings || []).map((h) => {
+        if (h.voucherPdfUrl && h.voucherPdfUrl.length > 100000) {
+          return { ...h, voucherPdfUrl: undefined, hasVoucher: true };
+        }
+        return h;
+      }),
+    };
+  };
+
   // ── Save trip ──
   const saveTripState = (updated: Trip) => {
     const normalized = normalizeFinanceLead(updated);
     setTrip(normalized);
     try {
-      localStorage.setItem(`trip_portal_${normalized.id}`, JSON.stringify(normalized));
-      localStorage.setItem('trip_portal_clean_v1', JSON.stringify(normalized));
+      const cleanForStorage = sanitizeForLocalStorage(normalized);
+      localStorage.setItem(`trip_portal_${normalized.id}`, JSON.stringify(cleanForStorage));
+      localStorage.setItem('trip_portal_clean_v1', JSON.stringify(cleanForStorage));
       localStorage.setItem('active_trip_id', normalized.id);
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.warn('LocalStorage save warning:', e);
+    }
     if (hasSupabase) {
       updateTripInSupabase(normalized).catch((err) => console.error('Cloud sync error:', err));
     }

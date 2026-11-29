@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { HotelBooking } from '@/types';
 import { formatMoney } from '@/lib/currency';
+import { saveDocument, getDocument } from '@/lib/documentStorage';
 
 interface HotelBookingsSectionProps {
   hotelBookings: HotelBooking[];
@@ -134,8 +135,13 @@ export function HotelBookingsSection({
       return;
     }
 
+    const hotelId = editingHotel ? editingHotel.id : `hotel-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    if (voucherUrl) {
+      saveDocument(`hotel_doc_${hotelId}`, voucherUrl).catch(() => {});
+    }
+
     const payload: HotelBooking = {
-      id: editingHotel ? editingHotel.id : `hotel-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id: hotelId,
       hotelName: hotelName.trim(),
       location: hotelLocation.trim() || undefined,
       checkInDate: checkInDate.trim(),
@@ -385,15 +391,23 @@ export function HotelBookingsSection({
                     </a>
                   )}
 
-                  {hotel.voucherPdfUrl ? (
+                  {hotel.voucherPdfUrl || hotel.voucherPdfName ? (
                     <button
                       type="button"
-                      onClick={() =>
-                        setPreviewVoucher({
-                          url: hotel.voucherPdfUrl!,
-                          name: hotel.voucherPdfName || 'Hotel_Voucher.pdf',
-                        })
-                      }
+                      onClick={async () => {
+                        let url = hotel.voucherPdfUrl;
+                        if (!url) {
+                          url = (await getDocument(`hotel_doc_${hotel.id}`)) || (await getDocument(hotel.id)) || undefined;
+                        }
+                        if (url) {
+                          setPreviewVoucher({
+                            url,
+                            name: hotel.voucherPdfName || 'Hotel_Voucher.pdf',
+                          });
+                        } else {
+                          alert('Voucher document was attached on a local device.');
+                        }
+                      }}
                       className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-black bg-sky-600 hover:bg-sky-700 text-white min-h-[38px] touch-manipulation shadow-2xs transition-colors cursor-pointer"
                     >
                       <Receipt className="h-3.5 w-3.5" />

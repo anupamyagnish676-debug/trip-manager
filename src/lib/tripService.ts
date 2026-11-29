@@ -156,13 +156,32 @@ export async function findTripByCodeOrId(identifier: string): Promise<Trip | nul
   }
 }
 
+function sanitizeHubData(hubData: any) {
+  if (!hubData) return hubData;
+  return {
+    ...hubData,
+    transportTickets: (hubData.transportTickets || []).map((t: any) => {
+      if (t.ticketPdfUrl && t.ticketPdfUrl.length > 100000) {
+        return { ...t, ticketPdfUrl: undefined, hasPdf: true };
+      }
+      return t;
+    }),
+    hotelBookings: (hubData.hotelBookings || []).map((h: any) => {
+      if (h.voucherPdfUrl && h.voucherPdfUrl.length > 100000) {
+        return { ...h, voucherPdfUrl: undefined, hasVoucher: true };
+      }
+      return h;
+    }),
+  };
+}
+
 export async function seedTripToSupabase(trip: Trip): Promise<boolean> {
   if (!supabase || !isSupabaseConfigured()) return false;
 
   try {
     const paymentMethodsPayload = {
       ...(trip.paymentMethods || {}),
-      hubData: {
+      hubData: sanitizeHubData({
         itineraryDays: trip.itineraryDays || [],
         transportTickets: trip.transportTickets || [],
         cabLogistics: trip.cabLogistics || null,
@@ -170,7 +189,7 @@ export async function seedTripToSupabase(trip: Trip): Promise<boolean> {
         awardCategories: trip.awardCategories || [],
         hotelBookings: trip.hotelBookings || [],
         faqs: trip.faqs || [],
-      },
+      }),
     };
 
     await supabase.from('trips').upsert({
@@ -239,7 +258,7 @@ export async function updateTripInSupabase(trip: Trip): Promise<boolean> {
   try {
     const paymentMethodsPayload = {
       ...(trip.paymentMethods || {}),
-      hubData: {
+      hubData: sanitizeHubData({
         itineraryDays: trip.itineraryDays || [],
         transportTickets: trip.transportTickets || [],
         cabLogistics: trip.cabLogistics || null,
@@ -247,7 +266,7 @@ export async function updateTripInSupabase(trip: Trip): Promise<boolean> {
         awardCategories: trip.awardCategories || [],
         hotelBookings: trip.hotelBookings || [],
         faqs: trip.faqs || [],
-      },
+      }),
     };
 
     await supabase.from('trips').upsert({
