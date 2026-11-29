@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   Send,
@@ -10,9 +10,17 @@ import {
   Copy,
   Check,
   Trash2,
+  Key,
+  ExternalLink,
 } from 'lucide-react';
 import { Trip, TripFaqItem, Member } from '@/types';
-import { askGeminiTripFaq, TripFaqContextPayload } from '@/lib/geminiService';
+import {
+  askGeminiTripFaq,
+  TripFaqContextPayload,
+  getStoredGeminiApiKey,
+  saveStoredGeminiApiKey,
+  removeStoredGeminiApiKey,
+} from '@/lib/geminiService';
 
 interface TripFaqHubProps {
   trip: Trip;
@@ -22,10 +30,10 @@ interface TripFaqHubProps {
 
 const QUICK_PROMPTS = [
   { label: '🏨 Hotel & Rooms', query: 'What are our hotel check-in/out times, room numbers, and reception phone?' },
+  { label: '🚆 Train Seats & Berths', query: 'What are our exact train coach and berth numbers for forward and return?' },
   { label: '🚕 Cab & Driver', query: 'What is our cab driver name, phone number, and vehicle details?' },
   { label: '💸 Spending & Bills', query: 'How much total have we spent so far and what are the main expenses?' },
-  { label: '🗓️ Schedule', query: 'What are the main places and activities scheduled in our itinerary?' },
-  { label: '🍽️ Food & Dhabas', query: 'What are the top local food spots, dhabas, and must-try dishes?' },
+  { label: '🍽️ Food & Spots', query: 'What are the top local food spots, dhabas, and must-try dishes in Koraput?' },
 ];
 
 export function TripFaqHub({ trip, onUpdateTrip }: TripFaqHubProps) {
@@ -34,6 +42,32 @@ export function TripFaqHub({ trip, onUpdateTrip }: TripFaqHubProps) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Gemini API Key management
+  const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const [tempKeyInput, setTempKeyInput] = useState('');
+
+  useEffect(() => {
+    const k = getStoredGeminiApiKey();
+    setSavedKey(k);
+    if (k) setTempKeyInput(k);
+  }, []);
+
+  const handleSaveKey = () => {
+    const clean = tempKeyInput.trim();
+    if (!clean) return;
+    saveStoredGeminiApiKey(clean);
+    setSavedKey(clean);
+    setIsKeyModalOpen(false);
+  };
+
+  const handleRemoveKey = () => {
+    removeStoredGeminiApiKey();
+    setSavedKey(null);
+    setTempKeyInput('');
+    setIsKeyModalOpen(false);
+  };
 
   const faqs = trip.faqs || [];
 
@@ -56,15 +90,17 @@ export function TripFaqHub({ trip, onUpdateTrip }: TripFaqHubProps) {
   Check-in: ${h.checkInDate} at ${h.checkInTime || '12:00 PM'} | Check-out: ${h.checkOutDate} at ${h.checkOutTime || '11:00 AM'}
   Rooms: ${h.roomNumbers || 'Assigned at desk'} (${h.roomType || 'Standard'})
   Booking Ref: ${h.bookingReference || 'Direct'} | Total Bill: ${trip.currency || 'INR'} ${h.totalAmount || 'Paid'} (${h.paidStatus || 'Confirmed'})
-  Reception Phone: ${h.contactPhone || 'Not logged'}${h.notes ? ` | Notes: ${h.notes}` : ''}`;
+  Reception Phone: ${h.contactPhone || 'Not logged'}${h.notes ? ` | Notes: ${h.notes}` : ''}
+  ${h.voucherPdfName ? `Attached Document / Voucher PDF: "${h.voucherPdfName}"` : ''}`;
       })
       .join('\n\n');
 
     // 3. Commute Summary
     const tickets = (trip.transportTickets || []).map((t) => {
       return `• ${t.mode.toUpperCase()}: ${t.title} (PNR: ${t.pnr || 'N/A'})
-  Route: ${t.departureStation} -> ${t.arrivalStation} | Dept: ${t.departureTime}${t.arrivalTime ? ` | Arr: ${t.arrivalTime}` : ''}
-  Seats/Berths: ${t.seatsOrBerths}`;
+  Route: ${t.departureStation} -> ${t.arrivalStation} | Departure Time: ${t.departureTime}${t.arrivalTime ? ` | Arrival Time: ${t.arrivalTime}` : ''}
+  Coach & Seats/Berths: ${t.seatsOrBerths}
+  ${t.ticketPdfName ? `Attached Document / PDF: "${t.ticketPdfName}"` : ''}`;
     });
 
     const cab = trip.cabLogistics
@@ -115,16 +151,20 @@ ${recentBills || '  No bills logged yet.'}`;
 
     try {
       const tripContext = buildTripContext();
-      const aiAnswer = await askGeminiTripFaq({
+      const res = await askGeminiTripFaq({
         question: q,
         tripContext,
       });
+
+      if (res.needsApiKey) {
+        setIsKeyModalOpen(true);
+      }
 
       // Save anonymously into trip.faqs
       const newFaqItem: TripFaqItem = {
         id: `faq-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         question: q,
-        answer: aiAnswer,
+        answer: res.answer,
         askedAt: new Date().toISOString(),
       };
 
@@ -168,21 +208,38 @@ ${recentBills || '  No bills logged yet.'}`;
   return (
     <div className="space-y-4 max-w-3xl mx-auto">
       {/* ── CLEAN HEADER ── */}
-      <div className="flex items-center justify-between gap-3 pb-1 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-indigo-500" />
             Trip AI Q&A
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Ask anything about our hotel bookings, cab, itinerary, or bills. Asked anonymously and shared with everyone.
+            Ask in <strong>Odia (ଓଡ଼ିଆ), Hindi (हिंदी), Hinglish, or English</strong>. Answers with real tickets & bills.
           </p>
         </div>
-        {faqs.length > 0 && (
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full shrink-0">
-            {faqs.length} Q&A{faqs.length === 1 ? '' : 's'}
-          </span>
-        )}
+
+        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsKeyModalOpen(true)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+              savedKey
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
+            }`}
+            title="Connect your Google Gemini API key to enable live AI responses in any language"
+          >
+            <Key className="h-3.5 w-3.5" />
+            <span>{savedKey ? 'Gemini: Active ✨' : 'Connect Key 🔑'}</span>
+          </button>
+
+          {faqs.length > 0 && (
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl shrink-0">
+              {faqs.length} Q&A{faqs.length === 1 ? '' : 's'}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* ── CLEAN ASK BOX ── */}
@@ -193,7 +250,7 @@ ${recentBills || '  No bills logged yet.'}`;
               type="text"
               value={questionInput}
               onChange={(e) => setQuestionInput(e.target.value)}
-              placeholder="Ask anything about the trip..."
+              placeholder="Ask anything in Odia, Hindi, Hinglish, or English..."
               className="flex-1 bg-transparent px-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
               disabled={isSubmitting}
             />
@@ -274,7 +331,7 @@ ${recentBills || '  No bills logged yet.'}`;
           <p className="text-xs text-slate-400 max-w-sm mx-auto">
             {searchQuery
               ? 'Try another search term or clear the filter.'
-              : 'Tap any quick chip above or type a question to get instant answers from our trip details.'}
+              : 'Tap any quick chip above or type a question in Odia, Hindi, Hinglish, or English.'}
           </p>
         </div>
       ) : (
@@ -308,7 +365,7 @@ ${recentBills || '  No bills logged yet.'}`;
                   <button
                     type="button"
                     onClick={() => handleCopyAnswer(item.id, `${item.question}\n\n${item.answer}`)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     title="Copy Q&A"
                   >
                     {copiedId === item.id ? (
@@ -321,7 +378,7 @@ ${recentBills || '  No bills logged yet.'}`;
                   <button
                     type="button"
                     onClick={() => handleDeleteFaq(item.id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                     title="Delete"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -335,6 +392,82 @@ ${recentBills || '  No bills logged yet.'}`;
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ── GEMINI API KEY MODAL ── */}
+      {isKeyModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 w-full max-w-md shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-fadeIn">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-indigo-500" />
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Connect Google Gemini Key
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsKeyModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Power live AI answers in <strong>Odia, Hindi, Hinglish, or English</strong>. You can get a 100% free Gemini API key from Google AI Studio in 10 seconds.
+            </p>
+
+            <div className="space-y-2">
+              <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                Paste Gemini API Key
+              </label>
+              <input
+                type="password"
+                value={tempKeyInput}
+                onChange={(e) => setTempKeyInput(e.target.value)}
+                placeholder="AIzaSy..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-mono"
+              />
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                <span>Get Free Key at Google AI Studio</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              {savedKey && (
+                <button
+                  type="button"
+                  onClick={handleRemoveKey}
+                  className="px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl cursor-pointer"
+                >
+                  Remove Key
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsKeyModalOpen(false)}
+                className="px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!tempKeyInput.trim()}
+                onClick={handleSaveKey}
+                className="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white rounded-xl shadow-xs cursor-pointer"
+              >
+                Save Key ✨
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

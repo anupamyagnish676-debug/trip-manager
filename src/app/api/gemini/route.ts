@@ -522,9 +522,14 @@ function generateFallbackTripWrapped(summary: any, tripName: string, destination
 
 export async function POST(req: NextRequest) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+    const headerKey = req.headers.get('x-gemini-api-key');
     const body: GeminiRequestPayload = await req.json();
     const { action } = body;
+    const apiKey =
+      (headerKey && headerKey.trim().length > 10 ? headerKey.trim() : null) ||
+      ((body as any).apiKey && (body as any).apiKey.trim().length > 10 ? (body as any).apiKey.trim() : null) ||
+      process.env.GEMINI_API_KEY ||
+      process.env.GOOGLE_API_KEY;
 
     // ── 1. GENERATE ITINERARY ──
     if (action === 'generate_itinerary') {
@@ -930,84 +935,26 @@ QUESTION ASKED BY TRIP MEMBER (ANONYMOUS):
 
 Please answer this question accurately, clearly, and warmly in the user's language:`;
 
-      if (apiKey) {
-        try {
-          const result = await callGeminiApi(apiKey, prompt, systemInstruction, false);
-          return NextResponse.json({ success: true, answer: result, text: result });
-        } catch (apiErr: any) {
-          console.warn('Gemini trip_faq failed, using local smart answer generator:', apiErr.message);
-        }
+      if (!apiKey) {
+        return NextResponse.json({
+          success: false,
+          error: 'MISSING_API_KEY',
+          needsApiKey: true,
+          answer: `🔑 **Google Gemini API Key Required**\n\nThe AI Assistant needs a Google Gemini API Key to generate live, intelligent answers in Odia (ଓଡ଼ିଆ), Hindi (हिंदी), Hinglish, or English.\n\n• **Instant Option:** Tap **"Connect Gemini Key 🔑"** at the top right to paste your free key from [Google AI Studio](https://aistudio.google.com/apikey).\n• **Server Option:** Add \`GEMINI_API_KEY\` to your Vercel Project Environment Variables.`,
+        });
       }
 
-      // Smart local multilingual fallback engine:
-      const qLower = q.toLowerCase();
-      const isOdia = /[\u0B00-\u0B7F]/.test(q);
-      const isHindi = /[\u0900-\u097F]/.test(q);
-      let answer = '';
-
-      if (qLower.includes('train') || qLower.includes('ticket') || qLower.includes('pnr') || qLower.includes('berth') || qLower.includes('seat') || qLower.includes('shubham') || q.includes('ଟ୍ରେନ') || q.includes('ଟିକେଟ') || q.includes('ट्रेन') || q.includes('टिकट')) {
-        if (isOdia) {
-          answer = `🚆 **ଟ୍ରେନ୍ ଟିକେଟ୍ ଓ ବର୍ଥ ବିବରଣୀ (IRCTC Real Tickets):**
-• **ଯିବା ଟ୍ରେନ୍ (Puri-Koraput Express - 18447):**
-  - ତାରିଖ: 31 ଡିସେମ୍ବର 2026, ସକାଳ 10:30 AM (ତାଳଚେର ରୋଡ୍ ➔ କୋରାପୁଟ 01:30 AM)
-  - 6 ଜଣ ସାଙ୍ଗଙ୍କ ବୁକିଂ: **PNR 7003961755** | କୋଚ୍: **S4**, ବର୍ଥ: **73, 74, 75, 76, 77, 78** (PDF: koraput_ticket.pdf)
-  - ଶୁଭମ୍‌ଙ୍କ ବୁକିଂ: **PNR 7003984454** | କୋଚ୍: **S4**, ବର୍ଥ: **61** (PDF: 7003984454.PDF)
-• **ଫେରିବା ଟ୍ରେନ୍ (Koraput-Puri Express - 18448):**
-  - କୋରାପୁଟ ପ୍ରସ୍ଥାନ: ସକାଳ 05:00 AM ➔ ତାଳଚେର ପହଞ୍ଚିବା: 19:30 PM (7:30 PM)
-  - 6 ଜଣ ସାଙ୍ଗ: **PNR 7003994394** | କୋଚ୍: **S6**, ବର୍ଥ: **73, 74, 75, 76, 77, 78** (PDF: Talcher_return.pdf)
-  - ଶୁଭମ୍‌: **PNR 1003995481** | କୋଚ୍: **S6**, ବର୍ଥ: **69** (PDF: Shubham.pdf)`;
-        } else if (isHindi) {
-          answer = `🚆 **ट्रेन टिकट और बर्थ विवरण (IRCTC Real Tickets):**
-• **जाने की ट्रेन (Puri-Koraput Express - 18447):**
-  - बोर्डिंग: 31 दिसंबर 2026, सुबह 10:30 AM तालचेर रोड से (कोरापुट रात 01:30 AM पहुंचेगी)
-  - 6 दोस्तों का ग्रुप: **PNR 7003961755** | कोच: **S4**, बर्थ: **73, 74, 75, 76, 77, 78** (PDF: koraput_ticket.pdf)
-  - शुभम का टिकट: **PNR 7003984454** | कोच: **S4**, बर्थ: **61** (PDF: 7003984454.PDF)
-• **वापसी ट्रेन (Koraput-Puri Express - 18448):**
-  - रवानगी: सुबह 05:00 AM कोरापुट से ➔ तालचेर शाम 19:30 PM
-  - 6 दोस्तों का ग्रुप: **PNR 7003994394** | कोच: **S6**, बर्थ: **73, 74, 75, 76, 77, 78** (PDF: Talcher_return.pdf)
-  - शुभम का रिटर्न: **PNR 1003995481** | कोच: **S6**, बर्थ: **69** (PDF: Shubham.pdf)`;
-        } else {
-          answer = `🚆 **Real Train Tickets & Berths Breakdown:**
-• **Forward Train (Puri-Koraput Express #18447):**
-  - Boarding: Dec 31, 2026 at 10:30 AM from Talcher Road -> Koraput Jn (01:30 AM arrival)
-  - Group of 6: **PNR 7003961755** | Coach: **S4**, Berths: **73, 74, 75, 76, 77, 78** (PDF: koraput_ticket.pdf)
-  - Shubham: **PNR 7003984454** | Coach: **S4**, Berth: **61** (PDF: 7003984454.PDF)
-• **Return Train (Koraput-Puri Express #18448):**
-  - Departure: 05:00 AM from Koraput Jn -> Talcher Road (19:30 PM arrival)
-  - Group of 6: **PNR 7003994394** | Coach: **S6**, Berths: **73, 74, 75, 76, 77, 78** (PDF: Talcher_return.pdf)
-  - Shubham: **PNR 1003995481** | Coach: **S6**, Berth: **69** (PDF: Shubham.pdf)`;
-        }
-      } else if (qLower.includes('hotel') || qLower.includes('room') || qLower.includes('stay') || qLower.includes('check-in') || qLower.includes('checkout') || q.includes('ହୋଟେଲ') || q.includes('होटल')) {
-        if (isOdia) {
-          answer = ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
-            ? `🏨 **ହୋଟେଲ ଓ ରହଣି ବିବରଣୀ:**\n${ctx.hotelsSummary}`
-            : `🏨 **ହୋଟେଲ ସୂଚନା:** ବର୍ତ୍ତମାନ ପୋର୍ଟାଲରେ ହୋଟେଲ ଯୋଡ଼ା ହୋଇନାହିଁ। ଟ୍ରିପ୍ ମ୍ୟାନେଜର 'Commute & Stay' ଟ୍ୟାବ୍‌ରେ ହୋଟେଲ ନାମ ଓ ରୁମ୍ ନମ୍ବର ଯୋଡ଼ିପାରିବେ!`;
-        } else if (isHindi) {
-          answer = ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
-            ? `🏨 **होटल और रूम की जानकारी:**\n${ctx.hotelsSummary}`
-            : `🏨 **होटल स्थिति:** अभी पोर्टल में होटल बुकिंग लॉग नहीं हुई है। ट्रिप मैनेजर Commute & Stay सेक्शन में होटल और रूम नंबर जोड़ सकते हैं!`;
-        } else {
-          answer = ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
-            ? `🏨 **Hotel & Stay Information:**\n${ctx.hotelsSummary}`
-            : `🏨 **Hotel & Stay Status:** No hotel bookings or stay vouchers have been logged in the Commute & Stay tab yet. The Trip Manager can add the hotel name, room numbers, and vouchers anytime!`;
-        }
-      } else if (qLower.includes('money') || qLower.includes('bill') || qLower.includes('spent') || qLower.includes('cost') || qLower.includes('owe') || qLower.includes('share') || q.includes('ଟଙ୍କା') || q.includes('ଖର୍ଚ୍ଚ') || q.includes('पैसे') || q.includes('खर्च')) {
-        if (isOdia) {
-          answer = `💸 **ଖର୍ଚ୍ଚ ଓ ହିସାବ କିତାବ:**\n${ctx?.expensesSummary || 'କୌଣସି ଖର୍ଚ୍ଚ ଯୋଡ଼ା ହୋଇନାହିଁ।'}\n\n*ମନେରଖନ୍ତୁ: ସବୁ ସାଙ୍ଗ ଶେଷରେ 100% ସମାନ ଭାବେ ଖର୍ଚ୍ଚ ବାଣ୍ଟିବେ!*`;
-        } else if (isHindi) {
-          answer = `💸 **खर्च और बिल का हिसाब:**\n${ctx?.expensesSummary || 'अभी कोई बिल लॉग नहीं हुआ है।'}\n\n*नोट: ट्रिप के अंत में सभी दोस्त 100% बराबर खर्च बांटेंगे!*`;
-        } else {
-          answer = `💸 **Financial Summary & Bills:**\n${ctx?.expensesSummary || 'No expenses logged yet.'}\n\n*Note: All friends share every bill 100% equally in the end!*`;
-        }
-      } else {
-        answer = isOdia
-          ? `🤖 **${destination} ଟ୍ରିପ୍ କନସିଅର୍ଜ:**\nଆମର ଏହି ଯାତ୍ରା ସୁନ୍ଦର ଭାବରେ ଯୋଜନା ହୋଇଛି! ଆପଣ ହୋଟେଲ, ଟ୍ରେନ୍ ଟିକେଟ୍, ଡ୍ରାଇଭର କିମ୍ବା କୋରାପୁଟ ଖାଦ୍ୟ (ମାଣ୍ଡିଆ ଜାଉ, ଦେଶୀ କୁକୁଡ଼ା) ବିଷୟରେ ଯାହା ବି ପଚାରିପାରିବେ!`
-          : isHindi
-          ? `🤖 **${destination} ट्रिप एआई कंसीयर्ज:**\nहमारे ट्रिप की पूरी तैयारी है! आप होटल, ट्रेन सीट/बर्थ, कैब ड्राइवर या कोरापुट के दर्शनीय स्थलों (देवमाली हिल्स, डुडुमा वॉटरफॉल) के बारे में कुछ भी पूछ सकते हैं!`
-          : `🤖 **Trip Concierge for ${destination}:**\nWe're set for an awesome trip! Ask about train tickets, berths, hotel check-in/out, cab driver, hill viewpoints (Deomali Peak, Duduma), or group expenses!`;
+      try {
+        const result = await callGeminiApi(apiKey, prompt, systemInstruction, false);
+        return NextResponse.json({ success: true, answer: result, text: result });
+      } catch (apiErr: any) {
+        console.error('Gemini trip_faq failed:', apiErr);
+        return NextResponse.json({
+          success: false,
+          error: 'GEMINI_CALL_FAILED',
+          answer: `⚠️ **AI Generation Notice:** ${apiErr.message}\n\nPlease verify that your Gemini API key is valid or try again shortly.`,
+        });
       }
-
-      return NextResponse.json({ success: true, answer, text: answer, isFallback: true });
     }
 
     return NextResponse.json({ error: 'INVALID_ACTION', message: `Unknown action: ${action}` }, { status: 400 });

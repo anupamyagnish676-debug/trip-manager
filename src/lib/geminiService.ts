@@ -1,14 +1,42 @@
 /**
  * Service for interacting with the Google Gemini AI backend API
- * Authentication is handled securely server-side via GEMINI_API_KEY environment variable.
+ * Authentication is supported via server GEMINI_API_KEY environment variable
+ * or client-supplied x-gemini-api-key header.
  */
 
+export function getStoredGeminiApiKey(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('gemini_api_key') || null;
+}
+
+export function saveStoredGeminiApiKey(key: string): void {
+  if (typeof window === 'undefined') return;
+  const clean = key.trim();
+  if (clean) {
+    localStorage.setItem('gemini_api_key', clean);
+  } else {
+    localStorage.removeItem('gemini_api_key');
+  }
+}
+
+export function removeStoredGeminiApiKey(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('gemini_api_key');
+}
+
 async function postToGeminiApi(payload: any): Promise<any> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+
+  const storedKey = getStoredGeminiApiKey();
+  if (storedKey) {
+    headers['x-gemini-api-key'] = storedKey;
+  }
+
   const res = await fetch('/api/gemini', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers,
     body: JSON.stringify(payload),
   });
 
@@ -163,10 +191,13 @@ export interface TripFaqContextPayload {
 export async function askGeminiTripFaq(options: {
   question: string;
   tripContext: TripFaqContextPayload;
-}): Promise<string> {
+}): Promise<{ answer: string; needsApiKey?: boolean }> {
   const response = await postToGeminiApi({
     action: 'trip_faq',
     ...options,
   });
-  return response.answer || response.text || 'No response generated.';
+  return {
+    answer: response.answer || response.text || 'No response generated.',
+    needsApiKey: Boolean(response.needsApiKey),
+  };
 }
