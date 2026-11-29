@@ -10,6 +10,8 @@ import {
   TransportTicket,
   CabRentalLogistics,
   TripAward,
+  HotelBooking,
+  TripFaqItem,
 } from '@/types';
 import { getDefaultAwards } from '@/lib/defaultHubData';
 import { downloadTripAwardCertificate, getTripAwardCertificateBase64 } from '@/lib/pdfReceipt';
@@ -36,10 +38,14 @@ import {
   Upload,
   CloudSun,
   Sparkles,
+  Bot,
+  Building,
 } from 'lucide-react';
 import { TripWeatherForecast } from './hub/TripWeatherForecast';
 import { TripWrappedView } from './hub/TripWrappedView';
 import { ItineraryAiCopilot } from './hub/ItineraryAiCopilot';
+import { HotelBookingsSection } from './hub/HotelBookingsSection';
+import { TripFaqHub } from './hub/TripFaqHub';
 
 interface TripHubTabProps {
   trip: Trip;
@@ -85,9 +91,9 @@ export function TripHubTab({
   isTripManager,
   onUpdateTrip,
 }: TripHubTabProps) {
-  // Active sub-tab inside Trip Hub: exactly 4 clean tabs
+  // Active sub-tab inside Trip Hub: exactly 5 organized tabs
   const [activeSubTab, setActiveSubTab] = useState<
-    'itinerary' | 'transport' | 'awards' | 'wrapped'
+    'itinerary' | 'transport' | 'faq' | 'awards' | 'wrapped'
   >('itinerary');
 
   const [showWeather, setShowWeather] = useState(false);
@@ -111,6 +117,8 @@ export function TripHubTab({
   const rawCab = trip.cabLogistics;
   const hasDummyCab = rawCab?.plateNumber === 'OD 02 AB 1234' && rawCab?.driverName === 'Ramesh Pradhan';
   const cabLogistics: CabRentalLogistics | null = hasDummyCab ? null : (rawCab || null);
+
+  const hotelBookings: HotelBooking[] = trip.hotelBookings || [];
 
   const awards: TripAward[] =
     trip.awards !== undefined && trip.awards.length > 0
@@ -245,6 +253,8 @@ export function TripHubTab({
     itineraryDays?: ItineraryDay[];
     transportTickets?: TransportTicket[];
     cabLogistics?: CabRentalLogistics | null;
+    hotelBookings?: HotelBooking[];
+    faqs?: TripFaqItem[];
     awards?: TripAward[];
     awardCategories?: string[];
   }) => {
@@ -253,6 +263,8 @@ export function TripHubTab({
       itineraryDays: updates.itineraryDays !== undefined ? updates.itineraryDays : itineraryDays,
       transportTickets: updates.transportTickets !== undefined ? updates.transportTickets : transportTickets,
       cabLogistics: updates.cabLogistics !== undefined ? (updates.cabLogistics || undefined) : (cabLogistics || undefined),
+      hotelBookings: updates.hotelBookings !== undefined ? updates.hotelBookings : hotelBookings,
+      faqs: updates.faqs !== undefined ? updates.faqs : (trip.faqs || []),
       awards: updates.awards !== undefined ? updates.awards : awards,
       awardCategories: updates.awardCategories !== undefined ? updates.awardCategories : awardCategories,
     };
@@ -853,58 +865,74 @@ export function TripHubTab({
 
   return (
     <div className="w-full max-w-full overflow-x-clip space-y-4 pb-12 sm:pb-6">
-      {/* ── TOP 4-TAB NAVIGATION (Sticky, Mobile-First 4-Column Bar) ── */}
+      {/* ── TOP 5-TAB NAVIGATION (Sticky, Mobile-First 5-Column Bar) ── */}
       <div className="sticky top-0 z-20 pt-1 pb-1.5 bg-gradient-to-b from-slate-50 via-slate-50/95 to-slate-50/80 dark:from-slate-950 dark:via-slate-950/95 dark:to-slate-950/80 backdrop-blur-md">
-        <div className="w-full max-w-full glass-card p-1 sm:p-1.5 rounded-2xl grid grid-cols-4 gap-1 shadow-sm border border-slate-200/80 dark:border-slate-800">
+        <div className="w-full max-w-full glass-card p-1 sm:p-1.5 rounded-2xl grid grid-cols-5 gap-1 shadow-sm border border-slate-200/80 dark:border-slate-800">
           <button
             type="button"
             onClick={() => setActiveSubTab('itinerary')}
-            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[10px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
+            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[9px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
               activeSubTab === 'itinerary'
                 ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-500/20'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Calendar className="h-4 w-4 shrink-0" />
+            <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span className="truncate w-full block">Itinerary</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab('transport')}
-            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[10px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
+            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[9px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
               activeSubTab === 'transport'
                 ? 'bg-gradient-to-r from-sky-600 to-cyan-600 text-white shadow-md shadow-sky-500/20'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Car className="h-4 w-4 shrink-0" />
+            <Car className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span className="truncate w-full block">Commute</span>
           </button>
 
           <button
             type="button"
+            onClick={() => setActiveSubTab('faq')}
+            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[9px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden relative ${
+              activeSubTab === 'faq'
+                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-500/20'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
+            }`}
+          >
+            <Bot className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+            <span className="truncate w-full block">AI FAQ</span>
+            {trip.faqs && trip.faqs.length > 0 && (
+              <span className="hidden sm:inline-block absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-slate-900" />
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveSubTab('awards')}
-            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[10px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
+            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[9px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
               activeSubTab === 'awards'
                 ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/20'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Trophy className="h-4 w-4 shrink-0" />
+            <Trophy className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span className="truncate w-full block">Awards</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab('wrapped')}
-            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[10px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
+            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[9px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
               activeSubTab === 'wrapped'
                 ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-md shadow-rose-500/20'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Sparkles className="h-4 w-4 shrink-0" />
+            <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span className="truncate w-full block">Wrapped</span>
           </button>
         </div>
@@ -1334,22 +1362,36 @@ export function TripHubTab({
       )}
 
       {/* ═════════════════════════════════════════════════════════════════════ */}
-      {/* ── SUB-MODULE 2: TRANSPORT & LOGISTICS HUB ── */}
+      {/* ── SUB-MODULE 2: TRANSPORT, STAYS & COMMUTE HUB ── */}
       {/* ═════════════════════════════════════════════════════════════════════ */}
       {activeSubTab === 'transport' && (
-        <div className="space-y-4">
-          {/* Header Action Row */}
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div>
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                Transport & Commute Hub
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Keep all train/flight tickets, berths, driver contacts & ticket PDFs in one tap
-              </p>
-            </div>
+        <div className="space-y-6">
+          {/* ── HOTEL STAYS & ROOM BILLS ── */}
+          <HotelBookingsSection
+            hotelBookings={hotelBookings}
+            currency={trip.currency}
+            destination={trip.destination}
+            startDate={trip.startDate}
+            endDate={trip.endDate}
+            onUpdateHotels={(updatedHotels) => updateHubData({ hotelBookings: updatedHotels })}
+          />
 
-            <div className="flex items-center gap-2">
+          <hr className="border-slate-200/80 dark:border-slate-800" />
+
+          {/* ── TRANSPORT & TICKETS ── */}
+          <div className="space-y-4">
+            {/* Header Action Row */}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                  Transport & Commute Hub
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Keep all train/flight tickets, berths, driver contacts & ticket PDFs in one tap
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={emailStatus.loading}
@@ -1644,6 +1686,18 @@ export function TripHubTab({
             )}
           </div>
         </div>
+        </div>
+      )}
+
+      {/* ═════════════════════════════════════════════════════════════════════ */}
+      {/* ── SUB-MODULE 2c: 24/7 TRIP AI FAQ & KNOWLEDGE HUB ── */}
+      {/* ═════════════════════════════════════════════════════════════════════ */}
+      {activeSubTab === 'faq' && (
+        <TripFaqHub
+          trip={trip}
+          onUpdateTrip={onUpdateTrip}
+          currentMember={currentMember}
+        />
       )}
 
       {/* ═════════════════════════════════════════════════════════════════════ */}

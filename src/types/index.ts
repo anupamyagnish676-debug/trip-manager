@@ -140,6 +140,8 @@ export interface Trip {
   itineraryDays?: ItineraryDay[];
   transportTickets?: TransportTicket[];
   cabLogistics?: CabRentalLogistics;
+  hotelBookings?: HotelBooking[];
+  faqs?: TripFaqItem[];
   awards?: TripAward[];
   awardCategories?: string[];
 }
@@ -186,6 +188,35 @@ export interface CabRentalLogistics {
   pickupLocation: string;
   pickupTime: string;
   notes?: string;
+}
+
+// ── Trip Hub Module 2b: Hotel Stays & Accommodation Bills ──
+export interface HotelBooking {
+  id: string;
+  hotelName: string;
+  location?: string;
+  checkInDate: string; // e.g. "2026-11-25"
+  checkOutDate: string; // e.g. "2026-11-27"
+  checkInTime?: string; // e.g. "12:00 PM"
+  checkOutTime?: string; // e.g. "11:00 AM"
+  roomType?: string; // e.g. "2x Deluxe Mountain Cottages"
+  roomNumbers?: string; // e.g. "Rooms 204, 205"
+  bookingReference?: string; // Booking ID / Agoda / MMT / OYO
+  totalAmount?: number; // Total hotel bill (INR)
+  paidStatus?: 'fully_paid' | 'pay_at_hotel' | 'partially_paid';
+  contactPhone?: string; // Reception or manager contact
+  notes?: string; // e.g. "Complimentary breakfast included, ID proof required"
+  voucherPdfUrl?: string; // Base64 data URL or external link for booking voucher / bill PDF/image
+  voucherPdfName?: string; // e.g. "Deomali_Resort_Voucher.pdf"
+}
+
+// ── Trip Hub Module 2c: Anonymous Group AI FAQ & Knowledge Board ──
+export interface TripFaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  askedAt: string; // ISO date
+  category?: 'stay' | 'expenses' | 'itinerary' | 'travel' | 'general';
 }
 
 // ── Trip Hub Module 3: Post-Trip Awards & Superlatives ──

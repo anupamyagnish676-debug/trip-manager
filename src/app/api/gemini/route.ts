@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 interface GeminiRequestPayload {
-  action: 'generate_itinerary' | 'what_next' | 'hidden_gems' | 'trip_wrapped' | 'chat';
+  action: 'generate_itinerary' | 'what_next' | 'hidden_gems' | 'trip_wrapped' | 'chat' | 'trip_faq';
   destination?: string;
   tripName?: string;
   dayNumber?: number;
@@ -21,6 +21,19 @@ interface GeminiRequestPayload {
     balances: { memberName: string; netBalance: number; totalPaid: number }[];
   };
   chatMessages?: { role: 'user' | 'model'; content: string }[];
+  question?: string;
+  tripContext?: {
+    tripName: string;
+    destination: string;
+    startDate?: string;
+    endDate?: string;
+    currency?: string;
+    members: string[];
+    itinerarySummary?: string;
+    hotelsSummary?: string;
+    commuteSummary?: string;
+    expensesSummary?: string;
+  };
 }
 
 interface ModelEndpoint {
@@ -840,6 +853,94 @@ Keep replies friendly, practical, and direct with bullet points where useful.`;
         success: true,
         text: `Namaste! Exploring ${destination} is an unforgettable experience! Here are quick insider tips:\n• Best sunrise: Deomali Peak (reach by 5:30 AM).\n• Must-try food: Mandia Jau, Desi Kukkuda (country chicken), and freshly roasted single-origin Koraput coffee.\n• Waterfalls: Duduma Falls is majestic, while Rani Duduma is calm and secluded.\n• Road tip: Keep cash handy for forest checkpoints and village fruit stalls where phone signals dip!`,
       });
+    }
+
+    // ── 6. SHARED ANONYMOUS GROUP FAQ & CONCIERGE ──
+    if (action === 'trip_faq') {
+      const q = (body.question || body.customPrompt || '').trim();
+      const ctx = body.tripContext;
+      const tripName = ctx?.tripName || body.tripName || 'Our Trip';
+      const destination = ctx?.destination || body.destination || 'Odisha';
+
+      if (!q) {
+        return NextResponse.json({ error: 'MISSING_QUESTION', message: 'No question was provided.' }, { status: 400 });
+      }
+
+      const systemInstruction = `You are the intelligent, observant 24/7 Group AI Concierge for "${tripName}" in ${destination}.
+You have direct, full access to the group's real-time portal:
+- Live day-by-day Itinerary schedule & landmarks
+- Hotel bookings, room numbers, check-in/out times, reception numbers, and hotel bills
+- Train/flight tickets, berths, PNRs, cab driver contact, vehicle plate numbers
+- Complete financial ledger: total group spend, all logged bills, who paid, and equal-split settlement balances
+- Group members: ${(ctx?.members || []).join(', ') || 'All friends'}
+
+GUIDELINES:
+1. Provide a direct, highly accurate, friendly answer to the member's question using the live data provided.
+2. If the user asks about hotels, rooms, or check-in/out: cite the exact hotel name, room numbers, check-in/out times, or bill details.
+3. If the user asks about money, bills, or who paid for what: cite the exact expenses, amounts, and who paid from the ledger. (Remember: all friends share equally in the end!).
+4. If the user asks about travel, train berths, or driver: give the exact driver phone, car plate, or train PNR/berths.
+5. If the user asks about places to visit, food to eat, or weather in ${destination}: provide rich local insider knowledge.
+6. If the requested information hasn't been added to the portal yet (e.g., no cab added or no hotel voucher uploaded), politely state that it hasn't been logged yet in the portal and explain where the Trip Manager can add it.
+7. Keep responses concise, warm, helpful, and formatted with clean bullet points.`;
+
+      const prompt = `TRIP PORTAL REAL-TIME CONTEXT:
+Trip Name: ${tripName}
+Destination: ${destination}
+Dates: ${ctx?.startDate || 'Upcoming'} to ${ctx?.endDate || ''}
+Currency: ${ctx?.currency || 'INR'}
+Members (${(ctx?.members || []).length}): ${(ctx?.members || []).join(', ')}
+
+HOTEL & STAY DETAILS:
+${ctx?.hotelsSummary || 'No hotel bookings logged yet.'}
+
+COMMUTE & TRAVEL TICKETS:
+${ctx?.commuteSummary || 'No commute tickets or cab details logged yet.'}
+
+ITINERARY SCHEDULE:
+${ctx?.itinerarySummary || 'No daily itinerary schedule added yet.'}
+
+EXPENSES & FINANCIAL LEDGER:
+${ctx?.expensesSummary || 'No expenses logged yet.'}
+
+QUESTION ASKED BY TRIP MEMBER (ANONYMOUS):
+"${q}"
+
+Please answer this question accurately, clearly, and concisely for the group:`;
+
+      if (apiKey) {
+        try {
+          const result = await callGeminiApi(apiKey, prompt, systemInstruction, false);
+          return NextResponse.json({ success: true, answer: result, text: result });
+        } catch (apiErr: any) {
+          console.warn('Gemini trip_faq failed, using local smart answer generator:', apiErr.message);
+        }
+      }
+
+      // Smart local fallback answering engine:
+      const qLower = q.toLowerCase();
+      let answer = '';
+
+      if (qLower.includes('hotel') || qLower.includes('room') || qLower.includes('stay') || qLower.includes('check-in') || qLower.includes('checkout')) {
+        answer = ctx?.hotelsSummary && ctx.hotelsSummary !== 'No hotel bookings logged yet.'
+          ? `🏨 **Hotel & Stay Information:**\n${ctx.hotelsSummary}`
+          : `🏨 **Hotel & Stay Status:** No hotel bookings or stay vouchers have been logged in the Commute & Stay tab yet. The Trip Manager can add the hotel name, room numbers, and vouchers anytime!`;
+      } else if (qLower.includes('driver') || qLower.includes('cab') || qLower.includes('car') || qLower.includes('train') || qLower.includes('ticket') || qLower.includes('pnr') || qLower.includes('flight') || qLower.includes('berth')) {
+        answer = ctx?.commuteSummary && ctx.commuteSummary !== 'No commute tickets or cab details logged yet.'
+          ? `🚗 **Commute & Transport Details:**\n${ctx.commuteSummary}`
+          : `🚗 **Commute Status:** No train/flight tickets or cab details are currently logged in the Commute tab. You can add them under Commute & Stay!`;
+      } else if (qLower.includes('money') || qLower.includes('bill') || qLower.includes('spent') || qLower.includes('spend') || qLower.includes('cost') || qLower.includes('owe') || qLower.includes('settle') || qLower.includes('share') || qLower.includes('split')) {
+        answer = ctx?.expensesSummary && ctx.expensesSummary !== 'No expenses logged yet.'
+          ? `💸 **Financial Summary & Bills:**\n${ctx.expensesSummary}\n\n*Note: All friends share every bill 100% equally in the end!*`
+          : `💸 **Expense Ledger Status:** No bills have been logged yet! Add bills under the Expenses tab to track group spending.`;
+      } else if (qLower.includes('itinerary') || qLower.includes('plan') || qLower.includes('day') || qLower.includes('where') || qLower.includes('timing') || qLower.includes('schedule')) {
+        answer = ctx?.itinerarySummary && ctx.itinerarySummary !== 'No daily itinerary schedule added yet.'
+          ? `🗓️ **Itinerary & Schedule:**\n${ctx.itinerarySummary}`
+          : `🗓️ **Itinerary Status:** Check the Itinerary tab for day-by-day activities or use the 1-Click Gemini Day Plan to generate one!`;
+      } else {
+        answer = `🤖 **Trip Concierge for ${destination}:**\nWe're set for an awesome trip with ${(ctx?.members || []).length || 7} friends! For live details, check:\n• **Itinerary:** Day-by-day spot timelines\n• **Commute & Stay:** Hotels, tickets, driver phone\n• **Expenses:** Split ledger with 100% equal sharing\n• **Weather:** Hill weather forecasts & packing alerts`;
+      }
+
+      return NextResponse.json({ success: true, answer, text: answer, isFallback: true });
     }
 
     return NextResponse.json({ error: 'INVALID_ACTION', message: `Unknown action: ${action}` }, { status: 400 });

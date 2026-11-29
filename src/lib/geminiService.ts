@@ -146,3 +146,27 @@ export async function chatWithGeminiGuide(options: {
   });
   return response.text;
 }
+
+export interface TripFaqContextPayload {
+  tripName: string;
+  destination: string;
+  startDate?: string;
+  endDate?: string;
+  currency?: string;
+  members: string[];
+  itinerarySummary?: string;
+  hotelsSummary?: string;
+  commuteSummary?: string;
+  expensesSummary?: string;
+}
+
+export async function askGeminiTripFaq(options: {
+  question: string;
+  tripContext: TripFaqContextPayload;
+}): Promise<string> {
+  const response = await postToGeminiApi({
+    action: 'trip_faq',
+    ...options,
+  });
+  return response.answer || response.text || 'No response generated.';
+}
