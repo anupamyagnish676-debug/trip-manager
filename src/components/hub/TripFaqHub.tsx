@@ -47,11 +47,41 @@ export function TripFaqHub({ trip, onUpdateTrip }: TripFaqHubProps) {
   const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [tempKeyInput, setTempKeyInput] = useState('');
+  const [serverKeyStatus, setServerKeyStatus] = useState<{
+    checked: boolean;
+    hasKey: boolean;
+    source: string;
+    preview: string | null;
+  }>({
+    checked: false,
+    hasKey: false,
+    source: 'checking',
+    preview: null,
+  });
 
   useEffect(() => {
     const k = getStoredGeminiApiKey();
     setSavedKey(k);
     if (k) setTempKeyInput(k);
+
+    fetch('/api/gemini')
+      .then((res) => res.json())
+      .then((data) => {
+        setServerKeyStatus({
+          checked: true,
+          hasKey: Boolean(data.hasKey),
+          source: data.source || 'none',
+          preview: data.preview || null,
+        });
+      })
+      .catch(() => {
+        setServerKeyStatus({
+          checked: true,
+          hasKey: false,
+          source: 'error',
+          preview: null,
+        });
+      });
   }, []);
 
   const handleSaveKey = () => {
@@ -226,12 +256,22 @@ ${recentBills || '  No bills logged yet.'}`;
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
               savedKey
                 ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
+                : serverKeyStatus.hasKey
+                ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100'
+                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100'
             }`}
-            title="Connect your Google Gemini API key to enable live AI responses in any language"
+            title="Google Gemini AI status & key connection"
           >
             <Key className="h-3.5 w-3.5" />
-            <span>{savedKey ? 'Gemini: Active ✨' : 'Connect Key 🔑'}</span>
+            <span>
+              {savedKey
+                ? 'Gemini: Client Key Active ✨'
+                : serverKeyStatus.hasKey
+                ? 'Gemini: Vercel Active ✨'
+                : serverKeyStatus.checked
+                ? 'Connect Key 🔑'
+                : 'Gemini Checking...'}
+            </span>
           </button>
 
           {faqs.length > 0 && (
@@ -416,8 +456,42 @@ ${recentBills || '  No bills logged yet.'}`;
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Power live AI answers in <strong>Odia, Hindi, Hinglish, or English</strong>. You can get a 100% free Gemini API key from Google AI Studio in 10 seconds.
+              Power live AI answers in <strong>Odia, Hindi, Hinglish, or English</strong>. Answers reference actual train coaches, berths, hotel stays, and group bills.
             </p>
+
+            {/* Live Server Diagnosis Badge */}
+            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 space-y-1.5 text-xs">
+              <div className="flex items-center justify-between font-bold text-slate-700 dark:text-slate-300">
+                <span>Vercel Server Status:</span>
+                {serverKeyStatus.hasKey ? (
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                    <Check className="h-3.5 w-3.5" /> Key Detected
+                  </span>
+                ) : (
+                  <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                    Not Detected
+                  </span>
+                )}
+              </div>
+              {serverKeyStatus.hasKey ? (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Loaded from <code className="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono text-[10px]">{serverKeyStatus.source}</code> ({serverKeyStatus.preview}). It is active server-wide!
+                </p>
+              ) : (
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed space-y-1">
+                  <p>
+                    If you added <code className="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-mono text-[10px]">GEMINI_API_KEY</code> to Vercel Settings:
+                  </p>
+                  <ul className="list-disc list-inside space-y-0.5 text-slate-600 dark:text-slate-300">
+                    <li>Ensure the <strong>Preview</strong> environment checkbox is enabled in Vercel.</li>
+                    <li>Trigger a new deployment so Vercel injects the variable into the runtime.</li>
+                  </ul>
+                  <p className="pt-0.5">
+                    Or paste your key below to activate instantly on this device:
+                  </p>
+                </div>
+              )}
+            </div>
 
             <div className="space-y-2">
               <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
