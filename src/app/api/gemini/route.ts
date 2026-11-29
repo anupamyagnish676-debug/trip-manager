@@ -65,6 +65,36 @@ export function getVercelApiKey(): string {
   return raw.trim().replace(/^["']|["']$/g, '').trim();
 }
 
+export function detectQuestionLanguage(q: string): { lang: 'odia' | 'hindi' | 'english'; directive: string } {
+  const isOdiaScript = /[\u0B00-\u0B7F]/.test(q);
+  const qLower = q.toLowerCase();
+  const isRomanOdia =
+    /\b(ketebele|aama|aame|kuha|kete|jiba|kahaku|keniti|odia|oriya|kahiba)\b/i.test(qLower);
+
+  if (isOdiaScript || isRomanOdia) {
+    return {
+      lang: 'odia',
+      directive: 'The question was asked in Odia. You MUST formulate your answer in natural, fluent Odia (ଓଡ଼ିଆ ଲିପିରେ ସୁନ୍ଦର ଭାବରେ ଉତ୍ତର ଦିଅନ୍ତୁ).',
+    };
+  }
+
+  const isHindiScript = /[\u0900-\u097F]/.test(q);
+  const isHinglish =
+    /\b(kab|kahan|kaha|kitne|kitna|hoga|batao|kaise|kya|bataiye)\b/i.test(qLower);
+
+  if (isHindiScript || isHinglish) {
+    return {
+      lang: 'hindi',
+      directive: 'The question was asked in Hindi/Hinglish. You MUST formulate your answer in friendly, clear Hindi (हिंदी में उत्तर दें).',
+    };
+  }
+
+  return {
+    lang: 'english',
+    directive: 'The question was asked in English. You MUST reply strictly and clearly in English. Do NOT use Odia or Hindi for this question.',
+  };
+}
+
 let cachedWorkingEndpoint: ModelEndpoint | null = null;
 
 function cleanJsonParse(text: string): any {
@@ -941,6 +971,8 @@ Keep replies friendly, practical, and direct with bullet points where useful.`;
         return NextResponse.json({ error: 'MISSING_QUESTION', message: 'No question was provided.' }, { status: 400 });
       }
 
+      const langDetection = detectQuestionLanguage(q);
+
       const systemInstruction = `You are the intelligent, observant 24/7 Group AI Concierge for "${tripName}" in ${destination}.
 You have direct, real-time access to the group's real portal data and real tickets:
 - Real IRCTC Train tickets, PDF files, PNRs, coach & berth allocations, stations, and timings
@@ -951,12 +983,12 @@ You have direct, real-time access to the group's real portal data and real ticke
 - Group members: ${(ctx?.members || []).join(', ') || 'All friends'}
 
 CRITICAL GUIDELINES:
-1. MATCH USER LANGUAGE (MANDATORY):
-   - Always respond in the EXACT SAME LANGUAGE and script in which the user asked the question!
-   - If the user asks in Odia (ଓଡ଼ିଆ ଲିପିରେ କିମ୍ବା Romanized Odia ଯଥା "aama train ketebele jiba?"): Reply naturally, warmly, and accurately in natural Odia (ଓଡ଼ିଆ ଲିପିରେ ସୁନ୍ଦର ଭାବରେ ଉତ୍ତର ଦିଅନ୍ତୁ)!
-   - If the user asks in Hindi (हिंदी देवनागरी में या Hinglish जैसे "train kab pahuchegi?", "shubham ka ticket kahan hai?"): Reply in natural, friendly Hindi (हिंदी में स्पष्ट उत्तर दें)!
-   - If the user asks in English: Reply strictly in clean, clear English!
-   - If the user asks in any other language (e.g. Bengali, Telugu, etc.): Reply in that exact language!
+1. DYNAMIC PER-QUESTION LANGUAGE MATCHING (MANDATORY):
+   - You MUST adapt dynamically on EVERY question based on the specific language of that question!
+   - If the user asks in English: You MUST reply in clean, clear English! (Do NOT reply in Odia or Hindi just because the trip is in Odisha).
+   - If the user asks in Odia (ଓଡ଼ିଆ ଲିପି or Romanized Odia like "aama train ketebele jiba?"): Reply naturally in Odia (ଓଡ଼ିଆ ଲିପିରେ ସୁନ୍ଦର ଭାବରେ ଉତ୍ତର ଦିଅନ୍ତୁ)!
+   - If the user asks in Hindi (हिंदी देवनागरी or Hinglish like "train kab aayegi?"): Reply in friendly Hindi (हिंदी में उत्तर दें)!
+   - If a previous question was in Odia, but THIS question is in English, you MUST switch back to English immediately!
 
 2. CLEAN FORMATTING WITHOUT ASTERISK CLUTTER (MANDATORY):
    - Do NOT produce raw asterisk bullets like "* **Label:** Value".
@@ -1009,7 +1041,9 @@ ${ctx?.expensesSummary || 'No expenses logged yet.'}
 QUESTION ASKED BY TRIP MEMBER (ANONYMOUS):
 "${q}"
 
-Please answer this question accurately, clearly, and warmly in the user's language:`;
+LANGUAGE DIRECTIVE FOR THIS QUESTION:
+${langDetection.directive}
+Format cleanly with Unicode bullets ("• ") and NO asterisks or stars.`;
 
       if (apiKey) {
         try {
@@ -1022,35 +1056,10 @@ Please answer this question accurately, clearly, and warmly in the user's langua
         }
       }
 
-      // Smart local fallback engine: automatically matches user's language (Odia, Hindi, Hinglish, English)
+      // Smart local fallback engine: uses the exact per-question language detection
       const qLower = q.toLowerCase();
-      const isOdiaScript = /[\u0B00-\u0B7F]/.test(q);
-      const isRomanizedOdia =
-        qLower.includes('ketebele') ||
-        qLower.includes('aama') ||
-        qLower.includes('aame') ||
-        qLower.includes('kuha') ||
-        qLower.includes('kete') ||
-        qLower.includes('jiba') ||
-        qLower.includes('kahaku') ||
-        qLower.includes('odia') ||
-        qLower.includes('oriya') ||
-        qLower.includes('keniti');
-      const isOdia = isOdiaScript || isRomanizedOdia;
-
-      const isHindiScript = /[\u0900-\u097F]/.test(q);
-      const isHinglish =
-        qLower.includes('kab') ||
-        qLower.includes('kahan') ||
-        qLower.includes('kaha') ||
-        qLower.includes('kitne') ||
-        qLower.includes('kitna') ||
-        qLower.includes('hoga') ||
-        qLower.includes('batao') ||
-        qLower.includes('bhai') ||
-        qLower.includes('hindi') ||
-        qLower.includes('kaise');
-      const isHindi = !isOdia && (isHindiScript || isHinglish);
+      const isOdia = langDetection.lang === 'odia';
+      const isHindi = langDetection.lang === 'hindi';
       let answer = '';
 
       if (
