@@ -5,25 +5,14 @@ import {
   Sparkles,
   Send,
   Loader2,
-  HelpCircle,
   Search,
-  MessageSquare,
-  Bot,
-  User,
-  ShieldCheck,
-  CheckCircle2,
-  Trash2,
+  X,
   Copy,
   Check,
-  Calendar,
-  Building,
-  Car,
-  Receipt,
-  Phone,
+  Trash2,
 } from 'lucide-react';
 import { Trip, TripFaqItem, Member } from '@/types';
 import { askGeminiTripFaq, TripFaqContextPayload } from '@/lib/geminiService';
-import { formatMoney } from '@/lib/currency';
 
 interface TripFaqHubProps {
   trip: Trip;
@@ -31,20 +20,19 @@ interface TripFaqHubProps {
   currentMember?: Member | null;
 }
 
-const PRESET_QUICK_QUESTIONS = [
-  '🏨 What are our hotel check-in / check-out times and room numbers?',
-  '🚕 What is our cab driver\'s phone number and car plate?',
-  '💸 How much have we spent so far and who paid for what?',
-  '🗓️ What are the main spots planned in our itinerary?',
-  '☕ What are the best local food specialties and highway dhabas in ' + '{dest}?',
+const QUICK_PROMPTS = [
+  { label: '🏨 Hotel & Rooms', query: 'What are our hotel check-in/out times, room numbers, and reception phone?' },
+  { label: '🚕 Cab & Driver', query: 'What is our cab driver name, phone number, and vehicle details?' },
+  { label: '💸 Spending & Bills', query: 'How much total have we spent so far and what are the main expenses?' },
+  { label: '🗓️ Schedule', query: 'What are the main places and activities scheduled in our itinerary?' },
+  { label: '🍽️ Food & Dhabas', query: 'What are the top local food spots, dhabas, and must-try dishes?' },
 ];
 
-export function TripFaqHub({ trip, onUpdateTrip, currentMember }: TripFaqHubProps) {
+export function TripFaqHub({ trip, onUpdateTrip }: TripFaqHubProps) {
   const [questionInput, setQuestionInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<'all' | 'stay' | 'travel' | 'expenses' | 'itinerary'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const faqs = trip.faqs || [];
@@ -132,26 +120,12 @@ ${recentBills || '  No bills logged yet.'}`;
         tripContext,
       });
 
-      // Categorize question automatically
-      const qLower = q.toLowerCase();
-      let category: 'stay' | 'travel' | 'expenses' | 'itinerary' | 'general' = 'general';
-      if (qLower.includes('hotel') || qLower.includes('room') || qLower.includes('stay') || qLower.includes('checkout') || qLower.includes('check-in')) {
-        category = 'stay';
-      } else if (qLower.includes('driver') || qLower.includes('cab') || qLower.includes('train') || qLower.includes('pnr') || qLower.includes('ticket')) {
-        category = 'travel';
-      } else if (qLower.includes('money') || qLower.includes('bill') || qLower.includes('spent') || qLower.includes('cost') || qLower.includes('share')) {
-        category = 'expenses';
-      } else if (qLower.includes('plan') || qLower.includes('day') || qLower.includes('itinerary') || qLower.includes('time') || qLower.includes('where')) {
-        category = 'itinerary';
-      }
-
       // Save anonymously into trip.faqs
       const newFaqItem: TripFaqItem = {
         id: `faq-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         question: q,
         answer: aiAnswer,
         askedAt: new Date().toISOString(),
-        category,
       };
 
       const updatedFaqs = [newFaqItem, ...faqs];
@@ -162,14 +136,14 @@ ${recentBills || '  No bills logged yet.'}`;
 
       setQuestionInput('');
     } catch (err: any) {
-      setSubmitError(err.message || 'Failed to get answer from AI. Please try again.');
+      setSubmitError(err.message || 'Failed to get answer. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDeleteFaq = (id: string) => {
-    if (confirm('Delete this question from the shared trip FAQ board?')) {
+    if (confirm('Delete this question from the shared FAQ list?')) {
       const updated = faqs.filter((f) => f.id !== id);
       onUpdateTrip({
         ...trip,
@@ -181,189 +155,126 @@ ${recentBills || '  No bills logged yet.'}`;
   const handleCopyAnswer = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2500);
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   // Filtered FAQs
   const filteredFaqs = faqs.filter((f) => {
-    const matchesCategory = activeCategory === 'all' || f.category === activeCategory;
-    const matchesSearch =
-      !searchQuery.trim() ||
-      f.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      f.answer.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
+    if (!searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase();
+    return f.question.toLowerCase().includes(query) || f.answer.toLowerCase().includes(query);
   });
 
   return (
-    <div className="space-y-4 animate-fadeIn">
-      {/* ── HEADER BANNER ── */}
-      <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-indigo-900 via-slate-900 to-sky-950 p-4 sm:p-6 text-white shadow-xl border border-indigo-800/40 space-y-3">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-gradient-to-r from-indigo-500 to-sky-500 text-white shadow-xs">
-                <Bot className="h-3.5 w-3.5" />
-                <span>24/7 Group AI Concierge</span>
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                <ShieldCheck className="h-3 w-3" />
-                <span>100% Anonymous Q&A</span>
-              </span>
-            </div>
-            <h2 className="text-lg sm:text-2xl font-black tracking-tight">
-              Trip Knowledge & Group FAQ Hub
-            </h2>
-            <p className="text-xs text-slate-300 max-w-xl">
-              Ask anything about our hotel bookings, room numbers, commute tickets, itinerary timings, or group expenses. AI answers instantly using real portal data, and questions are saved for everyone with identities hidden!
-            </p>
-          </div>
-
-          <div className="rounded-xl sm:rounded-2xl bg-white/10 backdrop-blur-md px-3.5 py-2.5 border border-white/10 text-left sm:text-right shrink-0">
-            <span className="text-[10px] text-slate-300 block uppercase font-bold tracking-wider">
-              Shared Knowledge Base
-            </span>
-            <p className="text-lg sm:text-xl font-black text-sky-400">
-              {faqs.length} <span className="text-xs font-normal text-slate-300">Q&As saved</span>
-            </p>
-          </div>
+    <div className="space-y-4 max-w-3xl mx-auto">
+      {/* ── CLEAN HEADER ── */}
+      <div className="flex items-center justify-between gap-3 pb-1 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-indigo-500" />
+            Trip AI Q&A
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Ask anything about our hotel bookings, cab, itinerary, or bills. Asked anonymously and shared with everyone.
+          </p>
         </div>
+        {faqs.length > 0 && (
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full shrink-0">
+            {faqs.length} Q&A{faqs.length === 1 ? '' : 's'}
+          </span>
+        )}
       </div>
 
-      {/* ── QUESTION INPUT CARD ── */}
-      <div className="glass-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-indigo-200/80 dark:border-indigo-900/80 bg-white/80 dark:bg-slate-900/80 shadow-md space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <MessageSquare className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-            <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-              Ask a Question to the Trip AI
-            </h3>
-          </div>
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 italic">
-            🔒 Asked anonymously
-          </span>
-        </div>
-
-        <form onSubmit={handleAskQuestion} className="space-y-2.5">
-          <div className="relative">
-            <textarea
-              rows={2}
+      {/* ── CLEAN ASK BOX ── */}
+      <div className="space-y-2">
+        <form onSubmit={handleAskQuestion}>
+          <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-1.5 shadow-xs focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/10 transition-all">
+            <input
+              type="text"
               value={questionInput}
               onChange={(e) => setQuestionInput(e.target.value)}
-              placeholder={`Ask anything about ${trip.name} (e.g., "What time is hotel check-out?", "Who paid for dinner?", "What is driver's number?")...`}
-              className="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 resize-none transition-all placeholder:text-slate-400"
+              placeholder="Ask anything about the trip..."
+              className="flex-1 bg-transparent px-3 py-1.5 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
+              disabled={isSubmitting}
             />
-          </div>
-
-          {submitError && (
-            <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-semibold border border-rose-200 dark:border-rose-900">
-              ⚠️ {submitError}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              ⚡ Answers with real itinerary, hotel vouchers, tickets & expenses.
-            </p>
-
             <button
               type="submit"
               disabled={isSubmitting || !questionInput.trim()}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white shadow-md shadow-indigo-600/25 transition-all touch-manipulation min-h-[40px] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white transition-colors cursor-pointer shrink-0"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>AI Analyzing Portal Data...</span>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Thinking...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4" />
-                  <span>Ask AI Concierge</span>
+                  <span>Ask</span>
+                  <Send className="h-3.5 w-3.5" />
                 </>
               )}
             </button>
           </div>
         </form>
 
-        {/* Quick Inspiration Pills */}
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-            Tap to Ask Instantly:
-          </span>
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-            {PRESET_QUICK_QUESTIONS.map((pq, idx) => {
-              const formatted = pq.replace('{dest}', trip.destination || 'Odisha');
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={() => {
-                    setQuestionInput(formatted);
-                    handleAskQuestion(undefined, formatted);
-                  }}
-                  className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 shrink-0 transition-colors touch-manipulation text-left"
-                >
-                  {formatted}
-                </button>
-              );
-            })}
+        {submitError && (
+          <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-300 text-xs font-medium border border-rose-200 dark:border-rose-900/50">
+            ⚠️ {submitError}
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* ── FILTER & SEARCH ROW ── */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-        {/* Category Pills */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
-          {[
-            { id: 'all', label: 'All Q&As', icon: MessageSquare },
-            { id: 'stay', label: '🏨 Stays & Hotels', icon: Building },
-            { id: 'travel', label: '🚗 Commute', icon: Car },
-            { id: 'expenses', label: '💸 Bills & Splits', icon: Receipt },
-            { id: 'itinerary', label: '🗓️ Schedule', icon: Calendar },
-          ].map((cat) => (
+        {/* Quick Suggestion Chips */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+          <span className="text-[11px] text-slate-400 font-medium shrink-0">Quick:</span>
+          {QUICK_PROMPTS.map((item, idx) => (
             <button
-              key={cat.id}
+              key={idx}
               type="button"
-              onClick={() => setActiveCategory(cat.id as any)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 touch-manipulation ${
-                activeCategory === cat.id
-                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
-                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700'
-              }`}
+              disabled={isSubmitting}
+              onClick={() => {
+                setQuestionInput(item.query);
+                handleAskQuestion(undefined, item.query);
+              }}
+              className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200/60 dark:border-slate-700/60 shrink-0 transition-colors cursor-pointer"
             >
-              {cat.label}
+              {item.label}
             </button>
           ))}
         </div>
+      </div>
 
-        {/* Search Input */}
-        <div className="relative min-w-[200px]">
+      {/* ── SEARCH (Only if multiple FAQs exist) ── */}
+      {faqs.length > 2 && (
+        <div className="relative">
           <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search group questions..."
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 focus:outline-none min-h-[36px]"
+            placeholder="Search questions & answers..."
+            className="w-full pl-8 pr-8 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700/80 focus:outline-none"
           />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
-      </div>
+      )}
 
       {/* ── FAQ LIST ── */}
       {filteredFaqs.length === 0 ? (
-        <div className="glass-card p-8 rounded-3xl text-center border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
-          <div className="h-12 w-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto text-xl shadow-xs">
-            🤖
-          </div>
-          <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-            {searchQuery ? 'No matching questions found' : 'No questions asked yet!'}
-          </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+        <div className="p-8 rounded-2xl text-center border border-dashed border-slate-200 dark:border-slate-800 space-y-2">
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+            {searchQuery ? 'No matching questions found' : 'No questions asked yet'}
+          </p>
+          <p className="text-xs text-slate-400 max-w-sm mx-auto">
             {searchQuery
-              ? 'Try a different keyword or tap one of the suggested questions above.'
-              : 'Be the first to ask! Tap any of the quick suggestions above or type your own question. Your identity will stay 100% anonymous.'}
+              ? 'Try another search term or clear the filter.'
+              : 'Tap any quick chip above or type a question to get instant answers from our trip details.'}
           </p>
         </div>
       ) : (
@@ -371,34 +282,33 @@ ${recentBills || '  No bills logged yet.'}`;
           {filteredFaqs.map((item) => (
             <div
               key={item.id}
-              className="glass-card p-4 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 shadow-sm space-y-3 transition-all hover:border-indigo-300 dark:hover:border-indigo-900"
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-all space-y-2.5"
             >
               {/* Question Row */}
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <div className="h-7 w-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0 mt-0.5">
-                    <User className="h-3.5 w-3.5" />
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
+                    <span>Anonymous</span>
+                    <span>•</span>
+                    <span>
+                      {new Date(item.askedAt).toLocaleDateString('en-IN', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[11px] font-black text-slate-500 dark:text-slate-400">
-                        Anonymous Friend
-                      </span>
-                      <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                        • {new Date(item.askedAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-                    <h4 className="text-sm font-black text-slate-900 dark:text-white mt-0.5 leading-snug">
-                      {item.question}
-                    </h4>
-                  </div>
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-white leading-snug">
+                    {item.question}
+                  </h4>
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => handleCopyAnswer(item.id, `${item.question}\n\n${item.answer}`)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 min-h-[32px] min-w-[32px] flex items-center justify-center touch-manipulation"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                     title="Copy Q&A"
                   >
                     {copiedId === item.id ? (
@@ -411,23 +321,17 @@ ${recentBills || '  No bills logged yet.'}`;
                   <button
                     type="button"
                     onClick={() => handleDeleteFaq(item.id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 min-h-[32px] min-w-[32px] flex items-center justify-center touch-manipulation"
-                    title="Delete Question"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                    title="Delete"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
 
-              {/* AI Answer Box */}
-              <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/60 text-xs sm:text-sm text-slate-800 dark:text-slate-200 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-black text-indigo-700 dark:text-indigo-400 uppercase tracking-wider">
-                  <Bot className="h-3.5 w-3.5" />
-                  <span>AI Concierge Response</span>
-                </div>
-                <div className="whitespace-pre-line font-medium leading-relaxed">
-                  {item.answer}
-                </div>
+              {/* AI Answer with clean left-border accent */}
+              <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 pl-3 border-l-2 border-indigo-500 dark:border-indigo-400 whitespace-pre-line leading-relaxed font-normal">
+                {item.answer}
               </div>
             </div>
           ))}
