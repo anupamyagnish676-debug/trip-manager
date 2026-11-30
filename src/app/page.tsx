@@ -315,6 +315,18 @@ export default function TripFinancePortal() {
   const totalTripSpend = trip.expenses.reduce((sum, e) => sum + e.amount, 0);
   const totalGroupSpend = trip.expenses.filter((e) => !isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
   const totalPersonalSpend = trip.expenses.filter((e) => isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
+  const myPersonalSpend = trip.expenses
+    .filter((e) => isExpensePersonal(e) && (e.paidBy === currentMember?.id || e.splits.some((s) => s.memberId === currentMember?.id)))
+    .reduce((sum, e) => sum + e.amount, 0);
+
+  // ── Personal Expense Privacy Filter ──
+  // Shared group bills are visible to all members.
+  // Personal expenses are strictly PRIVATE: only visible to the member who logged it.
+  const visibleExpenses = trip.expenses.filter((exp) => {
+    const isPersonal = isExpensePersonal(exp);
+    if (!isPersonal) return true;
+    return exp.paidBy === currentMember?.id || exp.splits.some((s) => s.memberId === currentMember?.id);
+  });
 
   // ── Email Dispatch Helper for Bills (Sent to all members) ──
   const sendBillNotificationEmail = async (exp: Expense, isResend = false): Promise<boolean> => {
@@ -350,6 +362,15 @@ export default function TripFinancePortal() {
         console.warn('PDF invoice generation for email attachment error:', pdfErr);
       }
 
+      const isPersonal = isExpensePersonal(exp);
+      // Personal bills are strictly private: only email the person who logged it as their private invoice. Never broadcast to others!
+      const targetRecipients = isPersonal
+        ? trip.members
+            .filter((m) => m.id === exp.paidBy)
+            .map((m) => m.email?.trim())
+            .filter((em): em is string => Boolean(em && em.includes('@')))
+        : uniqueRecipients;
+
       const res = await fetch('/api/send-bill-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -363,8 +384,8 @@ export default function TripFinancePortal() {
           paidByName,
           paidAt: exp.paidAt,
           notes: exp.notes,
-          isPersonal: isExpensePersonal(exp),
-          recipients: uniqueRecipients,
+          isPersonal,
+          recipients: targetRecipients,
           splits: splitsWithNames,
           portalUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
           isResend,
@@ -510,7 +531,7 @@ export default function TripFinancePortal() {
   // ── Universal Tabs (Identical for ALL members) ──
   const allTabs: { key: TabKey; label: string; mobileLabel: string; icon: React.ReactNode; count?: number }[] = [
     { key: 'my_view', label: 'Overview', mobileLabel: 'Overview', icon: <User className="h-4 w-4" /> },
-    { key: 'expenses', label: 'Trip Bills', mobileLabel: 'Bills', icon: <Receipt className="h-4 w-4" />, count: trip.expenses.length },
+    { key: 'expenses', label: 'Trip Bills', mobileLabel: 'Bills', icon: <Receipt className="h-4 w-4" />, count: visibleExpenses.length },
     { key: 'settle', label: 'Settle Up', mobileLabel: 'Settle Up', icon: <Scale className="h-4 w-4 text-emerald-500" /> },
     { key: 'members', label: 'Friends', mobileLabel: 'Friends', icon: <Users className="h-4 w-4" />, count: trip.members.length },
     { key: 'hub', label: 'Trip Hub', mobileLabel: 'Trip Hub', icon: <Compass className="h-4 w-4 text-cyan-500" /> },
@@ -774,19 +795,19 @@ export default function TripFinancePortal() {
               <div>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white">Trip Expense Feed</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Total spend: <strong className="text-slate-900 dark:text-white">{formatMoney(totalTripSpend, trip.currency)}</strong>
-                  {totalPersonalSpend > 0 && (
+                  Shared group spend: <strong className="text-slate-900 dark:text-white">{formatMoney(totalGroupSpend, trip.currency)}</strong>
+                  {myPersonalSpend > 0 && (
                     <span className="text-[11px] text-slate-400 ml-1">
-                      (Group: {formatMoney(totalGroupSpend, trip.currency)} • Personal: {formatMoney(totalPersonalSpend, trip.currency)})
+                      • Your private spend: <strong className="text-purple-600 dark:text-purple-400 font-bold">{formatMoney(myPersonalSpend, trip.currency)}</strong>
                     </span>
-                  )} across {trip.expenses.length} bills
+                  )} ({visibleExpenses.length} bills visible to you)
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
-                {trip.expenses.length > 0 && (
+                {visibleExpenses.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => downloadOverallTripReport(trip)}
+                    onClick={() => downloadOverallTripReport(trip, currentMember || undefined)}
                     className="flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 px-3.5 py-2 text-xs font-bold shadow-sm transition-all active:scale-95 touch-manipulation min-h-[36px]"
                     title="Download consolidated PDF statement of overall trip expenses and bills"
                   >
@@ -808,7 +829,7 @@ export default function TripFinancePortal() {
             </div>
 
             <div className="space-y-3">
-              {trip.expenses.map((exp) => {
+              {visibleExpenses.map((exp) => {
                 const isPersonal = isExpensePersonal(exp);
                 const payer = trip.members.find((m) => m.id === exp.paidBy) || { name: 'Friend', avatarColor: 'bg-slate-600' };
                 const myShare = exp.splits.find((s) => s.memberId === currentMember?.id);
@@ -919,7 +940,7 @@ export default function TripFinancePortal() {
                 );
               })}
 
-              {trip.expenses.length === 0 && (
+              {visibleExpenses.length === 0 && (
                 <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 p-12 text-center text-sm text-slate-400 bg-white dark:bg-slate-900">
                   <div className="text-4xl mb-3">🧾</div>
                   <h4 className="font-bold text-slate-700 dark:text-slate-300">No trip expenses logged yet</h4>

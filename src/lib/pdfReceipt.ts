@@ -950,7 +950,7 @@ export function downloadMemberStatement(trip: Trip, member: Member) {
 /**
  * Generates Master Overall Trip Expense & Bills Statement PDF
  */
-export function generateOverallTripReportPdf(trip: Trip): jsPDF {
+export function generateOverallTripReportPdf(trip: Trip, viewerMember?: Member): jsPDF {
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -963,9 +963,16 @@ export function generateOverallTripReportPdf(trip: Trip): jsPDF {
   const managerName = getTripManagerName(trip);
   const currency = trip.currency || 'INR';
 
-  const totalTripSpend = trip.expenses.reduce((sum, e) => sum + e.amount, 0);
-  const totalGroupSpend = trip.expenses.filter((e) => !isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
-  const totalPersonalSpend = trip.expenses.filter((e) => isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
+  const isManager = viewerMember ? (viewerMember.isFinanceLead || viewerMember.role === 'finance_manager') : true;
+  const reportExpenses = trip.expenses.filter((e) => {
+    if (!isExpensePersonal(e)) return true;
+    if (!viewerMember) return true;
+    return isManager || e.paidBy === viewerMember.id || e.splits.some((s) => s.memberId === viewerMember.id);
+  });
+
+  const totalTripSpend = reportExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const totalGroupSpend = reportExpenses.filter((e) => !isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
+  const totalPersonalSpend = reportExpenses.filter((e) => isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
 
   const reportNumber = `EXP-ALL-${(trip.inviteCode || 'TRIP').toUpperCase()}-${Date.now().toString().slice(-4)}`;
   const date = new Date().toISOString().split('T')[0];
@@ -1115,7 +1122,7 @@ export function generateOverallTripReportPdf(trip: Trip): jsPDF {
   doc.text('AMOUNT', pageWidth - margin - 5, tableHeaderY + 5, { align: 'right' });
   y += 7.5;
 
-  trip.expenses.forEach((exp, idx) => {
+  reportExpenses.forEach((exp, idx) => {
     // Pagination check
     if (y > 262) {
       doc.addPage();
@@ -1257,8 +1264,8 @@ export function generateOverallTripReportPdf(trip: Trip): jsPDF {
 /**
  * Trigger download of overall trip expenses and bills PDF
  */
-export function downloadOverallTripReport(trip: Trip) {
-  const doc = generateOverallTripReportPdf(trip);
+export function downloadOverallTripReport(trip: Trip, viewerMember?: Member) {
+  const doc = generateOverallTripReportPdf(trip, viewerMember);
   const cleanTripName = trip.name.replace(/[^a-zA-Z0-9]/g, '_');
   doc.save(`Overall_Trip_Bills_${cleanTripName}.pdf`);
 }
