@@ -65,6 +65,7 @@ create table if not exists public.expenses (
     receipt_url text,
     created_at timestamptz default timezone('utc'::text, now()) not null
 );
+alter table public.expenses add column if not exists is_personal boolean default false;
 
 create table if not exists public.payments (
     id text primary key,

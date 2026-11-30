@@ -1,5 +1,5 @@
 import { Trip, Member, Expense } from '@/types';
-import { calculateMemberBalances } from '@/lib/calculations';
+import { calculateMemberBalances, isExpensePersonal } from '@/lib/calculations';
 
 export interface MemberFinancialSummary {
   memberId: string;
@@ -84,7 +84,7 @@ export function rebalanceTripOnMemberRemoval(
   // 1. Process and rebalance all expenses
   const updatedExpenses: Expense[] = (trip.expenses || []).flatMap((expense) => {
     // If it's a private solo personal expense by this removed member, drop it
-    if (expense.isPersonal) {
+    if (isExpensePersonal(expense)) {
       const isSoloPersonal =
         expense.splits.length === 1 && expense.splits[0].memberId === memberIdToRemove;
       if (isSoloPersonal || expense.paidBy === memberIdToRemove) {
@@ -253,7 +253,7 @@ export function rebalanceTripOnMemberAddition(
   const previousMemberCount = trip.members.length;
 
   const updatedExpenses = trip.expenses.map((expense) => {
-    if (expense.isPersonal) return expense;
+    if (isExpensePersonal(expense)) return expense;
 
     // Check if expense was shared equally among the group
     const wasSplitAmongAll =

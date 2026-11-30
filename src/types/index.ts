@@ -41,6 +41,7 @@ export interface ExpenseSplit {
   memberId: string;
   amount: number;
   share?: number;
+  isPersonal?: boolean;
 }
 
 export interface Expense {

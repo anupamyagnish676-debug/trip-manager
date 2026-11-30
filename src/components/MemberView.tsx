@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Member, Trip, SettlementTransfer } from '@/types';
-import { calculateMemberBalances, simplifyDebts, generateUpiUrl } from '@/lib/calculations';
+import { calculateMemberBalances, simplifyDebts, generateUpiUrl, isExpensePersonal } from '@/lib/calculations';
 import { formatMoney } from '@/lib/currency';
 import { downloadExpenseInvoice, downloadMemberStatement } from '@/lib/pdfReceipt';
 import { RequestUpiModal } from '@/components/RequestUpiModal';
@@ -77,13 +77,14 @@ export function MemberView({
   // All expenses that involve the user:
   // - Either the user is in splits (group bill or personal bill for them)
   // - OR the user paid for a shared group bill
-  const myExpenses = trip.expenses.filter((e) =>
-    e.splits.some((s) => s.memberId === currentMember.id) || (!e.isPersonal && e.paidBy === currentMember.id)
-  );
+  const myExpenses = trip.expenses.filter((e) => {
+    const isPersonal = isExpensePersonal(e);
+    return e.splits.some((s) => s.memberId === currentMember.id) || (!isPersonal && e.paidBy === currentMember.id);
+  });
 
   // Group share consumed (only from shared group bills)
   const groupShareConsumed = trip.expenses
-    .filter((e) => !e.isPersonal)
+    .filter((e) => !isExpensePersonal(e))
     .reduce((sum, e) => {
       const mySplit = e.splits.find((s) => s.memberId === currentMember.id);
       return sum + (mySplit?.amount || 0);
@@ -91,7 +92,7 @@ export function MemberView({
 
   // Personal spend (100% solo purchases for this member)
   const personalSpend = trip.expenses
-    .filter((e) => e.isPersonal && (e.splits[0]?.memberId === currentMember.id || e.paidBy === currentMember.id))
+    .filter((e) => isExpensePersonal(e) && (e.splits[0]?.memberId === currentMember.id || e.paidBy === currentMember.id))
     .reduce((sum, e) => sum + e.amount, 0);
 
   // Grand Total Out-of-Pocket: Group Share + Personal Spend
@@ -104,8 +105,9 @@ export function MemberView({
 
   // Filtered expenses for the breakdown list
   const filteredExpenses = myExpenses.filter((e) => {
-    if (filterType === 'group') return !e.isPersonal;
-    if (filterType === 'personal') return Boolean(e.isPersonal);
+    const isPersonal = isExpensePersonal(e);
+    if (filterType === 'group') return !isPersonal;
+    if (filterType === 'personal') return isPersonal;
     return true;
   });
 
@@ -583,7 +585,7 @@ export function MemberView({
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                👥 Shared ({myExpenses.filter((e) => !e.isPersonal).length})
+                👥 Shared ({myExpenses.filter((e) => !isExpensePersonal(e)).length})
               </button>
               <button
                 type="button"
@@ -594,7 +596,7 @@ export function MemberView({
                     : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                 }`}
               >
-                👤 Personal ({myExpenses.filter((e) => e.isPersonal).length})
+                👤 Personal ({myExpenses.filter((e) => isExpensePersonal(e)).length})
               </button>
             </div>
           </div>
@@ -624,7 +626,7 @@ export function MemberView({
               filteredExpenses.map((exp) => {
                 const payer = trip.members.find((m) => m.id === exp.paidBy) || { name: 'Friend' };
                 const isPayer = exp.paidBy === currentMember.id;
-                const isPersonal = Boolean(exp.isPersonal);
+                const isPersonal = isExpensePersonal(exp);
 
                 const mySplit = exp.splits.find((s) => s.memberId === currentMember.id);
                 const myShareAmount = isPersonal ? exp.amount : (mySplit?.amount || 0);

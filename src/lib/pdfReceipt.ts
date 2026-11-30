@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { Member, Trip, Expense } from '@/types';
+import { isExpensePersonal } from '@/lib/calculations';
 
 export interface ReceiptData {
   receiptNumber: string;
@@ -431,7 +432,7 @@ export function generateExpenseInvoicePdf(
 
   // ── 2. Verified Status Ribbon ──
   let y = 39;
-  const isPersonalExp = Boolean(expense.isPersonal);
+  const isPersonalExp = isExpensePersonal(expense);
 
   if (isPersonalExp) {
     doc.setFillColor(250, 245, 255); // purple-50
@@ -706,18 +707,18 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
 
   // All expenses that involve the user (either in splits, or paid by the user)
   const myExpenses = trip.expenses.filter((e) =>
-    e.splits.some((s) => s.memberId === currentMember.id) || (!e.isPersonal && e.paidBy === currentMember.id)
+    e.splits.some((s) => s.memberId === currentMember.id) || (!isExpensePersonal(e) && e.paidBy === currentMember.id)
   );
 
   const groupShareConsumed = trip.expenses
-    .filter((e) => !e.isPersonal)
+    .filter((e) => !isExpensePersonal(e))
     .reduce((sum, e) => {
       const mySplit = e.splits.find((s) => s.memberId === currentMember.id);
       return sum + (mySplit?.amount || 0);
     }, 0);
 
   const personalSpend = trip.expenses
-    .filter((e) => e.isPersonal && (e.splits[0]?.memberId === currentMember.id || e.paidBy === currentMember.id))
+    .filter((e) => isExpensePersonal(e) && (e.splits[0]?.memberId === currentMember.id || e.paidBy === currentMember.id))
     .reduce((sum, e) => sum + e.amount, 0);
 
   const grandTotalCost = groupShareConsumed + personalSpend;
@@ -817,7 +818,7 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
 
   y += 8;
   myExpenses.forEach((exp, idx) => {
-    const isPersonal = Boolean(exp.isPersonal);
+    const isPersonal = isExpensePersonal(exp);
     const payer = trip.members.find((m) => m.id === exp.paidBy) || { name: 'Friend' };
     const mySplit = exp.splits.find((s) => s.memberId === currentMember.id);
     const isPayer = exp.paidBy === currentMember.id;
@@ -963,8 +964,8 @@ export function generateOverallTripReportPdf(trip: Trip): jsPDF {
   const currency = trip.currency || 'INR';
 
   const totalTripSpend = trip.expenses.reduce((sum, e) => sum + e.amount, 0);
-  const totalGroupSpend = trip.expenses.filter((e) => !e.isPersonal).reduce((sum, e) => sum + e.amount, 0);
-  const totalPersonalSpend = trip.expenses.filter((e) => e.isPersonal).reduce((sum, e) => sum + e.amount, 0);
+  const totalGroupSpend = trip.expenses.filter((e) => !isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
+  const totalPersonalSpend = trip.expenses.filter((e) => isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
 
   const reportNumber = `EXP-ALL-${(trip.inviteCode || 'TRIP').toUpperCase()}-${Date.now().toString().slice(-4)}`;
   const date = new Date().toISOString().split('T')[0];
@@ -1152,13 +1153,14 @@ export function generateOverallTripReportPdf(trip: Trip): jsPDF {
     doc.text(String(idx + 1), margin + 3, y + 4.8);
     doc.text(exp.paidAt ? exp.paidAt.slice(5) : '—', margin + 10, y + 4.8);
 
-    const titleStr = exp.isPersonal ? `[Personal] ${exp.title}` : exp.title;
+    const isPersonal = isExpensePersonal(exp);
+    const titleStr = isPersonal ? `[Personal] ${exp.title}` : exp.title;
     doc.text(titleStr.slice(0, 32), margin + 32, y + 4.8);
     doc.text(exp.category.toUpperCase().slice(0, 10), margin + 95, y + 4.8);
     doc.text(payer.name.slice(0, 16), margin + 120, y + 4.8);
 
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(exp.isPersonal ? 126 : 15, exp.isPersonal ? 34 : 23, exp.isPersonal ? 206 : 42);
+    doc.setTextColor(isPersonal ? 126 : 15, isPersonal ? 34 : 23, isPersonal ? 206 : 42);
     doc.text(formatSafePdfMoney(exp.amount, currency), pageWidth - margin - 5, y + 4.8, { align: 'right' });
 
     y += rowHeight;

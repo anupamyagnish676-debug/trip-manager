@@ -26,6 +26,7 @@ import {
   MemberFinancialSummary,
 } from '@/lib/ledgerSync';
 import { deleteMemberFromSupabase } from '@/lib/tripService';
+import { isExpensePersonal } from '@/lib/calculations';
 
 interface TripGroupMembersModalProps {
   isOpen: boolean;
@@ -546,7 +547,7 @@ export function TripGroupMembersModal({
               </div>
             </div>
 
-            {trip.expenses && trip.expenses.filter((e) => !e.isPersonal).length > 0 && (
+            {trip.expenses && trip.expenses.filter((e) => !isExpensePersonal(e)).length > 0 && (
               <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-sky-100/60 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/80 cursor-pointer text-xs">
                 <input
                   type="checkbox"
@@ -556,7 +557,7 @@ export function TripGroupMembersModal({
                 />
                 <div>
                   <span className="font-black text-slate-900 dark:text-white block">
-                    Include in existing shared group bills ({trip.expenses.filter((e) => !e.isPersonal).length} shared bills)
+                    Include in existing shared group bills ({trip.expenses.filter((e) => !isExpensePersonal(e)).length} shared bills)
                   </span>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5 leading-relaxed">
                     Recommended for friends joining the whole trip. Automatically recalculates hotel, cab, and common expenses to split equally with them.

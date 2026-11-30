@@ -22,7 +22,7 @@ import { ChangePasswordModal } from '@/components/ChangePasswordModal';
 import { LoginScreen } from '@/components/LoginScreen';
 import { MemberView } from '@/components/MemberView';
 import { TripHubTab } from '@/components/TripHubTab';
-import { calculateMemberBalances } from '@/lib/calculations';
+import { calculateMemberBalances, isExpensePersonal } from '@/lib/calculations';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { getSession, saveSession, clearSession } from '@/lib/session';
 import { downloadExpenseInvoice, downloadOverallTripReport, generateExpenseInvoicePdf } from '@/lib/pdfReceipt';
@@ -313,8 +313,8 @@ export default function TripFinancePortal() {
   };
 
   const totalTripSpend = trip.expenses.reduce((sum, e) => sum + e.amount, 0);
-  const totalGroupSpend = trip.expenses.filter((e) => !e.isPersonal).reduce((sum, e) => sum + e.amount, 0);
-  const totalPersonalSpend = trip.expenses.filter((e) => e.isPersonal).reduce((sum, e) => sum + e.amount, 0);
+  const totalGroupSpend = trip.expenses.filter((e) => !isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
+  const totalPersonalSpend = trip.expenses.filter((e) => isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
 
   // ── Email Dispatch Helper for Bills (Sent to all members) ──
   const sendBillNotificationEmail = async (exp: Expense, isResend = false): Promise<boolean> => {
@@ -363,7 +363,7 @@ export default function TripFinancePortal() {
           paidByName,
           paidAt: exp.paidAt,
           notes: exp.notes,
-          isPersonal: exp.isPersonal,
+          isPersonal: isExpensePersonal(exp),
           recipients: uniqueRecipients,
           splits: splitsWithNames,
           portalUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
@@ -809,7 +809,7 @@ export default function TripFinancePortal() {
 
             <div className="space-y-3">
               {trip.expenses.map((exp) => {
-                const isPersonal = Boolean(exp.isPersonal);
+                const isPersonal = isExpensePersonal(exp);
                 const payer = trip.members.find((m) => m.id === exp.paidBy) || { name: 'Friend', avatarColor: 'bg-slate-600' };
                 const myShare = exp.splits.find((s) => s.memberId === currentMember?.id);
                 const isMyPayment = exp.paidBy === currentMember?.id;

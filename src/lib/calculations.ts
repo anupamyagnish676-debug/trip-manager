@@ -1,5 +1,27 @@
-import { Trip, Member, MemberBalance, SettlementTransfer } from '@/types';
+import { Trip, Member, MemberBalance, SettlementTransfer, Expense } from '@/types';
 import { formatMoney } from '@/lib/currency';
+
+/**
+ * Determines whether an expense is a private solo personal expense.
+ * Robust against schema omissions, Supabase JSONB loads, and local state.
+ */
+export function isExpensePersonal(exp: Partial<Expense> | null | undefined): boolean {
+  if (!exp) return false;
+  if (exp.isPersonal !== undefined) return Boolean(exp.isPersonal);
+  if ((exp as any).is_personal !== undefined) return Boolean((exp as any).is_personal);
+  if (exp.splitType === ('personal' as any) || (exp as any).split_type === 'personal') return true;
+  if (exp.splits && exp.splits.some((s: any) => s.isPersonal)) return true;
+  if (
+    exp.splits &&
+    exp.splits.length === 1 &&
+    exp.splits[0]?.memberId === (exp.paidBy || (exp as any).paid_by) &&
+    (exp.paidBy || (exp as any).paid_by) !== 'POT'
+  ) {
+    return true;
+  }
+  if (exp.notes && exp.notes.toLowerCase().includes('[personal]')) return true;
+  return false;
+}
 
 /**
  * Calculates net balance for every member in the trip.
@@ -71,7 +93,7 @@ export function calculateMemberBalances(trip: Trip): MemberBalance[] {
   // 2. Process Expenses
   trip.expenses.forEach((expense) => {
     const isFromPot = expense.paidBy === 'POT';
-    const isPersonal = Boolean(expense.isPersonal);
+    const isPersonal = isExpensePersonal(expense);
 
     if (isPersonal) {
       // Personal expense: 100% private solo spend by this member, never creates group debt

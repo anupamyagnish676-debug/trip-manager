@@ -1,6 +1,16 @@
 import { supabase, isSupabaseConfigured } from './supabase';
-import { Trip, Expense, PaymentCapture, SettlementTransfer, Member, CollectionRound } from '@/types';
+import { Trip, Expense, ExpenseSplit, PaymentCapture, SettlementTransfer, Member, CollectionRound } from '@/types';
+import { isExpensePersonal } from './calculations';
 import { INITIAL_TRIP } from './mockData';
+
+function formatSplitsForSupabase(splits: ExpenseSplit[], isPersonal?: boolean) {
+  return (splits || []).map((s) => ({
+    memberId: s.memberId,
+    amount: s.amount,
+    ...(s.share !== undefined ? { share: s.share } : {}),
+    ...(isPersonal || s.isPersonal ? { isPersonal: true } : {}),
+  }));
+}
 
 export async function fetchTripFromSupabase(tripId: string): Promise<Trip | null> {
   if (!supabase || !isSupabaseConfigured()) return null;
@@ -41,19 +51,34 @@ export async function fetchTripFromSupabase(tripId: string): Promise<Trip | null
       };
     });
 
-    const expenses: Expense[] = (expensesData || []).map((e: any) => ({
-      id: e.id,
-      tripId: e.trip_id,
-      title: e.title,
-      amount: parseFloat(e.amount),
-      category: e.category,
-      paidBy: e.paid_by,
-      paidAt: e.paid_at,
-      splitType: e.split_type,
-      splits: e.splits || [],
-      notes: e.notes,
-      receiptUrl: e.receipt_url,
-    }));
+    const expenses: Expense[] = (expensesData || []).map((e: any) => {
+      const isPersonal = isExpensePersonal({
+        isPersonal: e.is_personal,
+        splitType: e.split_type,
+        splits: e.splits || [],
+        paidBy: e.paid_by,
+        notes: e.notes,
+      });
+
+      return {
+        id: e.id,
+        tripId: e.trip_id,
+        title: e.title,
+        amount: parseFloat(e.amount),
+        category: e.category,
+        paidBy: e.paid_by,
+        paidAt: e.paid_at,
+        splitType: e.split_type,
+        splits: (e.splits || []).map((s: any) => ({
+          memberId: s.memberId,
+          amount: parseFloat(s.amount),
+          isPersonal: s.isPersonal !== undefined ? Boolean(s.isPersonal) : (isPersonal ? true : undefined),
+        })),
+        notes: e.notes,
+        receiptUrl: e.receipt_url,
+        isPersonal,
+      };
+    });
 
     const payments: PaymentCapture[] = (paymentsData || []).map((p: any) => ({
       id: p.id,
@@ -225,7 +250,9 @@ export async function seedTripToSupabase(trip: Trip): Promise<boolean> {
       await supabase.from('expenses').upsert(trip.expenses.map((e) => ({
         id: e.id, trip_id: trip.id, title: e.title, amount: e.amount,
         category: e.category, paid_by: e.paidBy, paid_at: e.paidAt,
-        split_type: e.splitType, splits: e.splits, notes: e.notes,
+        split_type: e.splitType,
+        splits: formatSplitsForSupabase(e.splits, isExpensePersonal(e)),
+        notes: e.notes,
       })));
     }
 
@@ -304,7 +331,9 @@ export async function updateTripInSupabase(trip: Trip): Promise<boolean> {
       await supabase.from('expenses').upsert(trip.expenses.map((e) => ({
         id: e.id, trip_id: trip.id, title: e.title, amount: e.amount,
         category: e.category, paid_by: e.paidBy, paid_at: e.paidAt,
-        split_type: e.splitType, splits: e.splits, notes: e.notes,
+        split_type: e.splitType,
+        splits: formatSplitsForSupabase(e.splits, isExpensePersonal(e)),
+        notes: e.notes,
       })));
     }
 
@@ -339,20 +368,24 @@ export async function clearTripExpensesAndPayments(tripId: string): Promise<bool
 
 export async function insertExpenseToSupabase(expense: Expense): Promise<boolean> {
   if (!supabase || !isSupabaseConfigured()) return false;
+  const isPersonal = isExpensePersonal(expense);
+  const splits = formatSplitsForSupabase(expense.splits, isPersonal);
   const { error } = await supabase.from('expenses').insert({
     id: expense.id, trip_id: expense.tripId, title: expense.title,
     amount: expense.amount, category: expense.category, paid_by: expense.paidBy,
-    paid_at: expense.paidAt, split_type: expense.splitType, splits: expense.splits, notes: expense.notes,
+    paid_at: expense.paidAt, split_type: expense.splitType, splits, notes: expense.notes,
   });
   return !error;
 }
 
 export async function upsertExpenseToSupabase(expense: Expense): Promise<boolean> {
   if (!supabase || !isSupabaseConfigured()) return false;
+  const isPersonal = isExpensePersonal(expense);
+  const splits = formatSplitsForSupabase(expense.splits, isPersonal);
   const { error } = await supabase.from('expenses').upsert({
     id: expense.id, trip_id: expense.tripId, title: expense.title,
     amount: expense.amount, category: expense.category, paid_by: expense.paidBy,
-    paid_at: expense.paidAt, split_type: expense.splitType, splits: expense.splits, notes: expense.notes,
+    paid_at: expense.paidAt, split_type: expense.splitType, splits, notes: expense.notes,
   });
   return !error;
 }
