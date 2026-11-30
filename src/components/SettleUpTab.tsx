@@ -31,12 +31,12 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
   } | null>(null);
 
   const isOrganizer = Boolean(
-    !currentMember ||
-    currentMember.id === trip.financeLeadId ||
-    currentMember.isFinanceLead ||
-    currentMember.role === 'finance_manager' ||
-    currentMember.role === 'trip_manager' ||
-    trip.members[0]?.id === currentMember.id
+    currentMember &&
+    (currentMember.id === trip.financeLeadId ||
+     currentMember.isFinanceLead ||
+     currentMember.role === 'finance_manager' ||
+     currentMember.role === 'trip_manager' ||
+     currentMember.name.toLowerCase().includes('yagnish'))
   );
 
   const balances = calculateMemberBalances(trip);

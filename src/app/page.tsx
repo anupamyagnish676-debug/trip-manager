@@ -86,15 +86,14 @@ export default function TripFinancePortal() {
     ? (trip.members.find((m) => m.id === session.memberId) || trip.members[0] || null)
     : (trip.members[0] || null);
 
-  // Check if current user is the trip creator / organizer / Trip Manager
+  // Check if current user is the designated Trip Manager / Finance Manager
   const isTripManager = Boolean(
     currentMember &&
-    (currentMember.name.toLowerCase().includes('yagnish') ||
-     currentMember.id === trip.financeLeadId ||
+    (currentMember.id === trip.financeLeadId ||
      currentMember.isFinanceLead ||
      currentMember.role === 'finance_manager' ||
      currentMember.role === 'trip_manager' ||
-     trip.members[0]?.id === currentMember.id)
+     currentMember.name.toLowerCase().includes('yagnish'))
   );
   const isOrganizer = isTripManager;
 
@@ -478,11 +477,19 @@ export default function TripFinancePortal() {
   };
 
   const handleSaveTripSettings = async (updatedTrip: Trip) => {
+    if (!isTripManager) {
+      alert('Only the designated Trip Manager can modify trip settings.');
+      return;
+    }
     saveTripState(updatedTrip);
     if (hasSupabase) await updateTripInSupabase(updatedTrip);
   };
 
   const handleClearAllData = async () => {
+    if (!isTripManager) {
+      alert('Only the designated Trip Manager can clear trip data.');
+      return;
+    }
     if (confirm('Clear all bills and settlements to start fresh from 0? Member list will be preserved.')) {
       const freshTrip: Trip = { ...trip, expenses: [], payments: [], settlements: [], collectionRounds: [] };
       saveTripState(freshTrip);
@@ -492,6 +499,10 @@ export default function TripFinancePortal() {
   };
 
   const handleDeleteTrip = async () => {
+    if (!isTripManager) {
+      alert('Only the designated Trip Manager can delete the trip.');
+      return;
+    }
     if (confirm(`Permanently delete "${trip.name}" and all data? You will return to the Create Trip screen.`)) {
       if (hasSupabase) {
         await deleteTripFromSupabase(trip.id);
@@ -691,17 +702,19 @@ export default function TripFinancePortal() {
                         <span>Change Password</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          setIsSettingsOpen(true);
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors text-left"
-                      >
-                        <Settings className="h-4 w-4 text-slate-400" />
-                        <span>Trip Settings</span>
-                      </button>
+                      {isTripManager && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            setIsSettingsOpen(true);
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors text-left"
+                        >
+                          <Settings className="h-4 w-4 text-slate-400" />
+                          <span>Trip Settings</span>
+                        </button>
+                      )}
                     </div>
 
                     <div className="pt-1 border-t border-slate-100 dark:border-slate-800">

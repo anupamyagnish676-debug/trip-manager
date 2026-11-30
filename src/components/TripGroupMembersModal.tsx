@@ -71,12 +71,12 @@ export function TripGroupMembersModal({
   const [myUpiInput, setMyUpiInput] = useState('');
 
   const isTripManager = Boolean(
-    !currentMember ||
-    currentMember.role === 'trip_manager' ||
-    currentMember.role === 'finance_manager' ||
-    currentMember.id === trip.financeLeadId ||
-    currentMember.isFinanceLead ||
-    trip.members[0]?.id === currentMember.id
+    currentMember &&
+    (currentMember.role === 'trip_manager' ||
+     currentMember.role === 'finance_manager' ||
+     currentMember.id === trip.financeLeadId ||
+     currentMember.isFinanceLead ||
+     currentMember.name.toLowerCase().includes('yagnish'))
   );
   const [editForm, setEditForm] = useState<{
     name: string;
