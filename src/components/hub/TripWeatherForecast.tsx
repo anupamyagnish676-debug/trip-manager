@@ -14,10 +14,12 @@ import {
   RefreshCw,
   MapPin,
   Sparkles,
+  EyeOff,
 } from 'lucide-react';
 
 interface TripWeatherForecastProps {
   trip: Trip;
+  onClose?: () => void;
 }
 
 interface DestinationSpot {
@@ -147,7 +149,7 @@ function getWeatherInfo(code: number): { condition: string; icon: 'sun' | 'cloud
   return { condition: 'Pleasant Weather', icon: 'sun' };
 }
 
-export function TripWeatherForecast({ trip }: TripWeatherForecastProps) {
+export function TripWeatherForecast({ trip, onClose }: TripWeatherForecastProps) {
   const [availableSpots, setAvailableSpots] = useState<DestinationSpot[]>(() =>
     getDestinationSpots(trip.destination)
   );
@@ -291,19 +293,32 @@ export function TripWeatherForecast({ trip }: TripWeatherForecastProps) {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Real-time temperatures, mountain wind speeds & golden-hour sunset times for {trip.destination}
+            Real-time temperatures, wind speeds &amp; sunset times for {trip.destination}
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => fetchLiveWeather(selectedSpot.lat, selectedSpot.lon)}
-          disabled={loading}
-          className="self-start sm:self-auto flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 border border-slate-200 dark:border-slate-700 shadow-xs hover:bg-slate-50 min-h-[38px] touch-manipulation"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Refresh</span>
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => fetchLiveWeather(selectedSpot.lat, selectedSpot.lon)}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-750 min-h-[36px] touch-manipulation"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 text-sky-600 dark:text-sky-400 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700 min-h-[36px] touch-manipulation"
+            >
+              <EyeOff className="h-3.5 w-3.5" />
+              <span>Hide Weather</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Destination Switcher Pills */}

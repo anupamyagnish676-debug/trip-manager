@@ -40,6 +40,13 @@ import {
   Sparkles,
   Bot,
   Building,
+  MapPin,
+  User,
+  Train,
+  Plane,
+  Bus,
+  ArrowRight,
+  Download,
 } from 'lucide-react';
 import { TripWeatherForecast } from './hub/TripWeatherForecast';
 import { TripWrappedView } from './hub/TripWrappedView';
@@ -1039,7 +1046,7 @@ export function TripHubTab({
 
           {/* Destination Live Weather & Sunset Forecast */}
           {showWeather && (
-            <TripWeatherForecast trip={trip} />
+            <TripWeatherForecast trip={trip} onClose={() => setShowWeather(false)} />
           )}
 
           {/* Day Selector Pills Bar */}
@@ -1055,21 +1062,21 @@ export function TripHubTab({
                       key={d.dayNumber}
                       type="button"
                       onClick={() => setSelectedDayNumber(d.dayNumber)}
-                      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 touch-manipulation min-h-[40px] ${
+                      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all shrink-0 touch-manipulation min-h-[38px] ${
                         isSelected
-                          ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/25 ring-2 ring-emerald-500/30'
-                          : 'bg-white dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                          ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
-                      <span className="font-extrabold tracking-tight">Day {d.dayNumber}</span>
+                      <span className="font-bold tracking-tight">Day {d.dayNumber}</span>
                       <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
+                        className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
                           isSelected
-                            ? 'bg-emerald-700/90 text-emerald-100'
-                            : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
+                            ? 'bg-white/15 dark:bg-slate-900/15 text-white dark:text-slate-900'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                         }`}
                       >
-                        {completedCount} / {d.activities.length}
+                        {completedCount}/{d.activities.length}
                       </span>
                     </button>
                   );
@@ -1091,9 +1098,9 @@ export function TripHubTab({
                 <button
                   type="button"
                   onClick={() => setIsAddActivityOpen(true)}
-                  className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all min-h-[44px] touch-manipulation"
+                  className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors min-h-[40px] touch-manipulation"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-3.5 w-3.5" />
                   <span>Add Activity</span>
                 </button>
 
@@ -1101,13 +1108,13 @@ export function TripHubTab({
                 <button
                   type="button"
                   onClick={() => setShowAiCopilot((prev) => !prev)}
-                  className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-black transition-all min-h-[44px] touch-manipulation ${
+                  className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px] touch-manipulation ${
                     showAiCopilot
-                      ? 'bg-indigo-600 text-white shadow-indigo-600/30 ring-2 ring-indigo-400'
-                      : 'bg-gradient-to-r from-indigo-500/15 via-sky-500/15 to-purple-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100/50'
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 border border-slate-200 dark:border-slate-800 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30'
                   }`}
                 >
-                  <Sparkles className="h-4 w-4 text-indigo-500" />
+                  <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
                   <span>AI Copilot</span>
                 </button>
 
@@ -1115,13 +1122,13 @@ export function TripHubTab({
                 <button
                   type="button"
                   onClick={() => setShowWeather((prev) => !prev)}
-                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all min-h-[44px] touch-manipulation ${
+                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors min-h-[40px] touch-manipulation ${
                     showWeather
-                      ? 'bg-sky-600 text-white shadow-sky-600/30'
-                      : 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 hover:bg-sky-50'
+                      ? 'bg-sky-600 text-white shadow-2xs'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <CloudSun className="h-4 w-4 text-sky-500" />
+                  <CloudSun className={`h-3.5 w-3.5 ${showWeather ? 'text-white' : 'text-sky-500'}`} />
                   <span>{showWeather ? 'Hide Weather' : 'Weather'}</span>
                 </button>
 
@@ -1250,20 +1257,20 @@ export function TripHubTab({
                 return (
                   <div
                     key={act.id}
-                    className={`glass-card p-3.5 sm:p-4 rounded-2xl border transition-all space-y-3 ${
+                    className={`bg-white dark:bg-slate-900 p-4 rounded-2xl border transition-all space-y-3 shadow-2xs ${
                       act.status === 'completed'
-                        ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/15 dark:bg-emerald-950/10'
+                        ? 'border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/10 dark:bg-emerald-950/10'
                         : act.status === 'in_progress'
-                        ? 'border-amber-300 dark:border-amber-800/80 bg-amber-50/20 dark:bg-amber-950/15 ring-1 ring-amber-400/25'
-                        : 'border-slate-200/80 dark:border-slate-800'
+                        ? 'border-amber-300/80 dark:border-amber-800/70'
+                        : 'border-slate-200 dark:border-slate-800'
                     }`}
                   >
                     {/* Top Row: Time, Status Toggle & Action Buttons (Edit + Delete) */}
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
                         {/* Time Badge */}
-                        <div className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-800 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/80 px-2.5 py-1 rounded-lg">
-                          <Clock className="h-3 w-3 shrink-0" />
+                        <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-200/70 dark:border-slate-700/70">
+                          <Clock className="h-3 w-3 text-slate-500 dark:text-slate-400 shrink-0" />
                           <span>{act.time}</span>
                         </div>
 
@@ -1271,23 +1278,23 @@ export function TripHubTab({
                         <button
                           type="button"
                           onClick={() => handleToggleActivityStatus(currentDay.dayNumber, act.id)}
-                          title="Click to cycle: Upcoming ➔ In Progress ➔ Completed"
-                          className={`inline-flex items-center gap-1.5 text-[11px] font-extrabold px-3 py-1.5 rounded-xl transition-all touch-manipulation min-h-[36px] ${
+                          title="Click to cycle: Upcoming -> In Progress -> Completed"
+                          className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors touch-manipulation min-h-[30px] ${
                             act.status === 'completed'
-                              ? 'bg-emerald-500 text-white shadow-xs'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                               : act.status === 'in_progress'
-                              ? 'bg-amber-400 text-amber-950 animate-pulse font-black'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                              ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                              : 'bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                           }`}
                         >
-                          {act.status === 'completed' && <CheckCircle2 className="h-3.5 w-3.5" />}
-                          {act.status === 'in_progress' && <CircleDot className="h-3.5 w-3.5 animate-spin" />}
-                          {act.status === 'upcoming' && <Clock className="h-3.5 w-3.5" />}
+                          {act.status === 'completed' && <CheckCircle2 className="h-3 w-3" />}
+                          {act.status === 'in_progress' && <CircleDot className="h-3 w-3" />}
+                          {act.status === 'upcoming' && <Clock className="h-3 w-3" />}
                           <span>
                             {act.status === 'completed'
-                              ? 'Completed ✅'
+                              ? 'Completed'
                               : act.status === 'in_progress'
-                              ? 'In Progress ⏳'
+                              ? 'In Progress'
                               : 'Upcoming'}
                           </span>
                         </button>
@@ -1295,24 +1302,22 @@ export function TripHubTab({
 
                       {/* Action Buttons: Edit and Delete */}
                       <div className="flex items-center gap-1 shrink-0">
-                        {/* Edit Activity Button */}
                         <button
                           type="button"
                           onClick={() => handleOpenEditActivity(currentDay.dayNumber, act)}
                           title="Edit activity details"
-                          className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors touch-manipulation"
+                          className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors touch-manipulation"
                         >
-                          <Edit2 className="h-4 w-4" />
+                          <Edit2 className="h-3.5 w-3.5" />
                         </button>
 
-                        {/* Delete Activity Button */}
                         <button
                           type="button"
                           onClick={() => handleDeleteActivity(currentDay.dayNumber, act.id)}
                           title="Delete this activity"
-                          className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors touch-manipulation"
+                          className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors touch-manipulation"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
@@ -1320,54 +1325,53 @@ export function TripHubTab({
                     {/* Middle: Title & Location */}
                     <div>
                       <h3
-                        className={`text-sm sm:text-base font-black ${
+                        className={`text-sm sm:text-base font-bold ${
                           act.status === 'completed'
-                            ? 'text-slate-500 dark:text-slate-400 line-through'
+                            ? 'text-slate-400 dark:text-slate-500 line-through'
                             : 'text-slate-900 dark:text-white'
                         }`}
                       >
                         {act.title}
                       </h3>
 
-                      <p className="text-xs text-slate-600 dark:text-slate-300 font-medium flex items-center gap-1 mt-0.5">
-                        <span className="shrink-0 text-emerald-500">📍</span>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5 mt-1">
+                        <MapPin className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <span className="truncate">{locInfo.display}</span>
                       </p>
                     </div>
 
                     {/* Notes Box (If provided) */}
                     {act.notes && (
-                      <div className="text-xs bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 leading-relaxed">
-                        💡 {act.notes}
+                      <div className="text-xs bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 px-3 py-2 rounded-xl border border-slate-200/70 dark:border-slate-700/60 leading-relaxed">
+                        {act.notes}
                       </div>
                     )}
 
                     {/* Bottom Action Bar: Google Maps Navigation & Lead Picker */}
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {/* 1-Click Google Maps Navigation Button */}
+                    <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <a
                         href={locInfo.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors min-h-[42px] touch-manipulation"
+                        className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white border border-slate-800 dark:border-slate-700 transition-colors min-h-[38px] touch-manipulation"
                       >
-                        <Navigation className="h-3.5 w-3.5" />
-                        <span>Navigate in Maps ↗</span>
+                        <Navigation className="h-3.5 w-3.5 text-emerald-400" />
+                        <span>Open in Maps</span>
                       </a>
 
-                      {/* Lead Friend Picker */}
-                      <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-3 py-1.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 min-h-[42px]">
-                        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
-                          👤 Lead:
+                      <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/70 min-h-[38px]">
+                        <User className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+                          Lead:
                         </span>
                         <select
                           value={act.leadMemberId || ''}
                           onChange={(e) =>
                             handleAssignLead(currentDay.dayNumber, act.id, e.target.value)
                           }
-                          className="bg-transparent text-slate-800 dark:text-slate-200 text-xs font-bold outline-none cursor-pointer w-full truncate py-1"
+                          className="bg-transparent text-slate-800 dark:text-slate-200 text-xs font-semibold outline-none cursor-pointer w-full truncate py-1"
                         >
-                          <option value="">No lead assigned</option>
+                          <option value="">Unassigned</option>
                           {trip.members.map((m) => (
                             <option key={m.id} value={m.id}>
                               {m.name}
@@ -1446,11 +1450,11 @@ export function TripHubTab({
             {/* Header Action Row */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
-                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                  Transport & Commute Hub
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                  Transport &amp; Commute
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Keep all train/flight tickets, berths, driver contacts & ticket PDFs in one tap
+                  Tickets, PNR references, berth allocations, and driver contacts
                 </p>
               </div>
 
@@ -1459,9 +1463,9 @@ export function TripHubTab({
                 type="button"
                 disabled={emailStatus.loading}
                 onClick={() => handleSendEmail('transport')}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 border border-slate-200 dark:border-slate-700 min-h-[38px] touch-manipulation"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 min-h-[38px] touch-manipulation shadow-2xs"
               >
-                <Mail className="h-3.5 w-3.5" />
+                <Mail className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                 <span className="hidden sm:inline">Email Travel Details</span>
               </button>
 
@@ -1472,7 +1476,7 @@ export function TripHubTab({
                   setNewTicketPdfName(undefined);
                   setIsAddTicketOpen(true);
                 }}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black bg-sky-600 text-white hover:bg-sky-700 min-h-[38px] touch-manipulation shadow-xs"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 min-h-[38px] touch-manipulation shadow-2xs"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Ticket</span>
@@ -1514,66 +1518,58 @@ export function TripHubTab({
                 return (
                   <div
                     key={t.id}
-                    className="glass-card p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3 relative overflow-hidden"
+                    className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3.5 shadow-2xs"
                   >
-                    <div
-                      className={`absolute top-0 left-0 right-0 h-1 ${
-                        isFlight
-                          ? 'bg-gradient-to-r from-sky-500 to-indigo-500'
-                          : isTrain
-                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
-                          : 'bg-gradient-to-r from-amber-500 to-orange-500'
-                      }`}
-                    />
-
-                    <div className="flex items-start justify-between gap-2 pt-1">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-base">{isFlight ? '✈️' : isTrain ? '🚆' : '🚌'}</span>
-                          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-9 w-9 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0">
+                          {isFlight ? <Plane className="h-4 w-4" /> : isTrain ? <Train className="h-4 w-4" /> : <Bus className="h-4 w-4" />}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                             {t.title}
                           </h3>
+                          <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">
+                            {t.mode}
+                          </span>
                         </div>
-                        <span className="text-[10px] uppercase tracking-wider font-extrabold text-sky-600 dark:text-sky-400">
-                          {t.mode}
-                        </span>
                       </div>
 
                       {/* Edit and Delete Buttons */}
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => handleOpenEditTicket(t)}
                           title="Edit ticket details"
-                          className="p-1.5 text-slate-500 hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950/30 rounded-lg transition-colors"
+                          className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
                         >
-                          <Edit2 className="h-4 w-4" />
+                          <Edit2 className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteTicket(t.id)}
                           title="Delete ticket"
-                          className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors"
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
 
                     {t.pnr && (
-                      <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
+                      <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl border border-slate-200/70 dark:border-slate-700/60">
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 block">
-                            PNR / Booking Ref
+                          <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 block">
+                            PNR / Reference
                           </span>
-                          <span className="text-xs sm:text-sm font-black font-mono tracking-wider text-slate-900 dark:text-white">
+                          <span className="text-xs sm:text-sm font-bold font-mono tracking-wider text-slate-900 dark:text-white">
                             {t.pnr}
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => handleCopyPnr(t.id, t.pnr || '')}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 shadow-2xs"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-2xs"
                         >
                           {copiedPnrId === t.id ? (
                             <>
@@ -1590,11 +1586,11 @@ export function TripHubTab({
                       </div>
                     )}
 
-                    <div className="bg-slate-50/70 dark:bg-slate-800/40 p-2.5 rounded-xl border border-slate-200/40 dark:border-slate-700/40 space-y-1">
-                      <div className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200">
-                        <span>{t.departureStation}</span>
-                        <span className="text-slate-400">➔</span>
-                        <span>{t.arrivalStation}</span>
+                    <div className="bg-slate-50/80 dark:bg-slate-800/40 p-3 rounded-xl border border-slate-200/60 dark:border-slate-700/50 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
+                        <span className="truncate">{t.departureStation}</span>
+                        <ArrowRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <span className="truncate text-right">{t.arrivalStation}</span>
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                         <span>Dep: {t.departureTime}</span>
@@ -1602,8 +1598,8 @@ export function TripHubTab({
                       </div>
                     </div>
 
-                    <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 rounded-xl border border-emerald-200/70 dark:border-emerald-900/60 flex items-center gap-1.5">
-                      <span>🪑</span>
+                    <div className="text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 rounded-xl border border-slate-200/70 dark:border-slate-700/60 flex items-center gap-2">
+                      <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span className="truncate">{t.seatsOrBerths}</span>
                     </div>
 
@@ -1612,10 +1608,10 @@ export function TripHubTab({
                       <button
                         type="button"
                         onClick={() => handleOpenTicketPdf(t)}
-                        className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white transition-colors min-h-[38px] touch-manipulation shadow-xs cursor-pointer"
+                        className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors min-h-[38px] touch-manipulation shadow-2xs cursor-pointer"
                       >
-                        <FileText className="h-4 w-4" />
-                        <span>View / Download Ticket PDF ({t.ticketPdfName || 'PDF'})</span>
+                        <Download className="h-3.5 w-3.5" />
+                        <span className="truncate">Download Ticket ({t.ticketPdfName || 'PDF'})</span>
                       </button>
                     )}
 
@@ -1637,16 +1633,18 @@ export function TripHubTab({
           )}
 
           {/* Cab & Rental Logistics Section */}
-          <div className="glass-card p-4 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/15 dark:bg-amber-950/10 space-y-3">
+          <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3.5 shadow-2xs">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🚕</span>
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-900/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                  <Car className="h-4 w-4" />
+                </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    Cab & Private Vehicle Rental
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    Cab &amp; Vehicle Logistics
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Driver contacts, pickup timings, and vehicle plates
+                    Driver contacts, pickup timings, and vehicle details
                   </p>
                 </div>
               </div>
@@ -1659,7 +1657,7 @@ export function TripHubTab({
                       setCabForm(cabLogistics);
                       setIsEditCabOpen(true);
                     }}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 shadow-2xs"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 shadow-2xs"
                   >
                     <Edit2 className="h-3 w-3" />
                     <span>Edit</span>
@@ -1668,7 +1666,7 @@ export function TripHubTab({
                     type="button"
                     onClick={handleDeleteCabLogistics}
                     title="Delete cab details"
-                    className="p-1.5 text-slate-400 hover:text-rose-500"
+                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -1677,7 +1675,7 @@ export function TripHubTab({
                 <button
                   type="button"
                   onClick={() => setIsEditCabOpen(true)}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-white shadow-2xs"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 shadow-2xs"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add Cab</span>
