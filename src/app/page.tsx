@@ -148,11 +148,14 @@ export default function TripFinancePortal() {
     }
   };
 
-  // Guarantee Yagnish is designated as the Finance Manager / Lead if present
+  // Respect chosen Finance Manager / Lead if valid, otherwise default to Yagnish or first member
   const normalizeFinanceLead = (t: Trip): Trip => {
     if (!t.members || t.members.length === 0) return t;
+    const existingLead =
+      (t.financeLeadId ? t.members.find((m) => m.id === t.financeLeadId) : undefined) ||
+      t.members.find((m) => m.isFinanceLead || m.role === 'finance_manager');
     const yagnish = t.members.find((m) => m.name.toLowerCase().includes('yagnish'));
-    const targetLeadId = yagnish ? yagnish.id : (t.financeLeadId || t.members[0]?.id);
+    const targetLeadId = existingLead ? existingLead.id : (yagnish ? yagnish.id : t.members[0]?.id);
 
     const updatedMembers = t.members.map((m) => {
       const isLead = m.id === targetLeadId;
