@@ -47,6 +47,7 @@ import { ItineraryAiCopilot } from './hub/ItineraryAiCopilot';
 import { HotelBookingsSection } from './hub/HotelBookingsSection';
 import { TripFaqHub } from './hub/TripFaqHub';
 import { saveDocument, getDocument } from '@/lib/documentStorage';
+import { uploadTripDocumentToCloud, triggerDocumentDownload } from '@/lib/storageService';
 
 interface TripHubTabProps {
   trip: Trip;
@@ -500,12 +501,28 @@ export function TripHubTab({
   };
 
   // ── Add Ticket ──
-  const handleAddTicket = (e: React.FormEvent) => {
+  const handleAddTicket = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTicketTitle.trim() || !newTicketDepStation.trim()) return;
 
+    const ticketId = `tkt-${Date.now()}`;
+    let finalPdfUrl = newTicketPdfUrl;
+
+    if (newTicketPdfUrl) {
+      saveDocument(`tkt_doc_${ticketId}`, newTicketPdfUrl).catch(() => {});
+      const cloudUrl = await uploadTripDocumentToCloud({
+        tripId: trip.id,
+        docId: `tkt_${ticketId}`,
+        dataUrlOrFile: newTicketPdfUrl,
+        fileName: newTicketPdfName || `${newTicketTitle.trim()}.pdf`,
+      });
+      if (cloudUrl) {
+        finalPdfUrl = cloudUrl;
+      }
+    }
+
     const newTicket: TransportTicket = {
-      id: `tkt-${Date.now()}`,
+      id: ticketId,
       mode: newTicketMode,
       title: newTicketTitle.trim(),
       pnr: newTicketPnr.trim() || undefined,
@@ -515,14 +532,11 @@ export function TripHubTab({
       arrivalTime: newTicketArrTime.trim() || undefined,
       seatsOrBerths: newTicketSeats.trim() || 'General',
       liveStatusUrl: newTicketLiveUrl.trim() || undefined,
-      ticketPdfUrl: newTicketPdfUrl,
+      ticketPdfUrl: finalPdfUrl,
       ticketPdfName: newTicketPdfName,
     };
 
     const updated = [...transportTickets, newTicket];
-    if (newTicketPdfUrl) {
-      saveDocument(`tkt_doc_${newTicket.id}`, newTicketPdfUrl).catch(() => {});
-    }
     updateHubData({ transportTickets: updated });
     setNewTicketTitle('');
     setNewTicketPnr('');
@@ -554,10 +568,24 @@ export function TripHubTab({
   };
 
   // ── Save Edited Ticket ──
-  const handleSaveEditTicket = (e: React.FormEvent) => {
+  const handleSaveEditTicket = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingTicket) return;
     if (!editTicketTitle.trim() || !editTicketDepStation.trim()) return;
+
+    let finalPdfUrl = editTicketPdfUrl;
+    if (editTicketPdfUrl) {
+      saveDocument(`tkt_doc_${editingTicket.id}`, editTicketPdfUrl).catch(() => {});
+      const cloudUrl = await uploadTripDocumentToCloud({
+        tripId: trip.id,
+        docId: `tkt_${editingTicket.id}`,
+        dataUrlOrFile: editTicketPdfUrl,
+        fileName: editTicketPdfName || `${editTicketTitle.trim()}.pdf`,
+      });
+      if (cloudUrl) {
+        finalPdfUrl = cloudUrl;
+      }
+    }
 
     const updated = transportTickets.map((t) => {
       if (t.id !== editingTicket.id) return t;
@@ -572,14 +600,11 @@ export function TripHubTab({
         arrivalTime: editTicketArrTime.trim() || undefined,
         seatsOrBerths: editTicketSeats.trim() || 'General',
         liveStatusUrl: editTicketLiveUrl.trim() || undefined,
-        ticketPdfUrl: editTicketPdfUrl,
+        ticketPdfUrl: finalPdfUrl,
         ticketPdfName: editTicketPdfName,
       };
     });
 
-    if (editTicketPdfUrl) {
-      saveDocument(`tkt_doc_${editingTicket.id}`, editTicketPdfUrl).catch(() => {});
-    }
     updateHubData({ transportTickets: updated });
     setEditingTicket(null);
   };
@@ -596,17 +621,28 @@ export function TripHubTab({
     let url = t.ticketPdfUrl;
     if (!url) {
       url = (await getDocument(`tkt_doc_${t.id}`)) || (await getDocument(t.id)) || undefined;
+      // Auto-migrate local IndexedDB file to Supabase Storage if found on this device
+      if (url && url.startsWith('data:')) {
+        uploadTripDocumentToCloud({
+          tripId: trip.id,
+          docId: `tkt_${t.id}`,
+          dataUrlOrFile: url,
+          fileName: t.ticketPdfName || `${t.title}.pdf`,
+        }).then((cloudUrl) => {
+          if (cloudUrl) {
+            const migrated = transportTickets.map((item) =>
+              item.id === t.id ? { ...item, ticketPdfUrl: cloudUrl } : item
+            );
+            updateHubData({ transportTickets: migrated });
+          }
+        }).catch(() => {});
+      }
     }
     if (url) {
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = t.ticketPdfName || `${t.title.replace(/\s+/g, '_')}_Ticket.pdf`;
-      a.target = '_blank';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const fileName = t.ticketPdfName || `${t.title.replace(/\s+/g, '_')}_Ticket.pdf`;
+      await triggerDocumentDownload(url, fileName);
     } else {
-      alert('Ticket document was attached on a local device.');
+      alert('This ticket was uploaded only on the original device before cloud storage was enabled. Please re-upload it once from that device (or as Trip Manager) to sync it across all devices.');
     }
   };
 
@@ -1394,6 +1430,7 @@ export function TripHubTab({
         <div className="space-y-6">
           {/* ── HOTEL STAYS & ROOM BILLS ── */}
           <HotelBookingsSection
+            tripId={trip.id}
             hotelBookings={hotelBookings}
             currency={trip.currency}
             destination={trip.destination}

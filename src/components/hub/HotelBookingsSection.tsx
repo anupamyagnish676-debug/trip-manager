@@ -25,8 +25,10 @@ import {
 import { HotelBooking } from '@/types';
 import { formatMoney } from '@/lib/currency';
 import { saveDocument, getDocument } from '@/lib/documentStorage';
+import { uploadTripDocumentToCloud } from '@/lib/storageService';
 
 interface HotelBookingsSectionProps {
+  tripId?: string;
   hotelBookings: HotelBooking[];
   currency?: string;
   destination?: string;
@@ -36,6 +38,7 @@ interface HotelBookingsSectionProps {
 }
 
 export function HotelBookingsSection({
+  tripId = 'shared',
   hotelBookings,
   currency = 'INR',
   destination = 'Odisha',
@@ -128,7 +131,7 @@ export function HotelBookingsSection({
     reader.readAsDataURL(file);
   };
 
-  const handleSaveHotel = (e: React.FormEvent) => {
+  const handleSaveHotel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hotelName.trim() || !checkInDate.trim() || !checkOutDate.trim()) {
       alert('Please fill in hotel name and check-in / check-out dates.');
@@ -136,8 +139,19 @@ export function HotelBookingsSection({
     }
 
     const hotelId = editingHotel ? editingHotel.id : `hotel-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    let finalVoucherUrl = voucherUrl;
+
     if (voucherUrl) {
       saveDocument(`hotel_doc_${hotelId}`, voucherUrl).catch(() => {});
+      const cloudUrl = await uploadTripDocumentToCloud({
+        tripId,
+        docId: `hotel_${hotelId}`,
+        dataUrlOrFile: voucherUrl,
+        fileName: voucherName || `${hotelName.trim()}_Voucher.pdf`,
+      });
+      if (cloudUrl) {
+        finalVoucherUrl = cloudUrl;
+      }
     }
 
     const payload: HotelBooking = {
@@ -155,7 +169,7 @@ export function HotelBookingsSection({
       paidStatus,
       contactPhone: contactPhone.trim() || undefined,
       notes: notes.trim() || undefined,
-      voucherPdfUrl: voucherUrl,
+      voucherPdfUrl: finalVoucherUrl,
       voucherPdfName: voucherName,
     };
 
@@ -398,6 +412,21 @@ export function HotelBookingsSection({
                         let url = hotel.voucherPdfUrl;
                         if (!url) {
                           url = (await getDocument(`hotel_doc_${hotel.id}`)) || (await getDocument(hotel.id)) || undefined;
+                          if (url && url.startsWith('data:')) {
+                            uploadTripDocumentToCloud({
+                              tripId,
+                              docId: `hotel_${hotel.id}`,
+                              dataUrlOrFile: url,
+                              fileName: hotel.voucherPdfName || `${hotel.hotelName}_Voucher.pdf`,
+                            }).then((cloudUrl) => {
+                              if (cloudUrl) {
+                                const migrated = hotelBookings.map((item) =>
+                                  item.id === hotel.id ? { ...item, voucherPdfUrl: cloudUrl } : item
+                                );
+                                onUpdateHotels(migrated);
+                              }
+                            }).catch(() => {});
+                          }
                         }
                         if (url) {
                           setPreviewVoucher({
@@ -405,7 +434,7 @@ export function HotelBookingsSection({
                             name: hotel.voucherPdfName || 'Hotel_Voucher.pdf',
                           });
                         } else {
-                          alert('Voucher document was attached on a local device.');
+                          alert('This voucher was uploaded only on the original device before cloud storage was enabled. Please re-upload it once from that device (or as Trip Manager) to sync it across all devices.');
                         }
                       }}
                       className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-black bg-sky-600 hover:bg-sky-700 text-white min-h-[38px] touch-manipulation shadow-2xs transition-colors cursor-pointer"
