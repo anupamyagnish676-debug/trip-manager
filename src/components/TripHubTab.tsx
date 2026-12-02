@@ -634,7 +634,7 @@ export function TripHubTab({
 
     let finalPdfUrl = editTicketPdfUrl;
     let extractedText = editingTicket.extractedText;
-    if (editTicketPdfUrl && editTicketPdfUrl !== editingTicket.ticketPdfUrl) {
+    if (editTicketPdfUrl && (editTicketPdfUrl !== editingTicket.ticketPdfUrl || !editingTicket.extractedText)) {
       saveDocument(`tkt_doc_${editingTicket.id}`, editTicketPdfUrl).catch(() => {});
       const [cloudUrl, pdfText] = await Promise.all([
         uploadTripDocumentToCloud({

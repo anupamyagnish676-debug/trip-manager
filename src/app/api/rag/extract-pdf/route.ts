@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getVercelApiKey } from '@/app/api/gemini/route';
+import { callGeminiMultimodal } from '@/lib/rag/geminiHelper';
 
 /**
  * Extracts full readable text (PNRs, tables, passenger names, policies, timings)
- * from uploaded PDFs or voucher images using Gemini multimodal, ready for Modern RAG chunking.
+ * from uploaded PDFs or voucher images using discovered Gemini Flash multimodal models.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -47,49 +48,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, text: '' }, { status: 400 });
     }
 
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  inlineData: {
-                    mimeType,
-                    data: base64Data,
-                  },
-                },
-                {
-                  text: `Extract ALL readable text, tables, passenger names, PNR/booking numbers, train/flight numbers, coach/seat/berth allocations, check-in/out times, room policies, prices, and contact numbers from this document (${fileName || 'attachment'}). Output clean plain text preserving all numbers and details accurately.`,
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.0,
-            maxOutputTokens: 4096,
+    const extracted = await callGeminiMultimodal({
+      apiKey,
+      parts: [
+        {
+          inlineData: {
+            mimeType,
+            data: base64Data,
           },
-        }),
-        signal: AbortSignal.timeout(15000),
-      }
-    );
-
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      console.warn('Gemini PDF extraction failed:', errText);
-      return NextResponse.json({ success: false, text: '' }, { status: 200 });
-    }
-
-    const data = await geminiRes.json();
-    const extracted =
-      data?.candidates?.[0]?.content?.parts
-        ?.map((p: any) => p.text || '')
-        .join('\n')
-        .trim() || '';
+        },
+        {
+          text: `Extract ALL readable text, tables, passenger names, PNR/booking numbers, train/flight numbers, coach/seat/berth allocations, check-in/out times, room policies, prices, and contact numbers from this document (${fileName || 'attachment'}). Output clean plain text preserving all numbers and details accurately.`,
+        },
+      ],
+      temperature: 0.0,
+      maxOutputTokens: 4096,
+      timeoutMs: 18000,
+    });
 
     return NextResponse.json({ success: true, text: extracted });
   } catch (err: any) {

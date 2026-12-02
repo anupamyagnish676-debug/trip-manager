@@ -36,10 +36,10 @@ export async function syncTripToRagIndex(
   }
 
   try {
-    // 1. Fetch existing chunk IDs and hashes for this trip
+    // 1. Fetch existing chunk IDs, hashes, and whether embedding is present
     const { data: existingRows, error: fetchErr } = await supabase
       .from('trip_documents')
-      .select('id, content_hash')
+      .select('id, content_hash, embedding')
       .eq('trip_id', trip.id);
 
     if (fetchErr) {
@@ -53,15 +53,19 @@ export async function syncTripToRagIndex(
       };
     }
 
-    const existingMap = new Map<string, string>();
+    const existingMap = new Map<string, { hash: string; hasEmbedding: boolean }>();
     (existingRows || []).forEach((r: any) => {
-      existingMap.set(r.id, r.content_hash);
+      existingMap.set(r.id, {
+        hash: r.content_hash,
+        hasEmbedding: r.embedding !== null && r.embedding !== undefined,
+      });
     });
 
-    // 2. Determine which chunks are new or modified
-    const chunksToUpsert = allChunks.filter(
-      (c) => existingMap.get(c.id) !== c.contentHash
-    );
+    // 2. Determine which chunks are new, modified, or missing an embedding
+    const chunksToUpsert = allChunks.filter((c) => {
+      const existing = existingMap.get(c.id);
+      return !existing || existing.hash !== c.contentHash || !existing.hasEmbedding;
+    });
     const activeIds = new Set(allChunks.map((c) => c.id));
     const staleIds = Array.from(existingMap.keys()).filter((id) => !activeIds.has(id));
 

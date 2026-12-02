@@ -2,6 +2,7 @@ import { Trip } from '@/types';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { buildTripRagDocuments, chunkDocumentWithContext } from './chunker';
 import { embedText } from './embeddings';
+import { callGeminiMultimodal } from './geminiHelper';
 import { RagChunk, RagRetrievalResult, RetrievedChunk } from './types';
 
 const MULTILINGUAL_SYNONYMS: Record<string, string[]> = {
@@ -44,36 +45,22 @@ export async function transformQueryForRetrieval(
   const hasNonAscii = /[^\x00-\x7F]/.test(rawQuery);
   if (apiKey && (hasNonAscii || tokens.length <= 4)) {
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    text: `Rewrite this travel/expense question into a concise English search query (max 15 words) preserving all names, numbers, PNRs, and dates. Return ONLY the rewritten query.\nQuestion: "${rawQuery}"`,
-                  },
-                ],
-              },
-            ],
-            generationConfig: { temperature: 0.0, maxOutputTokens: 60 },
-          }),
-          signal: AbortSignal.timeout(4500),
-        }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        const rewritten = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (rewritten) {
-          return {
-            rewrittenQuery: rewritten,
-            keywords: Array.from(expandedTerms),
-          };
-        }
+      const rewritten = await callGeminiMultimodal({
+        apiKey,
+        parts: [
+          {
+            text: `Rewrite this travel/expense question into a concise English search query (max 15 words) preserving all names, numbers, PNRs, and dates. Return ONLY the rewritten query.\nQuestion: "${rawQuery}"`,
+          },
+        ],
+        temperature: 0.0,
+        maxOutputTokens: 60,
+        timeoutMs: 5000,
+      });
+      if (rewritten) {
+        return {
+          rewrittenQuery: rewritten,
+          keywords: Array.from(expandedTerms),
+        };
       }
     } catch {
       // Fall back to deterministic expansion

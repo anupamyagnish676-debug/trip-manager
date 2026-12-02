@@ -153,7 +153,7 @@ export function HotelBookingsSection({
     let finalVoucherUrl = voucherUrl;
     let extractedText = editingHotel?.extractedText;
 
-    if (voucherUrl && voucherUrl !== editingHotel?.voucherPdfUrl) {
+    if (voucherUrl && (voucherUrl !== editingHotel?.voucherPdfUrl || !editingHotel?.extractedText)) {
       saveDocument(`hotel_doc_${hotelId}`, voucherUrl).catch(() => {});
       const [cloudUrl, pdfText] = await Promise.all([
         uploadTripDocumentToCloud({
