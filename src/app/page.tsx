@@ -443,8 +443,13 @@ export default function TripFinancePortal() {
   };
 
   const handleUpdateExpense = async (updatedExp: Expense) => {
-    if (!isTripManager) {
-      alert('Only the designated Trip Manager can modify expenses.');
+    const isOwnPersonal =
+      isExpensePersonal(updatedExp) &&
+      (updatedExp.paidBy === currentMember?.id ||
+        updatedExp.splits.some((s) => s.memberId === currentMember?.id));
+
+    if (!isTripManager && !isOwnPersonal) {
+      alert('Only the designated Trip Manager can modify shared group expenses.');
       return;
     }
     const updated = {
@@ -457,11 +462,23 @@ export default function TripFinancePortal() {
   };
 
   const handleDeleteExpense = async (id: string) => {
-    if (!isTripManager) {
-      alert('Only the designated Trip Manager can delete expenses.');
+    const target = trip.expenses.find((e) => e.id === id);
+    const isOwnPersonal = Boolean(
+      target &&
+        isExpensePersonal(target) &&
+        (target.paidBy === currentMember?.id ||
+          target.splits.some((s) => s.memberId === currentMember?.id))
+    );
+
+    if (!isTripManager && !isOwnPersonal) {
+      alert('Only the designated Trip Manager can delete shared group expenses.');
       return;
     }
-    if (confirm('Delete this bill? Settlements and balances will automatically recalculate.')) {
+    const confirmMsg = isOwnPersonal
+      ? 'Delete your personal expense? Your private personal spend will update immediately.'
+      : 'Delete this bill? Settlements and balances will automatically recalculate.';
+
+    if (confirm(confirmMsg)) {
       const updated = { ...trip, expenses: trip.expenses.filter((e) => e.id !== id) };
       saveTripState(updated);
       if (hasSupabase) await deleteExpenseFromSupabase(id);
@@ -798,6 +815,7 @@ export default function TripFinancePortal() {
               setEditingExpense(null);
               setIsAddExpenseOpen(true);
             }}
+            onDeleteExpense={handleDeleteExpense}
           />
         )}
 
@@ -931,22 +949,24 @@ export default function TripFinancePortal() {
                       </button>
 
                       {isTripManager && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleResendBillEmail(exp)}
-                            disabled={sendingEmailExpenseId === exp.id}
-                            title="Resend Bill Email Notification"
-                            className="inline-flex items-center gap-1 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 touch-manipulation min-h-[32px]"
-                          >
-                            {sendingEmailExpenseId === exp.id ? (
-                              <Loader2 className="h-3 w-3 animate-spin text-slate-500 shrink-0" />
-                            ) : (
-                              <Mail className="h-3 w-3 text-slate-500 dark:text-slate-400 shrink-0" />
-                            )}
-                            <span>{sendingEmailExpenseId === exp.id ? 'Sending...' : 'Email'}</span>
-                          </button>
+                        <button
+                          type="button"
+                          onClick={() => handleResendBillEmail(exp)}
+                          disabled={sendingEmailExpenseId === exp.id}
+                          title="Resend Bill Email Notification"
+                          className="inline-flex items-center gap-1 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 touch-manipulation min-h-[32px]"
+                        >
+                          {sendingEmailExpenseId === exp.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin text-slate-500 shrink-0" />
+                          ) : (
+                            <Mail className="h-3 w-3 text-slate-500 dark:text-slate-400 shrink-0" />
+                          )}
+                          <span>{sendingEmailExpenseId === exp.id ? 'Sending...' : 'Email'}</span>
+                        </button>
+                      )}
 
+                      {(isTripManager || (isPersonal && isMyPayment)) && (
+                        <>
                           <button
                             onClick={() => {
                               setEditingExpense(exp);
