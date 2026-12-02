@@ -78,27 +78,38 @@ with
       )
   ),
   -- Dense semantic vector search
-  vector_ranked as (
+  vector_raw as (
     select
       a.id,
-      (1 - (a.embedding <=> query_embedding))::double precision as v_score,
-      row_number() over (order by a.embedding <=> query_embedding asc) as v_rank
+      (1 - (a.embedding <=> query_embedding))::double precision as v_score
     from accessible_docs a
     where a.embedding is not null
     order by a.embedding <=> query_embedding asc
     limit greatest(match_count * 2, 20)
   ),
+  vector_ranked as (
+    select
+      id,
+      v_score,
+      row_number() over (order by v_score desc) as v_rank
+    from vector_raw
+  ),
   -- Sparse full-text keyword search (catches exact PNRs, train numbers, names, amounts)
-  keyword_ranked as (
+  keyword_raw as (
     select
       a.id,
-      ts_rank_cd(a.fts, websearch_to_tsquery('english', query_text))::double precision as k_score,
-      row_number() over (
-        order by ts_rank_cd(a.fts, websearch_to_tsquery('english', query_text)) desc
-      ) as k_rank
+      ts_rank_cd(a.fts, websearch_to_tsquery('english', query_text))::double precision as k_score
     from accessible_docs a
     where a.fts @@ websearch_to_tsquery('english', query_text)
+    order by k_score desc
     limit greatest(match_count * 2, 20)
+  ),
+  keyword_ranked as (
+    select
+      id,
+      k_score,
+      row_number() over (order by k_score desc) as k_rank
+    from keyword_raw
   ),
   -- Reciprocal Rank Fusion (RRF)
   fused as (
