@@ -20,7 +20,6 @@ import {
   Check,
   Clock,
   RotateCcw,
-  Trash2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Member, Trip, SettlementTransfer } from '@/types';
@@ -37,7 +36,6 @@ interface MemberViewProps {
   onOpenAddExpense?: () => void;
   onUpdateMemberUpi?: (newUpi: string) => void;
   onOpenChangePassword?: () => void;
-  onDeleteExpense?: (id: string) => void;
 }
 
 export function MemberView({
@@ -48,7 +46,6 @@ export function MemberView({
   onOpenAddExpense,
   onUpdateMemberUpi,
   onOpenChangePassword,
-  onDeleteExpense,
 }: MemberViewProps) {
   const [showHistory, setShowHistory] = useState(true);
   const [filterType, setFilterType] = useState<'all' | 'group' | 'personal'>('all');
@@ -690,17 +687,6 @@ export function MemberView({
                         <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <span>Invoice Slip</span>
                       </button>
-
-                      {isPersonal && onDeleteExpense && (
-                        <button
-                          type="button"
-                          onClick={() => onDeleteExpense(exp.id)}
-                          title="Delete Personal Expense"
-                          className="inline-flex items-center justify-center rounded-xl bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 border border-slate-200 dark:border-slate-700 p-2 transition-colors shrink-0 min-h-[34px] min-w-[34px] touch-manipulation"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
                     </div>
                   </div>
                 );
