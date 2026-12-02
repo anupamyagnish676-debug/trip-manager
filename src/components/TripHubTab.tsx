@@ -48,6 +48,9 @@ import {
   ArrowRight,
   Download,
   SlidersHorizontal,
+  ArrowUp,
+  ArrowDown,
+  ArrowUpDown,
 } from 'lucide-react';
 import { TripWeatherForecast } from './hub/TripWeatherForecast';
 import { TripWrappedView } from './hub/TripWrappedView';
@@ -349,6 +352,46 @@ export function TripHubTab({
         ...d,
         activities: d.activities.filter((act) => act.id !== actId),
       };
+    });
+    updateHubData({ itineraryDays: updatedDays });
+  };
+
+  // ── Parse "07:30 AM" / "19:30" into minutes for chronological sorting ──
+  const parseTimeToMinutes = (timeStr: string): number => {
+    const clean = (timeStr || '').trim().toUpperCase();
+    const match = clean.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/);
+    if (!match) return 9999;
+    let hours = parseInt(match[1], 10);
+    const mins = parseInt(match[2] || '0', 10);
+    const period = match[3];
+    if (period === 'PM' && hours < 12) hours += 12;
+    if (period === 'AM' && hours === 12) hours = 0;
+    return hours * 60 + mins;
+  };
+
+  // ── Sort Activities Chronologically by Time ──
+  const handleSortDayByTime = (dayNum: number) => {
+    const updatedDays = itineraryDays.map((d) => {
+      if (d.dayNumber !== dayNum) return d;
+      const sorted = [...d.activities].sort(
+        (a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time)
+      );
+      return { ...d, activities: sorted };
+    });
+    updateHubData({ itineraryDays: updatedDays });
+  };
+
+  // ── Move Activity Up or Down Manually ──
+  const handleMoveActivity = (dayNum: number, actId: string, direction: 'up' | 'down') => {
+    const updatedDays = itineraryDays.map((d) => {
+      if (d.dayNumber !== dayNum) return d;
+      const idx = d.activities.findIndex((a) => a.id === actId);
+      if (idx === -1) return d;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= d.activities.length) return d;
+      const next = [...d.activities];
+      [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
+      return { ...d, activities: next };
     });
     updateHubData({ itineraryDays: updatedDays });
   };
@@ -1140,6 +1183,17 @@ export function TripHubTab({
                 icon: <Sparkles className="h-4 w-4 text-indigo-500" />,
                 onClick: () => setShowAiCopilot((prev) => !prev),
               },
+              ...(currentDay && currentDay.activities.length > 1
+                ? [
+                    {
+                      id: 'sort-by-time',
+                      label: 'Sort by Time',
+                      description: 'Order stops chronologically (AM to PM)',
+                      icon: <ArrowUpDown className="h-4 w-4 text-slate-600 dark:text-slate-300" />,
+                      onClick: () => handleSortDayByTime(currentDay.dayNumber),
+                    },
+                  ]
+                : []),
               {
                 id: 'weather',
                 label: showWeather ? 'Hide Weather' : 'Show Weather',
@@ -1261,8 +1315,10 @@ export function TripHubTab({
           ) : currentDay ? (
             /* Activities Cards List (Mobile-Optimized Architecture with Edit Option) */
             <div className="space-y-3">
-              {currentDay.activities.map((act) => {
+              {currentDay.activities.map((act, idx) => {
                 const locInfo = formatLocationDisplay(act.location);
+                const isFirst = idx === 0;
+                const isLast = idx === currentDay.activities.length - 1;
 
                 return (
                   <div
@@ -1310,8 +1366,30 @@ export function TripHubTab({
                         </button>
                       </div>
 
-                      {/* Action Buttons: Edit and Delete */}
-                      <div className="flex items-center gap-1 shrink-0">
+                      {/* Action Buttons: Reorder, Edit and Delete */}
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        {currentDay.activities.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isFirst}
+                              onClick={() => handleMoveActivity(currentDay.dayNumber, act.id, 'up')}
+                              title="Move up"
+                              className="h-8 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-25 disabled:pointer-events-none transition-colors touch-manipulation"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isLast}
+                              onClick={() => handleMoveActivity(currentDay.dayNumber, act.id, 'down')}
+                              title="Move down"
+                              className="h-8 w-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-25 disabled:pointer-events-none transition-colors touch-manipulation"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleOpenEditActivity(currentDay.dayNumber, act)}

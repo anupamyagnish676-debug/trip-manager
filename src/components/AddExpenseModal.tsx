@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { X, Plus, Users, Wallet, Tag, Edit3 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Plus, Users, Wallet, Tag, Edit3, Camera, Loader2, Sparkles } from 'lucide-react';
 import { Member, Category, Expense, ExpenseSplit, SplitType } from '@/types';
 import { formatMoney, getCurrencySymbol } from '@/lib/currency';
 import { isExpensePersonal } from '@/lib/calculations';
@@ -53,6 +53,9 @@ export function AddExpenseModal({
   );
   const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState('');
+  const [isScanningReceipt, setIsScanningReceipt] = useState(false);
+  const [scanStatusMsg, setScanStatusMsg] = useState<string | null>(null);
+  const receiptInputRef = useRef<HTMLInputElement | null>(null);
 
   const currSym = getCurrencySymbol(currency);
 
@@ -117,6 +120,40 @@ export function AddExpenseModal({
       ...prev,
       [memberId]: val,
     }));
+  };
+
+  const handleReceiptScan = (file: File) => {
+    if (file.size > 6 * 1024 * 1024) {
+      setScanStatusMsg('Receipt file must be under 6MB.');
+      return;
+    }
+    setIsScanningReceipt(true);
+    setScanStatusMsg(null);
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      try {
+        const res = await fetch('/api/rag/scan-receipt', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl: reader.result as string }),
+        });
+        const result = await res.json();
+        if (result?.success && result.data) {
+          if (result.data.title) setTitle(result.data.title);
+          if (result.data.amount) setAmount(String(result.data.amount));
+          if (result.data.category) setCategory(result.data.category);
+          if (result.data.notes && !notes) setNotes(result.data.notes);
+          setScanStatusMsg('Receipt scanned — review and save below.');
+        } else {
+          setScanStatusMsg('Could not read receipt clearly. Please enter manually.');
+        }
+      } catch {
+        setScanStatusMsg('Receipt scan failed. Please enter manually.');
+      } finally {
+        setIsScanningReceipt(false);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -218,6 +255,47 @@ export function AddExpenseModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {/* Optional AI Receipt Scanner */}
+          {!expenseToEdit && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 px-3 py-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Sparkles className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">
+                  {scanStatusMsg || 'Auto-fill from a receipt photo (Optional)'}
+                </span>
+              </div>
+              <input
+                ref={receiptInputRef}
+                type="file"
+                accept="image/*,application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleReceiptScan(f);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                disabled={isScanningReceipt}
+                onClick={() => receiptInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0 disabled:opacity-50"
+              >
+                {isScanningReceipt ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    <span>Scanning...</span>
+                  </>
+                ) : (
+                  <>
+                    <Camera className="h-3 w-3 text-indigo-500" />
+                    <span>Scan Receipt</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
           {/* Title & Amount */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
