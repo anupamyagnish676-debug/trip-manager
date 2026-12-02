@@ -188,7 +188,7 @@ export function TripSettingsModal({
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
               <Shield className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Designated Trip Manager</span>
+              <span>Designated Finance Manager (FM)</span>
             </label>
             <select
               value={selectedFinanceLeadId}
