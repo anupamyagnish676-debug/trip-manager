@@ -27,12 +27,14 @@ import {
   Zap,
   Loader2,
   RotateCcw,
+  SlidersHorizontal,
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import {
   getGeminiTripWrapped,
   TripWrappedResponse,
 } from '@/lib/geminiService';
+import { ActionDrawer } from './ActionDrawer';
 
 interface TripWrappedViewProps {
   trip: Trip;
@@ -47,6 +49,7 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
   const [storyError, setStoryError] = useState<string | null>(null);
   const [storyMode, setStoryMode] = useState<'gemini' | 'standard'>('gemini');
+  const [isWrappedDrawerOpen, setIsWrappedDrawerOpen] = useState(false);
 
   // ── Financial Calculations ──
   const totalSpend = trip.expenses.reduce((sum, e) => sum + e.amount, 0);
@@ -389,46 +392,56 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
           </p>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Clean Drawer Trigger */}
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {isGeneratingStory && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>Analyzing...</span>
+            </span>
+          )}
           <button
             type="button"
-            disabled={isGeneratingStory}
-            onClick={handleGenerateGeminiStory}
-            className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-700 hover:to-pink-700 text-white shadow-md shadow-indigo-500/25 min-h-[40px] touch-manipulation disabled:opacity-50"
+            onClick={() => setIsWrappedDrawerOpen(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs touch-manipulation min-h-[38px]"
           >
-            {isGeneratingStory ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Gemini is Analyzing Ledger...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                <span>{geminiStory ? 'Regenerate with Gemini' : 'Generate with Gemini AI'}</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyStory}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 border border-slate-200 dark:border-slate-700 min-h-[40px] touch-manipulation hover:bg-slate-50 shadow-xs"
-          >
-            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            <span>{copied ? 'Copied!' : 'WhatsApp Story'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDownloadPdf}
-            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-rose-500 to-amber-500 text-white min-h-[40px] touch-manipulation shadow-xs hover:from-rose-600 hover:to-amber-600"
-          >
-            <Download className="h-4 w-4" />
-            <span>Download PDF</span>
+            <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+            <span>Actions</span>
           </button>
         </div>
       </div>
+
+      <ActionDrawer
+        isOpen={isWrappedDrawerOpen}
+        onClose={() => setIsWrappedDrawerOpen(false)}
+        title="Trip Wrapped Actions"
+        subtitle={trip.name}
+        actions={[
+          {
+            id: 'generate-wrapped',
+            label: geminiStory ? 'Regenerate with Gemini AI' : 'Generate with Gemini AI',
+            description: 'Analyze bills & travel highlights into a story',
+            icon: <Sparkles className="h-4 w-4" />,
+            variant: 'primary',
+            disabled: isGeneratingStory,
+            onClick: handleGenerateGeminiStory,
+          },
+          {
+            id: 'copy-whatsapp',
+            label: copied ? 'Copied to Clipboard!' : 'Copy WhatsApp Story',
+            description: 'Share formatted summary in group chat',
+            icon: copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />,
+            onClick: handleCopyStory,
+          },
+          {
+            id: 'download-wrapped-pdf',
+            label: 'Download PDF Summary',
+            description: 'Export full Trip Wrapped story as PDF',
+            icon: <Download className="h-4 w-4 text-rose-500" />,
+            onClick: handleDownloadPdf,
+          },
+        ]}
+      />
 
       {storyError && (
         <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">

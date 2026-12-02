@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Building,
   Plus,
@@ -35,6 +35,8 @@ interface HotelBookingsSectionProps {
   startDate?: string;
   endDate?: string;
   onUpdateHotels: (updated: HotelBooking[]) => void;
+  externalAddTrigger?: number;
+  hideHeaderAddButton?: boolean;
 }
 
 export function HotelBookingsSection({
@@ -45,6 +47,8 @@ export function HotelBookingsSection({
   startDate,
   endDate,
   onUpdateHotels,
+  externalAddTrigger = 0,
+  hideHeaderAddButton = false,
 }: HotelBookingsSectionProps) {
   const [isOpenModal, setIsOpenModal] = useState(false);
   const [editingHotel, setEditingHotel] = useState<HotelBooking | null>(null);
@@ -97,6 +101,13 @@ export function HotelBookingsSection({
     setVoucherName(undefined);
     setIsOpenModal(true);
   };
+
+  useEffect(() => {
+    if (externalAddTrigger > 0) {
+      handleOpenAddModal();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalAddTrigger]);
 
   const handleOpenEditModal = (h: HotelBooking) => {
     setEditingHotel(h);
@@ -204,14 +215,16 @@ export function HotelBookingsSection({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleOpenAddModal}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 min-h-[38px] touch-manipulation shadow-2xs cursor-pointer"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Add Hotel Stay</span>
-        </button>
+        {!hideHeaderAddButton && (
+          <button
+            type="button"
+            onClick={handleOpenAddModal}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 min-h-[38px] touch-manipulation shadow-2xs cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Add Hotel Stay</span>
+          </button>
+        )}
       </div>
 
       {/* ── EMPTY STATE ── */}

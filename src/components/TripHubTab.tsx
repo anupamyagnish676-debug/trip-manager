@@ -54,6 +54,7 @@ import { TripWrappedView } from './hub/TripWrappedView';
 import { ItineraryAiCopilot } from './hub/ItineraryAiCopilot';
 import { HotelBookingsSection } from './hub/HotelBookingsSection';
 import { TripFaqHub } from './hub/TripFaqHub';
+import { ActionDrawer } from './hub/ActionDrawer';
 import { saveDocument, getDocument } from '@/lib/documentStorage';
 import { uploadTripDocumentToCloud, triggerDocumentDownload } from '@/lib/storageService';
 
@@ -108,6 +109,8 @@ export function TripHubTab({
 
   const [showWeather, setShowWeather] = useState(false);
   const [isItineraryDrawerOpen, setIsItineraryDrawerOpen] = useState(false);
+  const [isCommuteDrawerOpen, setIsCommuteDrawerOpen] = useState(false);
+  const [addHotelTrigger, setAddHotelTrigger] = useState(0);
 
   // Filter out any dummy preseeded info so the user starts with clean data
   const DUMMY_IDS = new Set([
@@ -1108,137 +1111,56 @@ export function TripHubTab({
           )}
 
           {/* Slide-Over Itinerary Actions Drawer */}
-          {isItineraryDrawerOpen && (
-            <div className="fixed inset-0 z-50 flex justify-end">
-              {/* Backdrop */}
-              <div
-                className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs transition-opacity"
-                onClick={() => setIsItineraryDrawerOpen(false)}
-              />
-
-              {/* Drawer Panel */}
-              <div className="relative z-10 w-full max-w-xs sm:max-w-sm bg-white dark:bg-slate-900 h-full border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col justify-between p-5 animate-in slide-in-from-right duration-200">
-                <div className="space-y-5">
-                  {/* Drawer Header */}
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                        Itinerary Actions
-                      </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {currentDay ? `Day ${currentDay.dayNumber}: ${currentDay.title}` : 'Manage your schedule'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsItineraryDrawerOpen(false)}
-                      className="h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  {/* Primary & Tools List */}
-                  <div className="space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsItineraryDrawerOpen(false);
-                        setIsAddActivityOpen(true);
-                      }}
-                      className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-2xs"
-                    >
-                      <Plus className="h-4 w-4 shrink-0" />
-                      <div>
-                        <span className="text-xs font-semibold block">Add Activity</span>
-                        <span className="text-[10px] text-emerald-100 block">
-                          Add a stop, meal, or viewpoint
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowAiCopilot((prev) => !prev);
-                        setIsItineraryDrawerOpen(false);
-                      }}
-                      className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/70 transition-colors"
-                    >
-                      <Sparkles className="h-4 w-4 text-indigo-500 shrink-0" />
-                      <div className="flex-1">
-                        <span className="text-xs font-semibold block">
-                          {showAiCopilot ? 'Hide AI Copilot' : 'AI Copilot'}
-                        </span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
-                          Generate or refine day plans with AI
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowWeather((prev) => !prev);
-                        setIsItineraryDrawerOpen(false);
-                      }}
-                      className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/70 transition-colors"
-                    >
-                      <CloudSun className="h-4 w-4 text-sky-500 shrink-0" />
-                      <div className="flex-1">
-                        <span className="text-xs font-semibold block">
-                          {showWeather ? 'Hide Weather' : 'Show Weather'}
-                        </span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
-                          Live forecast &amp; sunset times
-                        </span>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={emailStatus.loading}
-                      onClick={() => {
-                        setIsItineraryDrawerOpen(false);
-                        handleSendEmail('itinerary');
-                      }}
-                      className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-left bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/70 transition-colors disabled:opacity-50"
-                    >
-                      <Mail className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                      <div className="flex-1">
-                        <span className="text-xs font-semibold block">Email Itinerary</span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
-                          Send schedule to all trip members
-                        </span>
-                      </div>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Danger Zone at Bottom of Drawer */}
-                {currentDay && (
-                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsItineraryDrawerOpen(false);
-                        handleDeleteDay(currentDay.dayNumber);
-                      }}
-                      className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-900/60 transition-colors"
-                    >
-                      <Trash2 className="h-4 w-4 shrink-0" />
-                      <div>
-                        <span className="text-xs font-semibold block">Delete Day {currentDay.dayNumber}</span>
-                        <span className="text-[10px] text-rose-500/80 dark:text-rose-400/70 block">
-                          Remove this day and its activities
-                        </span>
-                      </div>
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          <ActionDrawer
+            isOpen={isItineraryDrawerOpen}
+            onClose={() => setIsItineraryDrawerOpen(false)}
+            title="Itinerary Actions"
+            subtitle={currentDay ? `Day ${currentDay.dayNumber}: ${currentDay.title}` : 'Manage your schedule'}
+            actions={[
+              {
+                id: 'add-activity',
+                label: 'Add Activity',
+                description: 'Add a stop, meal, or viewpoint',
+                icon: <Plus className="h-4 w-4" />,
+                variant: 'primary',
+                onClick: () => setIsAddActivityOpen(true),
+              },
+              {
+                id: 'ai-copilot',
+                label: showAiCopilot ? 'Hide AI Copilot' : 'AI Copilot',
+                description: 'Generate or refine day plans with AI',
+                icon: <Sparkles className="h-4 w-4 text-indigo-500" />,
+                onClick: () => setShowAiCopilot((prev) => !prev),
+              },
+              {
+                id: 'weather',
+                label: showWeather ? 'Hide Weather' : 'Show Weather',
+                description: 'Live forecast & sunset times',
+                icon: <CloudSun className="h-4 w-4 text-sky-500" />,
+                onClick: () => setShowWeather((prev) => !prev),
+              },
+              {
+                id: 'email-itinerary',
+                label: 'Email Itinerary',
+                description: 'Send schedule to all trip members',
+                icon: <Mail className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />,
+                disabled: emailStatus.loading,
+                onClick: () => handleSendEmail('itinerary'),
+              },
+              ...(currentDay
+                ? [
+                    {
+                      id: 'delete-day',
+                      label: `Delete Day ${currentDay.dayNumber}`,
+                      description: 'Remove this day and its activities',
+                      icon: <Trash2 className="h-4 w-4" />,
+                      variant: 'danger' as const,
+                      onClick: () => handleDeleteDay(currentDay.dayNumber),
+                    },
+                  ]
+                : []),
+            ]}
+          />
 
           {/* Current Day Header Card with Edit & Delete Day Buttons */}
           {currentDay && (
@@ -1512,6 +1434,72 @@ export function TripHubTab({
       {/* ═════════════════════════════════════════════════════════════════════ */}
       {activeSubTab === 'transport' && (
         <div className="space-y-6">
+          {/* Clean Top Bar with Commute Actions Drawer */}
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                Commute &amp; Stays
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Hotels, train/flight tickets, and cab logistics in one place
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsCommuteDrawerOpen(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs shrink-0 touch-manipulation min-h-[38px]"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+              <span>Actions</span>
+            </button>
+          </div>
+
+          <ActionDrawer
+            isOpen={isCommuteDrawerOpen}
+            onClose={() => setIsCommuteDrawerOpen(false)}
+            title="Commute & Stay Actions"
+            subtitle={trip.destination}
+            actions={[
+              {
+                id: 'add-ticket',
+                label: 'Add Ticket',
+                description: 'Train, flight, or bus PNR & PDF',
+                icon: <Plus className="h-4 w-4" />,
+                variant: 'primary',
+                onClick: () => {
+                  setNewTicketPdfUrl(undefined);
+                  setNewTicketPdfName(undefined);
+                  setIsAddTicketOpen(true);
+                },
+              },
+              {
+                id: 'add-hotel',
+                label: 'Add Hotel Stay',
+                description: 'Room numbers, check-in & voucher',
+                icon: <Building className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />,
+                onClick: () => setAddHotelTrigger((n) => n + 1),
+              },
+              {
+                id: 'edit-cab',
+                label: cabLogistics ? 'Edit Cab Details' : 'Add Cab Details',
+                description: 'Driver contact, pickup & vehicle plate',
+                icon: <Car className="h-4 w-4 text-amber-600 dark:text-amber-400" />,
+                onClick: () => {
+                  if (cabLogistics) setCabForm(cabLogistics);
+                  setIsEditCabOpen(true);
+                },
+              },
+              {
+                id: 'email-transport',
+                label: 'Email Travel Details',
+                description: 'Send tickets & stay info to all friends',
+                icon: <Mail className="h-4 w-4 text-sky-600 dark:text-sky-400" />,
+                disabled: emailStatus.loading,
+                onClick: () => handleSendEmail('transport'),
+              },
+            ]}
+          />
+
           {/* ── HOTEL STAYS & ROOM BILLS ── */}
           <HotelBookingsSection
             tripId={trip.id}
@@ -1521,48 +1509,23 @@ export function TripHubTab({
             startDate={trip.startDate}
             endDate={trip.endDate}
             onUpdateHotels={(updatedHotels) => updateHubData({ hotelBookings: updatedHotels })}
+            externalAddTrigger={addHotelTrigger}
+            hideHeaderAddButton
           />
 
           <hr className="border-slate-200/80 dark:border-slate-800" />
 
           {/* ── TRANSPORT & TICKETS ── */}
           <div className="space-y-4">
-            {/* Header Action Row */}
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div>
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
-                  Transport &amp; Commute
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Tickets, PNR references, berth allocations, and driver contacts
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={emailStatus.loading}
-                onClick={() => handleSendEmail('transport')}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 min-h-[38px] touch-manipulation shadow-2xs"
-              >
-                <Mail className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                <span className="hidden sm:inline">Email Travel Details</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setNewTicketPdfUrl(undefined);
-                  setNewTicketPdfName(undefined);
-                  setIsAddTicketOpen(true);
-                }}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-100 min-h-[38px] touch-manipulation shadow-2xs"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Ticket</span>
-              </button>
+            {/* Header Row */}
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                Transport &amp; Tickets
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                PNR references, berth allocations, and ticket PDFs
+              </p>
             </div>
-          </div>
 
           {/* Empty State for Tickets */}
           {transportTickets.length === 0 && (
