@@ -58,13 +58,6 @@ export function TripGroupMembersModal({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFmId, setSelectedFmId] = useState<string>(
-    trip.financeLeadId ||
-      trip.members.find((m) => m.isFinanceLead || m.role === 'finance_manager')?.id ||
-      trip.members.find((m) => m.name.toLowerCase().includes('yagnish'))?.id ||
-      trip.members[0]?.id ||
-      ''
-  );
 
   const isTripManager = Boolean(
     currentMember &&
@@ -214,37 +207,6 @@ export function TripGroupMembersModal({
     setEditingMemberId(null);
     setSavedSuccessId(id);
     setTimeout(() => setSavedSuccessId(null), 2500);
-  };
-
-  const handleChangeFinanceManager = (newFmId: string) => {
-    if (!isTripManager || !newFmId || newFmId === selectedFmId) return;
-    const target = members.find((m) => m.id === newFmId);
-    if (!target) return;
-
-    const updated = members.map((m) => ({
-      ...m,
-      isFinanceLead: m.id === newFmId,
-      role:
-        m.id === newFmId
-          ? ('finance_manager' as const)
-          : m.role === 'finance_manager'
-          ? ('member' as const)
-          : m.role,
-    }));
-
-    setSelectedFmId(newFmId);
-    setMembers(updated);
-    if (onUpdateTrip) {
-      onUpdateTrip({
-        ...trip,
-        financeLeadId: newFmId,
-        members: updated,
-      });
-    } else {
-      onSaveMembers(updated);
-    }
-    setRebalanceStatusNotice(`Finance Manager (FM) updated to ${target.name}.`);
-    setTimeout(() => setRebalanceStatusNotice(null), 3500);
   };
 
   const handleDeleteMember = (id: string) => {
@@ -401,30 +363,6 @@ export function TripGroupMembersModal({
               </button>
             )}
           </div>
-
-          {isTripManager && members.length > 0 && (
-            <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-emerald-200/80 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/25 px-3 py-2">
-              <Crown className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <label
-                htmlFor="fm-select"
-                className="text-xs font-bold text-emerald-900 dark:text-emerald-200 shrink-0"
-              >
-                Finance Manager (FM):
-              </label>
-              <select
-                id="fm-select"
-                value={selectedFmId}
-                onChange={(e) => handleChangeFinanceManager(e.target.value)}
-                className="flex-1 min-w-0 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-base sm:text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              >
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name} (@{m.loginId})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
 
           {members.length > 4 && (
             <div className="relative mt-3">
@@ -608,9 +546,10 @@ export function TripGroupMembersModal({
                 const isEditing = editingMemberId === member.id;
                 const isSelf = member.id === currentMember?.id;
                 const isFM = Boolean(
-                  member.id === selectedFmId ||
                   member.isFinanceLead ||
-                  member.role === 'finance_manager'
+                  member.id === trip.financeLeadId ||
+                  member.role === 'finance_manager' ||
+                  member.name.toLowerCase().includes('yagnish')
                 );
                 const canViewPassword = isTripManager || isSelf;
                 const canEdit = isTripManager || isSelf;

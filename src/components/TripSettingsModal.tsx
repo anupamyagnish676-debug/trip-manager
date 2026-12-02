@@ -30,12 +30,20 @@ export function TripSettingsModal({
   const [newMemberName, setNewMemberName] = useState('');
 
   const defaultLead =
-    trip.members.find((m) => m.name.toLowerCase().includes('yagnish')) ||
     trip.members.find((m) => m.id === trip.financeLeadId) ||
-    trip.members.find((m) => m.isFinanceLead) ||
+    trip.members.find((m) => m.isFinanceLead || m.role === 'finance_manager') ||
+    trip.members.find((m) => m.name.toLowerCase().includes('yagnish')) ||
     trip.members[0] ||
     { id: 'm_lead', name: 'Trip Manager' };
 
+  const defaultTripManager =
+    trip.members.find((m) => m.role === 'trip_manager') ||
+    trip.members.find((m) => m.name.toLowerCase().includes('yagnish')) ||
+    defaultLead;
+
+  const [selectedTripManagerId, setSelectedTripManagerId] = useState<string>(
+    defaultTripManager?.id || trip.members[0]?.id || ''
+  );
   const [selectedFinanceLeadId, setSelectedFinanceLeadId] = useState<string>(
     defaultLead?.id || trip.members[0]?.id || ''
   );
@@ -90,11 +98,18 @@ export function TripSettingsModal({
     }
 
     const updatedMembers = currentWorkingTrip.members.map((m) => {
-      const isLead = m.id === selectedFinanceLeadId;
+      const isFm = m.id === selectedFinanceLeadId;
+      const isTm = m.id === selectedTripManagerId;
       return {
         ...m,
-        isFinanceLead: isLead,
-        role: isLead ? ('finance_manager' as const) : m.role === 'finance_manager' ? ('member' as const) : m.role,
+        isFinanceLead: isFm,
+        role: isTm && !isFm
+          ? ('trip_manager' as const)
+          : isFm
+          ? ('finance_manager' as const)
+          : m.role === 'finance_manager' || m.role === 'trip_manager'
+          ? ('member' as const)
+          : m.role,
       };
     });
 
@@ -184,27 +199,49 @@ export function TripSettingsModal({
             </div>
           </div>
 
-          {/* 2. Designated Trip Manager */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-              <Shield className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Designated Finance Manager (FM)</span>
-            </label>
-            <select
-              value={selectedFinanceLeadId}
-              onChange={(e) => setSelectedFinanceLeadId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base sm:text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-[44px]"
-            >
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} (@{m.loginId})
-                </option>
-              ))}
-            </select>
+          {/* 2. Designated Trip Manager & Finance Manager */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                  <Shield className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                  <span>Designated Trip Manager (TM)</span>
+                </label>
+                <select
+                  value={selectedTripManagerId}
+                  onChange={(e) => setSelectedTripManagerId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base sm:text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 min-h-[44px]"
+                >
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} (@{m.loginId})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                  <Shield className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>Designated Finance Manager (FM)</span>
+                </label>
+                <select
+                  value={selectedFinanceLeadId}
+                  onChange={(e) => setSelectedFinanceLeadId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-base sm:text-sm font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-[44px]"
+                >
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} (@{m.loginId})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
             {defaultLead && selectedFinanceLeadId !== defaultLead.id && (
               <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs">
                 <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
-                  Restore {defaultLead.name}?
+                  Restore {defaultLead.name} as FM?
                 </span>
                 <button
                   type="button"
