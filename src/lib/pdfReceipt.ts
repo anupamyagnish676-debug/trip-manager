@@ -356,17 +356,30 @@ const CATEGORY_NAMES: Record<string, string> = {
 };
 
 /**
- * Returns the trip organizer / designated finance manager name
+ * Returns the trip organizer / designated trip manager name
  */
 export function getTripManagerName(trip: Trip): string {
   const manager =
-    trip.members.find((m) => m.name.toLowerCase().includes('yagnish')) ||
     trip.members.find((m) => m.role === 'trip_manager') ||
+    trip.members.find((m) => m.name.toLowerCase().includes('yagnish')) ||
     trip.members.find((m) => m.id === trip.financeLeadId) ||
     trip.members.find((m) => m.isFinanceLead) ||
     trip.members.find((m) => m.role === 'finance_manager') ||
     trip.members[0];
   return manager?.name || 'Yagnish Anupam';
+}
+
+/**
+ * Returns the designated Finance Manager (FM) name
+ */
+export function getFinanceManagerName(trip: Trip): string {
+  const fm =
+    trip.members.find((m) => m.id === trip.financeLeadId) ||
+    trip.members.find((m) => m.isFinanceLead) ||
+    trip.members.find((m) => m.role === 'finance_manager') ||
+    trip.members.find((m) => m.name.toLowerCase().includes('yagnish')) ||
+    trip.members[0];
+  return fm?.name || 'Yagnish Anupam';
 }
 
 /**
@@ -393,6 +406,7 @@ export function generateExpenseInvoicePdf(
     upiId: '',
   };
   const managerName = getTripManagerName(trip);
+  const financeManagerName = getFinanceManagerName(trip);
   const invoiceNumber = `INV-${(trip.inviteCode || 'TRIP').toUpperCase()}-${expense.id.slice(-6).toUpperCase()}`;
   const date = expense.paidAt || new Date().toISOString().split('T')[0];
   const currency = trip.currency || 'INR';
@@ -609,70 +623,131 @@ export function generateExpenseInvoicePdf(
   doc.text(formatSafePdfMoney(expense.amount, currency), pageWidth - margin - 6, y + 5.5, { align: 'right' });
   y += 12;
 
-  // ── 6. Compulsory Authentication & Signature Box (Mandatory User Requirement) ──
-  if (y < 210) {
-    y = Math.max(y, 210);
+  // ── 6. Authentication & Dual Signature Block (Group Bills only; NO signs for Personal Expenses) ──
+  if (y > 225) {
+    doc.addPage();
+    y = 25;
+  } else {
+    y = Math.max(y, 205);
   }
 
   // Horizontal divider
   doc.setDrawColor(226, 232, 240);
   doc.line(margin, y, pageWidth - margin, y);
-  y += 7;
+  y += 6;
 
-  // Left Box: COMPULSORY MANAGER SIGNATURE BLOCK (Exact User Format)
-  const sigBoxWidth = 78;
-  const sigBoxHeight = 34;
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(margin, y, sigBoxWidth, sigBoxHeight, 2, 2, 'F');
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(margin, y, sigBoxWidth, sigBoxHeight, 2, 2, 'S');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text('ISSUED & AUTHENTICATED BY', margin + 5, y + 7);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text(managerName, margin + 5, y + 15);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(71, 85, 105);
-  doc.text('Designated Finance Manager', margin + 5, y + 21);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(16, 185, 129);
-  doc.text('Trip Ledger Verified & Authenticated ✓', margin + 5, y + 28);
-
-  // Right Box: DIGITAL SECURITY VERIFICATION STAMP
-  const stampX = pageWidth - margin - sigBoxWidth;
-  doc.setFillColor(240, 253, 244); // emerald-50
-  doc.roundedRect(stampX, y, sigBoxWidth, sigBoxHeight, 2, 2, 'F');
-  doc.setDrawColor(52, 211, 153);
-  doc.roundedRect(stampX, y, sigBoxWidth, sigBoxHeight, 2, 2, 'S');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(5, 150, 105);
-  doc.text('OFFICIAL DIGITAL INVOICE SLIP', stampX + 5, y + 7);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(6, 95, 70);
-  doc.text(`Voucher ID: ${invoiceNumber}`, stampX + 5, y + 14);
   const hash = Math.random().toString(36).substring(2, 8).toUpperCase() + '-' + Date.now().toString().slice(-4);
-  doc.text(`Security Hash: ${hash}`, stampX + 5, y + 20);
-  doc.text(`Audit Timestamp: ${new Date().toLocaleString()}`, stampX + 5, y + 26);
+
+  if (!isPersonalExp) {
+    // Dual Signature Row: Trip Manager (Left) + Finance Manager (Right)
+    const sigBoxWidth = (contentWidth - 6) / 2; // 82mm each
+    const sigBoxHeight = 30;
+
+    // Left Box: TRIP MANAGER SIGNATURE
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(margin, y, sigBoxWidth, sigBoxHeight, 2, 2, 'F');
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(margin, y, sigBoxWidth, sigBoxHeight, 2, 2, 'S');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(100, 116, 139);
+    doc.text('TRIP MANAGER SIGNATURE', margin + 5, y + 6.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(managerName, margin + 5, y + 14);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text('Trip Manager (TM)', margin + 5, y + 19.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(16, 185, 129);
+    doc.text('Authorized & Verified ✓', margin + 5, y + 25.5);
+
+    // Right Box: FINANCE MANAGER (FM) SIGNATURE
+    const fmBoxX = margin + sigBoxWidth + 6;
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(fmBoxX, y, sigBoxWidth, sigBoxHeight, 2, 2, 'F');
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(fmBoxX, y, sigBoxWidth, sigBoxHeight, 2, 2, 'S');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(100, 116, 139);
+    doc.text('FINANCE MANAGER (FM) SIGNATURE', fmBoxX + 5, y + 6.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(financeManagerName, fmBoxX + 5, y + 14);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text('Finance Manager (FM)', fmBoxX + 5, y + 19.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(16, 185, 129);
+    doc.text('Trip Ledger Authenticated ✓', fmBoxX + 5, y + 25.5);
+
+    y += sigBoxHeight + 5;
+  }
+
+  // Digital Verification Stamp Strip (no manager signatures on personal expenses)
+  const stampHeight = 18;
+  if (isPersonalExp) {
+    doc.setFillColor(250, 245, 255); // purple-50
+    doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'F');
+    doc.setDrawColor(216, 180, 254); // purple-300
+    doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'S');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(126, 34, 206);
+    doc.text('PERSONAL EXPENSE RECORD (NO MANAGER SIGNATURE REQUIRED)', margin + 5, y + 6.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(107, 33, 168);
+    doc.text(
+      `Voucher ID: ${invoiceNumber}   •   Security Hash: ${hash}   •   Generated: ${new Date().toLocaleString()}`,
+      margin + 5,
+      y + 13
+    );
+  } else {
+    doc.setFillColor(240, 253, 244); // emerald-50
+    doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'F');
+    doc.setDrawColor(52, 211, 153);
+    doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'S');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(5, 150, 105);
+    doc.text('OFFICIAL DIGITAL INVOICE SLIP', margin + 5, y + 6.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(6, 95, 70);
+    doc.text(
+      `Voucher ID: ${invoiceNumber}   •   Security Hash: ${hash}   •   Audit Timestamp: ${new Date().toLocaleString()}`,
+      margin + 5,
+      y + 13
+    );
+  }
 
   // ── 7. Footer ──
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184);
-  const footerText =
-    'This is an official computer-generated expense invoice & split voucher. It is legally valid within the trip group for settlement.';
+  const footerText = isPersonalExp
+    ? 'This is a personal expense slip generated for your private ledger. Not part of group settlement.'
+    : 'This is an official computer-generated expense invoice & split voucher. It is legally valid within the trip group for settlement.';
   doc.text(footerText, pageWidth / 2, 280, { align: 'center' });
 
   return doc;
