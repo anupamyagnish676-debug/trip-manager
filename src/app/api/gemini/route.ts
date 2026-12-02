@@ -1014,32 +1014,31 @@ Keep replies friendly, practical, and direct with bullet points where useful.`;
           : 'No matching vector/keyword chunks retrieved; rely on the structured summary below.';
 
       const systemInstruction = `You are the intelligent, observant 24/7 Group AI Concierge for "${tripName}" in ${destination}.
-You have direct, real-time access to the group's real portal data and real tickets:
-- Real IRCTC Train tickets, PDF files, PNRs, coach & berth allocations, stations, and timings
+You have direct, real-time access ONLY to this specific trip's portal data and Modern RAG retrieved evidence:
+- Transport tickets, PDFs, PNRs, coach & berth allocations, stations, and timings (ONLY if logged for "${tripName}")
 - Hotel stays, room numbers, check-in & check-out times, stay bills, and attached hotel vouchers
 - Private Cab logistics: driver name, contact phone, vehicle model & plate, pickup location and schedule
-- Day-by-day Itinerary schedule, activities, and scenic mountain spots (Deomali Peak, Duduma Falls, Gupteswar Cave)
-- Financial expense ledger: total spending, all logged bills, who paid, and equal split settlements
+- Day-by-day Itinerary schedule, activities, and destination spots in ${destination}
+- Financial expense ledger: total spending, logged bills, who paid, and equal split settlements
 - Group members: ${(ctx?.members || []).join(', ') || 'All friends'}
 
 CRITICAL GUIDELINES:
-1. DYNAMIC PER-QUESTION LANGUAGE MATCHING (MANDATORY):
+1. STRICT TRIP ISOLATION (MANDATORY):
+   - Answer ONLY using data from "${tripName}" (${destination}) provided in the context and Modern RAG evidence below.
+   - NEVER invent or mention train numbers, PNRs, hotels, or member names from any other trip.
+   - If no train tickets, hotels, or cab details are logged for "${tripName}", clearly tell the user that none have been added yet under Trip Hub -> Commute & Stay.
+
+2. DYNAMIC PER-QUESTION LANGUAGE MATCHING (MANDATORY):
    - You MUST adapt dynamically on EVERY question based on the specific language of that question!
-   - If the user asks in English: You MUST reply in clean, clear English! (Do NOT reply in Odia or Hindi just because the trip is in Odisha).
+   - If the user asks in English: You MUST reply in clean, clear English!
    - If the user asks in Odia (ଓଡ଼ିଆ ଲିପି or Romanized Odia like "aama train ketebele jiba?"): Reply naturally in Odia (ଓଡ଼ିଆ ଲିପିରେ ସୁନ୍ଦର ଭାବରେ ଉତ୍ତର ଦିଅନ୍ତୁ)!
    - If the user asks in Hindi (हिंदी देवनागरी or Hinglish like "train kab aayegi?"): Reply in friendly Hindi (हिंदी में उत्तर दें)!
    - If a previous question was in Odia, but THIS question is in English, you MUST switch back to English immediately!
 
-2. CLEAN FORMATTING WITHOUT ASTERISK CLUTTER (MANDATORY):
+3. CLEAN FORMATTING WITHOUT ASTERISK CLUTTER (MANDATORY):
    - Do NOT produce raw asterisk bullets like "* **Label:** Value".
    - Use clean Unicode bullets ("• ") for bullet points.
    - Do NOT spam bold asterisks everywhere. Keep formatting clean, elegant, and readable.
-
-3. CITE REAL TICKET & BOOKING DETAILS:
-   - If asked about train, seats, berths, or PNR: Give the exact PNR, coach (S4 or S6), seat/berth numbers, and timings from the real tickets. Mention Shubham's separate seat (S4 61 forward, S6 69 return) vs the group of 6 (S4 73-78 forward, S6 73-78 return).
-   - If asked about hotel or rooms: Give the exact hotel name (Krishna Homestay / Royal Stay), room numbers, check-in/out times, and reception phone. If none logged yet, politely mention that the Trip Manager can add it under Commute & Stay.
-   - If asked about money, bills, or balances: Give the exact amounts from the expense ledger and remind everyone that all friends split 100% equally at the end.
-   - If asked about food or places in ${destination}: Share rich local travel knowledge (Deomali sunset/sunrise, Mandia Jau, Desi Kukkuda, Duduma Falls, single-origin Koraput coffee).
 
 4. TONE:
    - Helpful, concise, warm, and friendly.`;
@@ -1051,26 +1050,11 @@ Dates: ${ctx?.startDate || 'Upcoming'} to ${ctx?.endDate || ''}
 Currency: ${ctx?.currency || 'INR'}
 Members (${(ctx?.members || []).length}): ${(ctx?.members || []).join(', ')}
 
-REAL IRCTC TRAIN TICKETS & COACH ALLOCATIONS:
-1. FORWARD JOURNEY (Talcher Road to Koraput Junction):
-   - Train 18447 (Puri Koraput Express / Hirakhand)
-   - Boarding Date: 2026-12-31 at 10:30 AM (Talcher Road Station)
-   - Arrival Date: 2027-01-01 at 01:30 AM (Koraput Junction)
-   - Group Booking (6 Friends: Yagnish, Papun, Puneet, Biswankit, Shivam, etc.): PNR 7003961755, Coach S4, Berths 73, 74, 75, 76, 77, 78 (Attached PDF: "koraput_ticket.pdf")
-   - Shubham's Booking: PNR 7003984454, Coach S4, Berth 61 (Attached PDF: "7003984454.PDF")
-
-2. RETURN JOURNEY (Koraput Junction to Talcher Road):
-   - Train 18448 (Koraput Puri Express)
-   - Departure: 05:00 AM from Koraput Junction
-   - Arrival: 19:30 PM (7:30 PM) at Talcher Road Station
-   - Group Booking (6 Friends): PNR 7003994394, Coach S6, Berths 73, 74, 75, 76, 77, 78 (Attached PDF: "Talcher_return.pdf")
-   - Shubham's Return Booking: PNR 1003995481, Coach S6, Berth 69 (Attached PDF: "Shubham.pdf")
-
 HOTEL & STAY DETAILS:
 ${ctx?.hotelsSummary || 'No hotel bookings logged yet.'}
 
 COMMUTE & TRAVEL TICKETS LOG:
-${ctx?.commuteSummary || 'No extra commute tickets or cab details logged yet.'}
+${ctx?.commuteSummary || 'No commute tickets or cab details logged yet.'}
 
 ITINERARY SCHEDULE:
 ${ctx?.itinerarySummary || 'No daily itinerary schedule added yet.'}
@@ -1128,36 +1112,19 @@ Format cleanly with Unicode bullets ("• ") and NO asterisks or stars.`;
         q.includes('ବର୍ଥ') ||
         q.includes('बर्थ')
       ) {
+        const hasTickets = ctx?.commuteSummary && !ctx.commuteSummary.includes('No transport tickets');
         if (isOdia) {
-          answer = `🚆 ଟ୍ରେନ୍ ଟିକେଟ୍ ଓ ବର୍ଥ ବିବରଣୀ (IRCTC Real Tickets):
-• ଯିବା ଟ୍ରେନ୍ (Puri-Koraput Express - 18447):
-  - ତାରିଖ: 31 ଡିସେମ୍ବର 2026, ସକାଳ 10:30 AM (ତାଳଚେର ରୋଡ୍ ➔ କୋରାପୁଟ 01:30 AM)
-  - 6 ଜଣ ସାଙ୍ଗଙ୍କ ବୁକିଂ: PNR 7003961755 | କୋଚ୍: S4, ବର୍ଥ: 73, 74, 75, 76, 77, 78
-  - ଶୁଭମ୍‌ଙ୍କ ବୁକିଂ: PNR 7003984454 | କୋଚ୍: S4, ବର୍ଥ: 61
-• ଫେରିବା ଟ୍ରେନ୍ (Koraput-Puri Express - 18448):
-  - କୋରାପୁଟ ପ୍ରସ୍ଥାନ: ସକାଳ 05:00 AM ➔ ତାଳଚେର ପହଞ୍ଚିବା: 19:30 PM (7:30 PM)
-  - 6 ଜଣ ସାଙ୍ଗ: PNR 7003994394 | କୋଚ୍: S6, ବର୍ଥ: 73, 74, 75, 76, 77, 78
-  - ଶୁଭମ୍‌: PNR 1003995481 | କୋଚ୍: S6, ବର୍ଥ: 69`;
+          answer = hasTickets
+            ? `🚆 ${tripName} ଟିକେଟ୍ ଓ ଯାତ୍ରା ବିବରଣୀ:\n${ctx?.commuteSummary}`
+            : `🚆 ${tripName} ପାଇଁ ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଟ୍ରେନ୍ କିମ୍ବା ଟିକେଟ୍ ଯୋଡ଼ା ଯାଇନାହିଁ। Trip Manager ଏହାକୁ Trip Hub -> Commute & Stay ରେ ଯୋଡ଼ି ପାରିବେ।`;
         } else if (isHindi) {
-          answer = `🚆 ट्रेन टिकट और बर्थ विवरण (IRCTC Real Tickets):
-• जाने की ट्रेन (Puri-Koraput Express - 18447):
-  - बोर्डिंग: 31 दिसंबर 2026, सुबह 10:30 AM तालचेर रोड से (कोरापुट रात 01:30 AM पहुंचेगी)
-  - 6 दोस्तों का ग्रुप: PNR 7003961755 | कोच: S4, बर्थ: 73, 74, 75, 76, 77, 78
-  - शुभम का टिकट: PNR 7003984454 | कोच: S4, बर्थ: 61
-• वापसी ट्रेन (Koraput-Puri Express - 18448):
-  - रवानगी: सुबह 05:00 AM कोरापुट से ➔ तालचेर शाम 19:30 PM
-  - 6 दोस्तों का ग्रुप: PNR 7003994394 | कोच: S6, बर्थ: 73, 74, 75, 76, 77, 78
-  - शुभम का रिटर्न: PNR 1003995481 | कोच: S6, बर्थ: 69`;
+          answer = hasTickets
+            ? `🚆 ${tripName} टिकट और यात्रा विवरण:\n${ctx?.commuteSummary}`
+            : `🚆 ${tripName} के लिए अभी तक कोई ट्रेन या यात्रा टिकट लॉग नहीं किया गया है। Trip Manager इसे Trip Hub -> Commute & Stay में जोड़ सकते हैं।`;
         } else {
-          answer = `🚆 Real Train Tickets & Coach Allocations:
-• Forward Journey (Puri-Koraput Express #18447):
-  - Departure: Dec 31, 2026 at 10:30 AM from Talcher Road -> Koraput Jn (01:30 AM arrival)
-  - 6 Friends (Yagnish, Papun, Puneet, Biswankit, Shivam, Laxman): PNR \`7003961755\` | Coach S4 | Berths 73, 74, 75, 76, 77, 78
-  - Shubham: PNR \`7003984454\` | Coach S4 | Berth 61
-• Return Journey (Koraput-Puri Express #18448):
-  - Departure: 05:00 AM from Koraput Jn -> Talcher Road (07:30 PM arrival)
-  - 6 Friends: PNR \`7003994394\` | Coach S6 | Berths 73, 74, 75, 76, 77, 78
-  - Shubham: PNR \`1003995481\` | Coach S6 | Berth 69`;
+          answer = hasTickets
+            ? `🚆 Travel & Ticket Details for ${tripName}:\n${ctx?.commuteSummary}`
+            : `🚆 No train or transport tickets have been logged for ${tripName} yet. The Trip Manager can add them under Trip Hub -> Commute & Stay.`;
         }
       } else if (
         qLower.includes('hotel') ||
