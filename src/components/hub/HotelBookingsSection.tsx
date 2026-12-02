@@ -196,19 +196,18 @@ export function HotelBookingsSection({
       {/* ── SECTION HEADER ── */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div>
-          <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <span className="text-xl">🏨</span>
-            <span>Hotel Stays, Vouchers & Room Bills</span>
+          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+            Hotel Stays &amp; Accommodations
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Room numbers, check-in schedules, reception contacts & official booking bills
+            Room numbers, check-in schedules, reception contacts &amp; booking vouchers
           </p>
         </div>
 
         <button
           type="button"
           onClick={handleOpenAddModal}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white min-h-[38px] touch-manipulation shadow-xs cursor-pointer"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 min-h-[38px] touch-manipulation shadow-2xs cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Add Hotel Stay</span>
@@ -217,20 +216,20 @@ export function HotelBookingsSection({
 
       {/* ── EMPTY STATE ── */}
       {hotelBookings.length === 0 && (
-        <div className="glass-card p-6 rounded-2xl text-center border border-dashed border-slate-300 dark:border-slate-700 space-y-2 bg-white/50 dark:bg-slate-900/50">
-          <div className="h-10 w-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto text-lg shadow-2xs">
-            🏨
+        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl text-center border border-dashed border-slate-300 dark:border-slate-700 space-y-2.5 shadow-2xs">
+          <div className="h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center mx-auto">
+            <Building className="h-4 w-4" />
           </div>
-          <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             No hotel stays or room vouchers logged yet
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            Add your resort or hotel reservations so everyone in the group has room numbers, reception contacts, check-in times, and booking PDF vouchers in one tap.
+            Add hotel reservations so everyone has room numbers, check-in times, reception contacts, and vouchers in one place.
           </p>
           <button
             type="button"
             onClick={handleOpenAddModal}
-            className="inline-flex items-center gap-1 px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white min-h-[38px] touch-manipulation cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 min-h-[38px] touch-manipulation cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add First Hotel Stay</span>
@@ -248,45 +247,39 @@ export function HotelBookingsSection({
             return (
               <div
                 key={hotel.id}
-                className="glass-card rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 p-4 sm:p-5 space-y-3.5 shadow-sm relative overflow-hidden transition-all hover:border-emerald-300 dark:hover:border-emerald-800"
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3.5 shadow-2xs transition-colors"
               >
-                {/* Decorative Top Accent Stripe */}
-                <div
-                  className={`absolute top-0 left-0 right-0 h-1.5 ${
-                    isFullyPaid
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500'
-                      : isPayAtHotel
-                      ? 'bg-gradient-to-r from-amber-500 to-orange-500'
-                      : 'bg-gradient-to-r from-sky-500 to-indigo-500'
-                  }`}
-                />
-
                 {/* Top Row: Hotel Name, Location, Badges & Actions */}
-                <div className="flex items-start justify-between gap-2 pt-1">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
-                        {hotel.hotelName}
-                      </h4>
-                      {hotel.location && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                          <MapPin className="h-2.5 w-2.5" />
-                          <span>{hotel.location}</span>
-                        </span>
-                      )}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0 mt-0.5">
+                      <Building className="h-4 w-4" />
                     </div>
-
-                    {hotel.roomType && (
-                      <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
-                        <BedDouble className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                        <span>{hotel.roomType}</span>
-                        {hotel.roomNumbers && (
-                          <span className="text-slate-900 dark:text-white font-black">
-                            • Rooms: {hotel.roomNumbers}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                          {hotel.hotelName}
+                        </h4>
+                        {hotel.location && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                            <MapPin className="h-2.5 w-2.5" />
+                            <span>{hotel.location}</span>
                           </span>
                         )}
-                      </p>
-                    )}
+                      </div>
+
+                      {hotel.roomType && (
+                        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
+                          <BedDouble className="h-3 w-3 text-slate-400" />
+                          <span>{hotel.roomType}</span>
+                          {hotel.roomNumbers && (
+                            <span className="text-slate-800 dark:text-slate-200 font-semibold">
+                              • Rooms: {hotel.roomNumbers}
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
@@ -312,53 +305,53 @@ export function HotelBookingsSection({
                 {/* Key Details Grid */}
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {/* Check-In */}
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-0.5">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 space-y-0.5">
+                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
                       Check-In
                     </span>
-                    <p className="font-black text-slate-900 dark:text-white">
+                    <p className="font-semibold text-slate-900 dark:text-white">
                       {hotel.checkInDate}
                     </p>
                     <p className="text-[11px] text-slate-500 font-medium">
-                      ⏰ {hotel.checkInTime || '12:00 PM'}
+                      {hotel.checkInTime || '12:00 PM'}
                     </p>
                   </div>
 
                   {/* Check-Out */}
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-0.5">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 space-y-0.5">
+                    <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
                       Check-Out
                     </span>
-                    <p className="font-black text-slate-900 dark:text-white">
+                    <p className="font-semibold text-slate-900 dark:text-white">
                       {hotel.checkOutDate}
                     </p>
                     <p className="text-[11px] text-slate-500 font-medium">
-                      ⏰ {hotel.checkOutTime || '11:00 AM'}
+                      {hotel.checkOutTime || '11:00 AM'}
                     </p>
                   </div>
                 </div>
 
                 {/* Pricing, Payment Status & Booking Ref */}
                 <div className="flex items-center justify-between gap-2 flex-wrap pt-1 text-xs">
-                  <div className="flex items-center gap-1.5 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
                         isFullyPaid
-                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
                           : isPayAtHotel
-                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20'
-                          : 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20'
+                          ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                          : 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800'
                       }`}
                     >
                       {isFullyPaid
-                        ? '✅ Fully Paid'
+                        ? 'Fully Paid'
                         : isPayAtHotel
-                        ? '🏨 Pay at Hotel'
-                        : '⏳ Advance Paid'}
+                        ? 'Pay at Hotel'
+                        : 'Advance Paid'}
                     </span>
 
                     {hotel.totalAmount !== undefined && (
-                      <span className="font-black text-slate-900 dark:text-white">
+                      <span className="font-bold text-slate-900 dark:text-white">
                         {formatMoney(hotel.totalAmount, currency)}
                       </span>
                     )}
@@ -388,8 +381,8 @@ export function HotelBookingsSection({
 
                 {/* Notes & Special Reminders */}
                 {hotel.notes && (
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/40 p-2 rounded-xl italic">
-                    💡 {hotel.notes}
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 px-3 py-2 rounded-xl border border-slate-200/60 dark:border-slate-700/50">
+                    {hotel.notes}
                   </p>
                 )}
 
@@ -398,9 +391,9 @@ export function HotelBookingsSection({
                   {hotel.contactPhone && (
                     <a
                       href={`tel:${hotel.contactPhone.replace(/\s+/g, '')}`}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white min-h-[38px] touch-manipulation shadow-2xs transition-colors"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 min-h-[38px] touch-manipulation transition-colors"
                     >
-                      <Phone className="h-3.5 w-3.5" />
+                      <Phone className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Call Reception</span>
                     </a>
                   )}
@@ -437,10 +430,10 @@ export function HotelBookingsSection({
                           alert('This voucher was uploaded only on the original device before cloud storage was enabled. Please re-upload it once from that device (or as Trip Manager) to sync it across all devices.');
                         }
                       }}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-black bg-sky-600 hover:bg-sky-700 text-white min-h-[38px] touch-manipulation shadow-2xs transition-colors cursor-pointer"
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white min-h-[38px] touch-manipulation shadow-2xs transition-colors cursor-pointer"
                     >
                       <Receipt className="h-3.5 w-3.5" />
-                      <span>View Voucher & Bill 📄</span>
+                      <span>View Voucher &amp; Bill</span>
                     </button>
                   ) : (
                     <button

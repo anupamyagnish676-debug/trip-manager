@@ -1162,20 +1162,20 @@ export function TripHubTab({
 
           {/* Current Day Header Card with Edit & Delete Day Buttons */}
           {currentDay && (
-            <div className="glass-card p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                      Day {currentDay.dayNumber} Timeline
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                      Day {currentDay.dayNumber}
                     </span>
                     {currentDay.date && (
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
                         • {currentDay.date}
                       </span>
                     )}
                   </div>
-                  <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5 truncate">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-0.5 truncate">
                     {currentDay.title}
                   </h2>
                 </div>
@@ -1186,7 +1186,7 @@ export function TripHubTab({
                     type="button"
                     onClick={handleOpenEditDay}
                     title="Edit day title and date"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-750 transition-colors"
                   >
                     <Edit2 className="h-3 w-3" />
                     <span>Edit</span>
@@ -1198,54 +1198,54 @@ export function TripHubTab({
 
           {/* Clean State: If No Days Exist */}
           {itineraryDays.length === 0 ? (
-            <div className="glass-card p-6 sm:p-8 rounded-3xl text-center border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
-              <div className="h-12 w-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center text-2xl shadow-xs">
-                📅
+            <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-2xl text-center border border-dashed border-slate-300 dark:border-slate-700 space-y-3.5 shadow-2xs">
+              <div className="h-11 w-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 mx-auto flex items-center justify-center">
+                <Calendar className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
-                  Your Itinerary is Clean & Ready
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                  No itinerary days added yet
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1">
-                  Start fresh! Create Day 1 to plan morning, afternoon, and evening timelines with 1-click Google Maps navigation and friend assignees.
+                  Create Day 1 to organize schedules, map links, and member leads—or draft a plan with AI Copilot.
                 </p>
               </div>
               <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
                 <button
                   type="button"
                   onClick={() => setIsAddDayOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-500/20 touch-manipulation min-h-[42px]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 shadow-2xs touch-manipulation min-h-[38px]"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-3.5 w-3.5" />
                   <span>Create Day 1</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setShowAiCopilot(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white shadow-md shadow-indigo-500/25 touch-manipulation min-h-[42px]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-indigo-600 dark:text-indigo-400 border border-slate-200 dark:border-slate-700 shadow-2xs touch-manipulation min-h-[38px]"
                 >
-                  <Sparkles className="h-4 w-4" />
-                  <span>Draft Plan with AI Copilot</span>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Draft with AI Copilot</span>
                 </button>
               </div>
             </div>
           ) : currentDay && currentDay.activities.length === 0 ? (
             /* Empty State for a created day without activities */
-            <div className="glass-card p-6 rounded-2xl text-center border border-dashed border-slate-300 dark:border-slate-700 space-y-2.5">
-              <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                No activities entered for Day {currentDay.dayNumber} yet
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl text-center border border-dashed border-slate-300 dark:border-slate-700 space-y-2.5">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                No activities added for Day {currentDay.dayNumber} yet
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Tap the button below to add your first planned spot, darshan, meal, or evening spot.
+                Add your planned stops, meals, or viewpoints for this day.
               </p>
               <button
                 type="button"
                 onClick={() => setIsAddActivityOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 touch-manipulation min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 touch-manipulation min-h-[38px]"
               >
-                <Plus className="h-4 w-4" />
-                <span>Add Activity to Day {currentDay.dayNumber}</span>
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Activity</span>
               </button>
             </div>
           ) : currentDay ? (
@@ -1353,9 +1353,9 @@ export function TripHubTab({
                         href={locInfo.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white border border-slate-800 dark:border-slate-700 transition-colors min-h-[38px] touch-manipulation"
+                        className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors min-h-[38px] touch-manipulation"
                       >
-                        <Navigation className="h-3.5 w-3.5 text-emerald-400" />
+                        <Navigation className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                         <span>Open in Maps</span>
                       </a>
 
@@ -1390,22 +1390,22 @@ export function TripHubTab({
           {!showWeather && (
             <div
               onClick={() => setShowWeather(true)}
-              className="glass-card p-3 rounded-2xl border border-sky-200/80 dark:border-sky-800/80 flex items-center justify-between cursor-pointer hover:bg-sky-50/50 dark:hover:bg-sky-950/30 transition-all touch-manipulation"
+              className="bg-white dark:bg-slate-900 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors touch-manipulation shadow-2xs"
             >
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-xl bg-sky-100 dark:bg-sky-900/60 flex items-center justify-center text-sky-600 dark:text-sky-300 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="h-8 w-8 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200/70 dark:border-sky-900/60 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
                   <CloudSun className="h-4 w-4" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-                    Live Destination Weather & Golden Hour ({trip.destination})
+                  <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
+                    Weather Forecast ({trip.destination})
                   </h4>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                    Check live temperature, forecast & sunset golden hour for your itinerary
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Live temperature, wind &amp; sunset times
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-extrabold text-sky-600 dark:text-sky-400 shrink-0">
+              <span className="text-xs font-semibold text-sky-600 dark:text-sky-400 shrink-0">
                 View &rarr;
               </span>
             </div>
