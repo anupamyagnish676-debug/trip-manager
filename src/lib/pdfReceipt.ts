@@ -623,12 +623,12 @@ export function generateExpenseInvoicePdf(
   doc.text(formatSafePdfMoney(expense.amount, currency), pageWidth - margin - 6, y + 5.5, { align: 'right' });
   y += 12;
 
-  // ── 6. Authentication & Dual Signature Block (Group Bills only; NO signs for Personal Expenses) ──
-  if (y > 225) {
+  // ── 6. Computer-Generated Digital Notice (No physical signatures required) ──
+  if (y > 242) {
     doc.addPage();
     y = 25;
   } else {
-    y = Math.max(y, 205);
+    y += 4;
   }
 
   // Horizontal divider
@@ -636,109 +636,59 @@ export function generateExpenseInvoicePdf(
   doc.line(margin, y, pageWidth - margin, y);
   y += 6;
 
-  const hash = Math.random().toString(36).substring(2, 8).toUpperCase() + '-' + Date.now().toString().slice(-4);
-
-  if (!isPersonalExp) {
-    // Dual Signature Row: Trip Manager (Left) + Finance Manager (Right)
-    const sigBoxWidth = (contentWidth - 6) / 2; // 82mm each
-    const sigBoxHeight = 30;
-
-    // Left Box: TRIP MANAGER SIGNATURE
-    doc.setFillColor(248, 250, 252);
-    doc.roundedRect(margin, y, sigBoxWidth, sigBoxHeight, 2, 2, 'F');
-    doc.setDrawColor(203, 213, 225);
-    doc.roundedRect(margin, y, sigBoxWidth, sigBoxHeight, 2, 2, 'S');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
-    doc.setTextColor(100, 116, 139);
-    doc.text('TRIP MANAGER SIGNATURE', margin + 5, y + 6.5);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text(managerName, margin + 5, y + 14);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(71, 85, 105);
-    doc.text('Trip Manager (TM)', margin + 5, y + 19.5);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
-    doc.setTextColor(16, 185, 129);
-    doc.text('Authorized & Verified ✓', margin + 5, y + 25.5);
-
-    // Right Box: FINANCE MANAGER (FM) SIGNATURE
-    const fmBoxX = margin + sigBoxWidth + 6;
-    doc.setFillColor(248, 250, 252);
-    doc.roundedRect(fmBoxX, y, sigBoxWidth, sigBoxHeight, 2, 2, 'F');
-    doc.setDrawColor(203, 213, 225);
-    doc.roundedRect(fmBoxX, y, sigBoxWidth, sigBoxHeight, 2, 2, 'S');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
-    doc.setTextColor(100, 116, 139);
-    doc.text('FINANCE MANAGER (FM) SIGNATURE', fmBoxX + 5, y + 6.5);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text(financeManagerName, fmBoxX + 5, y + 14);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(71, 85, 105);
-    doc.text('Finance Manager (FM)', fmBoxX + 5, y + 19.5);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7);
-    doc.setTextColor(16, 185, 129);
-    doc.text('Trip Ledger Authenticated ✓', fmBoxX + 5, y + 25.5);
-
-    y += sigBoxHeight + 5;
-  }
-
-  // Digital Verification Stamp Strip (no manager signatures on personal expenses)
-  const stampHeight = 18;
   if (isPersonalExp) {
+    const stampHeight = 20;
     doc.setFillColor(250, 245, 255); // purple-50
     doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'F');
     doc.setDrawColor(216, 180, 254); // purple-300
     doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'S');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(8);
     doc.setTextColor(126, 34, 206);
-    doc.text('PERSONAL EXPENSE RECORD (NO MANAGER SIGNATURE REQUIRED)', margin + 5, y + 6.5);
+    doc.text('PERSONAL EXPENSE • COMPUTER GENERATED', margin + 5, y + 6.5);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
+    doc.setFontSize(7.5);
     doc.setTextColor(107, 33, 168);
     doc.text(
-      `Voucher ID: ${invoiceNumber}   •   Security Hash: ${hash}   •   Generated: ${new Date().toLocaleString()}`,
+      `Private ledger record for ${payer.name}. Computer generated — does not require physical signatures.`,
       margin + 5,
-      y + 13
+      y + 12
     );
+    doc.setFontSize(7);
+    doc.text(`Ref: ${invoiceNumber}   •   Generated: ${new Date().toLocaleString()}`, margin + 5, y + 17);
+    y += stampHeight;
   } else {
+    const stampHeight = 24;
     doc.setFillColor(240, 253, 244); // emerald-50
     doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'F');
     doc.setDrawColor(52, 211, 153);
     doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'S');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(8);
     doc.setTextColor(5, 150, 105);
-    doc.text('OFFICIAL DIGITAL INVOICE SLIP', margin + 5, y + 6.5);
+    doc.text('DIGITALLY SIGNED • COMPUTER GENERATED', margin + 5, y + 6.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(6, 95, 70);
+    doc.text(
+      `Trip Manager: ${managerName}   |   Finance Manager (FM): ${financeManagerName}`,
+      margin + 5,
+      y + 12.5
+    );
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
-    doc.setTextColor(6, 95, 70);
+    doc.setTextColor(4, 120, 87);
     doc.text(
-      `Voucher ID: ${invoiceNumber}   •   Security Hash: ${hash}   •   Audit Timestamp: ${new Date().toLocaleString()}`,
+      `Digitally signed & computer generated — does not require physical signatures.   •   Ref: ${invoiceNumber}`,
       margin + 5,
-      y + 13
+      y + 18.5
     );
+    y += stampHeight;
   }
 
   // ── 7. Footer ──
@@ -746,9 +696,9 @@ export function generateExpenseInvoicePdf(
   doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184);
   const footerText = isPersonalExp
-    ? 'This is a personal expense slip generated for your private ledger. Not part of group settlement.'
-    : 'This is an official computer-generated expense invoice & split voucher. It is legally valid within the trip group for settlement.';
-  doc.text(footerText, pageWidth / 2, 280, { align: 'center' });
+    ? 'Personal expense slip from the Trip Portal. Not included in group settlements.'
+    : 'Shared group expense slip from the Trip Portal • Digitally signed, no physical signature required.';
+  doc.text(footerText, pageWidth / 2, Math.min(282, y + 10), { align: 'center' });
 
   return doc;
 }
