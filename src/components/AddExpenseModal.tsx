@@ -153,7 +153,7 @@ export function AddExpenseModal({
       amount: totalAmount,
       category,
       paidBy,
-      paidAt: expenseToEdit ? expenseToEdit.paidAt : new Date().toISOString().split('T')[0],
+      paidAt: expenseToEdit ? expenseToEdit.paidAt : new Date().toISOString(),
       splitType,
       splits,
       notes: notes.trim() || undefined,

@@ -920,7 +920,16 @@ export default function TripFinancePortal() {
                               </>
                             )}
                             <span>•</span>
-                            <span className="font-mono text-[10px] text-slate-400">{exp.paidAt}</span>
+                            <span className="font-mono text-[10px] text-slate-400">
+                              {exp.paidAt?.includes('T')
+                                ? new Date(exp.paidAt).toLocaleString('en-IN', {
+                                    day: '2-digit',
+                                    month: 'short',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })
+                                : exp.paidAt}
+                            </span>
                           </div>
 
                           {exp.notes && (

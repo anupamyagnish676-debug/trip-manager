@@ -408,7 +408,11 @@ export function generateExpenseInvoicePdf(
   const managerName = getTripManagerName(trip);
   const financeManagerName = getFinanceManagerName(trip);
   const invoiceNumber = `INV-${(trip.inviteCode || 'TRIP').toUpperCase()}-${expense.id.slice(-6).toUpperCase()}`;
-  const date = expense.paidAt || new Date().toISOString().split('T')[0];
+  const date = expense.paidAt
+    ? expense.paidAt.includes('T')
+      ? new Date(expense.paidAt).toLocaleString()
+      : expense.paidAt
+    : new Date().toLocaleString();
   const currency = trip.currency || 'INR';
 
   // ── 1. Top Decorative Brand Bar ──
@@ -684,7 +688,7 @@ export function generateExpenseInvoicePdf(
     doc.setFontSize(7);
     doc.setTextColor(4, 120, 87);
     doc.text(
-      `Digitally signed & computer generated — does not require physical signatures.   •   Ref: ${invoiceNumber}`,
+      `Does not require physical signatures.   •   Ref: ${invoiceNumber}   •   Generated: ${new Date().toLocaleString()}`,
       margin + 5,
       y + 18.5
     );
@@ -1183,7 +1187,7 @@ export function generateOverallTripReportPdf(trip: Trip, viewerMember?: Member):
     doc.setFontSize(8);
     doc.setTextColor(15, 23, 42);
     doc.text(String(idx + 1), margin + 3, y + 4.8);
-    doc.text(exp.paidAt ? exp.paidAt.slice(5) : '—', margin + 10, y + 4.8);
+    doc.text(exp.paidAt ? exp.paidAt.slice(5, 10) : '—', margin + 10, y + 4.8);
 
     const isPersonal = isExpensePersonal(exp);
     const titleStr = isPersonal ? `[Personal] ${exp.title}` : exp.title;
