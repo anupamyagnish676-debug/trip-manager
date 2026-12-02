@@ -169,3 +169,35 @@ grant all on all sequences in schema public to anon, authenticated;
 
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on sequences to anon, authenticated;
+
+-- 7. Modern RAG Vector + Full-Text Hybrid Search (pgvector + tsvector + RRF)
+-- See supabase/rag_migration.sql for the complete standalone RAG migration.
+create extension if not exists vector;
+
+create table if not exists public.trip_documents (
+    id text primary key,
+    trip_id text not null references public.trips(id) on delete cascade,
+    source_type text not null,
+    source_id text not null,
+    chunk_index integer not null default 0,
+    title text,
+    content text not null,
+    content_hash text not null,
+    metadata jsonb not null default '{}'::jsonb,
+    is_private boolean not null default false,
+    owner_member_id text,
+    embedding vector(768),
+    fts tsvector generated always as (to_tsvector('english', coalesce(title, '') || ' ' || content)) stored,
+    created_at timestamptz default timezone('utc'::text, now()) not null,
+    updated_at timestamptz default timezone('utc'::text, now()) not null
+);
+
+create index if not exists idx_trip_documents_trip_id on public.trip_documents (trip_id);
+create index if not exists idx_trip_documents_source on public.trip_documents (trip_id, source_type, source_id);
+create index if not exists idx_trip_documents_fts on public.trip_documents using gin (fts);
+create index if not exists idx_trip_documents_embedding on public.trip_documents using hnsw (embedding vector_cosine_ops);
+
+alter table public.trip_documents enable row level security;
+drop policy if exists "Allow public all on trip_documents" on public.trip_documents;
+create policy "Allow public all on trip_documents" on public.trip_documents for all using (true) with check (true);
+grant all on public.trip_documents to anon, authenticated;

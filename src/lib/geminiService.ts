@@ -163,6 +163,8 @@ export interface TripFaqContextPayload {
 export async function askGeminiTripFaq(options: {
   question: string;
   tripContext: TripFaqContextPayload;
+  tripId?: string;
+  viewerMemberId?: string | null;
 }): Promise<string> {
   const response = await postToGeminiApi({
     action: 'trip_faq',

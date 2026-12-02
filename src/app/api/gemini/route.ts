@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { fetchTripFromSupabase } from '@/lib/tripService';
+import { syncTripToRagIndex } from '@/lib/rag/indexer';
+import { retrieveModernRagContext } from '@/lib/rag/retriever';
 
 interface GeminiRequestPayload {
   action: 'generate_itinerary' | 'what_next' | 'hidden_gems' | 'trip_wrapped' | 'chat' | 'trip_faq';
+  tripId?: string;
+  viewerMemberId?: string;
   destination?: string;
   tripName?: string;
   dayNumber?: number;
@@ -973,6 +978,41 @@ Keep replies friendly, practical, and direct with bullet points where useful.`;
 
       const langDetection = detectQuestionLanguage(q);
 
+      // ── Modern RAG Pipeline: Fetch live trip, incrementally index, & retrieve Hybrid RRF + Reranked chunks ──
+      let liveTrip = null;
+      if (body.tripId) {
+        try {
+          liveTrip = await fetchTripFromSupabase(body.tripId);
+          if (liveTrip && apiKey) {
+            // Non-blocking incremental SHA-256 index sync (only embeds changed chunks)
+            syncTripToRagIndex(liveTrip, apiKey).catch((err) =>
+              console.warn('Background RAG sync skipped:', err)
+            );
+          }
+        } catch {
+          // Proceed with tripContext if Supabase lookup fails
+        }
+      }
+
+      const ragResult = await retrieveModernRagContext({
+        query: q,
+        tripId: body.tripId,
+        viewerMemberId: body.viewerMemberId || null,
+        trip: liveTrip,
+        apiKey,
+        topK: 6,
+      });
+
+      const ragEvidenceBlock =
+        ragResult.chunks.length > 0
+          ? ragResult.chunks
+              .map(
+                (c, i) =>
+                  `[Evidence #${i + 1} | ${c.sourceType.toUpperCase()} | Score: ${(c.rerankScore || c.rrfScore).toFixed(4)}]\n${c.content}`
+              )
+              .join('\n\n')
+          : 'No matching vector/keyword chunks retrieved; rely on the structured summary below.';
+
       const systemInstruction = `You are the intelligent, observant 24/7 Group AI Concierge for "${tripName}" in ${destination}.
 You have direct, real-time access to the group's real portal data and real tickets:
 - Real IRCTC Train tickets, PDF files, PNRs, coach & berth allocations, stations, and timings
@@ -1038,6 +1078,9 @@ ${ctx?.itinerarySummary || 'No daily itinerary schedule added yet.'}
 EXPENSES & FINANCIAL LEDGER:
 ${ctx?.expensesSummary || 'No expenses logged yet.'}
 
+MODERN RAG RETRIEVED & RERANKED EVIDENCE (Query Rewritten: "${ragResult.rewrittenQuery}"):
+${ragEvidenceBlock}
+
 QUESTION ASKED BY TRIP MEMBER (ANONYMOUS):
 "${q}"
 
@@ -1049,7 +1092,16 @@ Format cleanly with Unicode bullets ("• ") and NO asterisks or stars.`;
         try {
           const result = await callGeminiApi(apiKey, prompt, systemInstruction, false);
           if (result && result.trim()) {
-            return NextResponse.json({ success: true, answer: result, text: result });
+            return NextResponse.json({
+              success: true,
+              answer: result,
+              text: result,
+              ragMeta: {
+                usedSupabaseHybrid: ragResult.usedSupabaseHybrid,
+                chunksUsed: ragResult.chunks.length,
+                rewrittenQuery: ragResult.rewrittenQuery,
+              },
+            });
           }
         } catch (apiErr: any) {
           console.warn('Gemini live trip_faq failed, using smart local fallback engine:', apiErr.message);

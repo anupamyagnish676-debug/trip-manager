@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Trip, TripFaqItem, Member } from '@/types';
+import { isExpensePersonal } from '@/lib/calculations';
 import {
   askGeminiTripFaq,
   TripFaqContextPayload,
@@ -31,7 +32,7 @@ const QUICK_PROMPTS = [
   { label: '🍽️ Food & Spots', query: 'What are the top local food spots, dhabas, and must-try dishes in Koraput?' },
 ];
 
-export function TripFaqHub({ trip, onUpdateTrip }: TripFaqHubProps) {
+export function TripFaqHub({ trip, onUpdateTrip, currentMember }: TripFaqHubProps) {
   const [questionInput, setQuestionInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -80,9 +81,13 @@ export function TripFaqHub({ trip, onUpdateTrip }: TripFaqHubProps) {
 
     const commuteSummary = [...tickets, cab].filter(Boolean).join('\n\n');
 
-    // 4. Expenses & Balances Summary
-    const totalSpend = trip.expenses.reduce((sum, e) => sum + e.amount, 0);
-    const recentBills = trip.expenses
+    // 4. Expenses & Balances Summary (strictly excludes other members' personal expenses)
+    const visibleExpenses = trip.expenses.filter((e) => {
+      if (!isExpensePersonal(e)) return true;
+      return e.paidBy === currentMember?.id || e.splits?.some((s) => s.memberId === currentMember?.id);
+    });
+    const totalSpend = visibleExpenses.reduce((sum, e) => sum + e.amount, 0);
+    const recentBills = visibleExpenses
       .slice(-10)
       .map((e) => {
         const payerName = trip.members.find((m) => m.id === e.paidBy)?.name || e.paidBy;
@@ -90,7 +95,7 @@ export function TripFaqHub({ trip, onUpdateTrip }: TripFaqHubProps) {
       })
       .join('\n');
 
-    const expensesSummary = `Total Spend: ${trip.currency || 'INR'} ${totalSpend} across ${trip.expenses.length} bills.
+    const expensesSummary = `Total Spend: ${trip.currency || 'INR'} ${totalSpend} across ${visibleExpenses.length} bills.
 All friends share expenses 100% equally at the end.
 Recent Bills:
 ${recentBills || '  No bills logged yet.'}`;
@@ -123,6 +128,8 @@ ${recentBills || '  No bills logged yet.'}`;
       const answer = await askGeminiTripFaq({
         question: q,
         tripContext,
+        tripId: trip.id,
+        viewerMemberId: currentMember?.id || null,
       });
 
       // Save anonymously into trip.faqs
