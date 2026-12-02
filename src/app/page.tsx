@@ -1010,22 +1010,25 @@ export default function TripFinancePortal() {
 
         {/* ── TAB 4: GROUP FRIENDS & BALANCES ── */}
         {activeTab === 'members' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
               <div>
-                <h3 className="text-lg font-black text-slate-900 dark:text-white">Trip Friends ({trip.members.length} Members)</h3>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                  Friends ({trip.members.length})
+                </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {isOrganizer
-                    ? 'Full group roster & net balances (Organizer Access)'
-                    : 'Trip friend list & receiving payment methods'}
+                    ? 'Roster, UPI details & individual balances'
+                    : 'Trip roster & receiving UPI details'}
                 </p>
               </div>
               {isOrganizer && (
                 <button
                   onClick={() => setIsGroupMembersOpen(true)}
-                  className="flex items-center gap-1.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-3.5 py-2 text-xs font-bold shadow-sm hover:opacity-90 transition-all touch-manipulation min-h-[36px]"
+                  className="flex items-center gap-1.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-3.5 py-2 text-xs font-semibold shadow-2xs hover:bg-slate-800 dark:hover:bg-slate-100 transition-colors touch-manipulation min-h-[38px]"
                 >
-                  <Users className="h-3.5 w-3.5" /> + Manage Friends & UPI
+                  <Users className="h-3.5 w-3.5" />
+                  <span>Manage Friends</span>
                 </button>
               )}
             </div>
@@ -1033,74 +1036,83 @@ export default function TripFinancePortal() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {trip.members.map((member) => {
                 const bal = balances.find((b) => b.member.id === member.id);
-                const net = bal?.netBalance || 0;
+                const rawNet = bal?.netBalance || 0;
+                const net = Math.abs(rawNet) <= 0.99 ? 0 : rawNet;
                 const isMe = member.id === currentMember?.id;
                 const canSeeFinancials = isOrganizer || isMe;
 
                 return (
                   <div
                     key={member.id}
-                    className={`flex items-center justify-between gap-3 rounded-2xl border p-4 shadow-sm bg-white dark:bg-slate-900 ${
+                    className={`rounded-2xl border p-4 shadow-2xs bg-white dark:bg-slate-900 transition-colors ${
                       isMe
-                        ? 'border-emerald-500/50 dark:border-emerald-500/40 ring-1 ring-emerald-500/20'
+                        ? 'border-emerald-500/50 dark:border-emerald-500/40'
                         : 'border-slate-200 dark:border-slate-800'
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className={`flex h-11 w-11 items-center justify-center rounded-2xl text-white font-black text-sm flex-shrink-0 shadow-sm ${member.avatarColor}`}>
-                        {member.name.slice(0, 2).toUpperCase()}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`flex h-10 w-10 items-center justify-center rounded-xl text-white font-bold text-xs shrink-0 ${member.avatarColor}`}>
+                          {member.name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h4 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                              {member.name}
+                            </h4>
+                            {isMe && (
+                              <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 text-[10px] font-semibold px-1.5 py-0.5">
+                                You
+                              </span>
+                            )}
+                          </div>
+                          <p className={`text-[11px] font-mono truncate mt-0.5 ${member.upiId ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-slate-400'}`}>
+                            {member.upiId || 'No UPI ID set'}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <h4 className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
-                            {member.name}
-                          </h4>
-                          {isMe && (
-                            <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[9px] font-bold px-1.5 py-0.2">
-                              You
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          <p className={`text-[11px] font-mono truncate ${member.upiId ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}`}>
-                            {member.upiId || 'No UPI ID'}
-                          </p>
-                          {(isOrganizer || isMe) && (
-                            <button
-                              type="button"
-                              onClick={() => setIsGroupMembersOpen(true)}
-                              className="text-[10px] text-sky-500 hover:text-sky-400 font-semibold underline"
-                            >
-                              {member.upiId ? (isMe ? 'Edit My UPI' : 'Edit') : (isMe ? 'Set My UPI' : 'Set UPI')}
-                            </button>
-                          )}
-                        </div>
-                        {canSeeFinancials && (
-                          <p className="text-[10px] text-slate-500 mt-0.5">
-                            Paid: {formatMoney(bal?.totalDirectPaid || 0, trip.currency)}
-                          </p>
+
+                      <div className="text-right shrink-0">
+                        {canSeeFinancials ? (
+                          <>
+                            <p className={`text-xs sm:text-sm font-bold tabular-nums ${
+                              net > 0 ? 'text-emerald-600 dark:text-emerald-400' : net < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'
+                            }`}>
+                              {net > 0 ? `+${formatMoney(net, trip.currency)}` : net < 0 ? `-${formatMoney(Math.abs(net), trip.currency)}` : 'Settled'}
+                            </p>
+                            <p className="text-[10px] text-slate-400">
+                              {net > 0 ? 'gets back' : net < 0 ? 'owes' : 'even'}
+                            </p>
+                          </>
+                        ) : (
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md">
+                            Member
+                          </span>
                         )}
                       </div>
                     </div>
 
-                    <div className="text-right flex-shrink-0">
-                      {canSeeFinancials ? (
-                        <>
-                          <p className={`text-xs font-black ${
-                            net > 0 ? 'text-emerald-600 dark:text-emerald-400' : net < 0 ? 'text-rose-500' : 'text-slate-400'
-                          }`}>
-                            {net > 0 ? `+${formatMoney(net, trip.currency)}` : net < 0 ? `-${formatMoney(Math.abs(net), trip.currency)}` : 'Settled'}
-                          </p>
-                          <p className="text-[10px] text-slate-400">
-                            {net > 0 ? 'is owed' : net < 0 ? 'owes' : 'balanced'}
-                          </p>
-                        </>
-                      ) : (
-                        <span className="text-[10px] text-slate-400 font-medium bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-lg">
-                          Friend
-                        </span>
-                      )}
-                    </div>
+                    {(canSeeFinancials || isOrganizer || isMe) && (
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[11px]">
+                        {canSeeFinancials ? (
+                          <span className="text-slate-500 dark:text-slate-400">
+                            Paid: <strong className="text-slate-800 dark:text-slate-200 tabular-nums">{formatMoney(bal?.totalDirectPaid || 0, trip.currency)}</strong>
+                          </span>
+                        ) : (
+                          <span />
+                        )}
+
+                        {(isOrganizer || isMe) && (
+                          <button
+                            type="button"
+                            onClick={() => setIsGroupMembersOpen(true)}
+                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-750 min-h-[30px] touch-manipulation"
+                          >
+                            {member.upiId ? (isMe ? 'Edit UPI' : 'Edit') : (isMe ? 'Set My UPI' : 'Set UPI')}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}

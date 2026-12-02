@@ -215,58 +215,49 @@ export function LoginScreen({ trip, onLoggedIn, onUpdateTrip, onSelectTrip }: Lo
   const currencySymbol = getCurrencySymbol(trip.currency);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 flex items-center justify-center p-3 sm:p-4 py-6 sm:py-10">
+    <div className="min-h-[100dvh] bg-slate-950 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950/40 via-slate-950 to-slate-950 flex items-center justify-center px-3.5 py-6 sm:p-6">
       <div className="w-full max-w-md">
         {/* Brand Header */}
         <div className="text-center mb-5">
           {mode === 'login' ? (
             <>
-              <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl sm:rounded-3xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white shadow-2xl text-xl sm:text-2xl font-black mb-2.5">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 shadow-sm text-xl font-bold mb-3">
                 {currencySymbol}
               </div>
-              <div className="inline-block rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-0.5 text-[11px] font-bold text-emerald-300 mb-2">
-                Trip Expense & Split Portal
-              </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">{trip.name}</h1>
-              <p className="text-xs text-slate-400 mt-1 flex items-center justify-center gap-1.5 flex-wrap px-2">
-                <MapPin className="h-3 w-3 text-emerald-400 flex-shrink-0" />
+              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">{trip.name}</h1>
+              <p className="text-xs text-slate-400 mt-1.5 flex items-center justify-center gap-1.5 flex-wrap px-2">
+                <MapPin className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                 <span>{trip.destination}</span>
                 <span>•</span>
-                <span>Currency: {trip.currency || 'INR'} ({currencySymbol})</span>
+                <span>{trip.currency || 'INR'}</span>
                 <span>•</span>
                 <span>{trip.members.length} Member{trip.members.length === 1 ? '' : 's'}</span>
               </p>
               {trip.inviteCode && (
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-800/80 border border-slate-700/80 px-2.5 py-0.5 text-[10px] text-slate-300 font-mono">
-                  <span>Trip Code:</span>
+                <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 border border-slate-800 px-2.5 py-1 text-[11px] text-slate-400 font-mono">
+                  <span>Code:</span>
                   <strong className="text-emerald-400">{trip.inviteCode}</strong>
                 </div>
               )}
             </>
           ) : mode === 'create_trip' ? (
             <>
-              <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl sm:rounded-3xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white shadow-2xl text-xl sm:text-2xl font-black mb-2.5">
-                <Sparkles className="h-6 w-6 sm:h-7 sm:w-7 text-white" />
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 shadow-sm mb-3">
+                <Sparkles className="h-5 w-5" />
               </div>
-              <div className="inline-block rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-0.5 text-[11px] font-bold text-emerald-300 mb-2">
-                Trip Expense & Split Portal
-              </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">Create a New Trip</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Create a New Trip</h1>
               <p className="text-xs text-slate-400 mt-1 px-3">
-                For friends, families, vacations, and remote team offsites worldwide.
+                Set up shared bills, itinerary, and UPI settlements in seconds.
               </p>
             </>
           ) : (
             <>
-              <div className="inline-flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl sm:rounded-3xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white shadow-2xl text-xl sm:text-2xl font-black mb-2.5">
-                <Compass className="h-6 w-6 sm:h-7 sm:w-7 text-white" />
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 shadow-sm mb-3">
+                <Compass className="h-5 w-5" />
               </div>
-              <div className="inline-block rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-0.5 text-[11px] font-bold text-emerald-300 mb-2">
-                Trip Expense & Split Portal
-              </div>
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">Enter Trip Code</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Enter Trip Code</h1>
               <p className="text-xs text-slate-400 mt-1 px-3">
-                Enter your 6-character code (e.g. ODISHA71) to open your group trip.
+                Enter your 6-character code (e.g. ODISHA71) to access your trip.
               </p>
             </>
           )}
@@ -522,24 +513,24 @@ export function LoginScreen({ trip, onLoggedIn, onUpdateTrip, onSelectTrip }: Lo
 
         {/* ── STEP 2: MEMBER SIGN IN ── */}
         {mode === 'login' && (
-          <div className="rounded-3xl bg-slate-900/90 backdrop-blur-xl border border-slate-800 p-4 sm:p-6 shadow-2xl space-y-5">
+          <div className="rounded-2xl sm:rounded-3xl bg-slate-900/95 backdrop-blur-xl border border-slate-800 p-4 sm:p-6 shadow-2xl space-y-5">
             <div className="border-b border-slate-800 pb-3">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
                 <Lock className="h-4 w-4 text-emerald-400" />
                 Member Sign In
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Enter your Login ID and Password provided by your Trip Manager.
+                Tap your profile and enter your password.
               </p>
             </div>
 
             {/* Quick Profile Selection */}
             {trip.members && trip.members.length > 0 && (
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-400 block">
+              <div className="space-y-2">
+                <label className="text-[11px] font-semibold text-slate-400 block">
                   Select your profile:
                 </label>
-                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+                <div className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-0.5">
                   {trip.members.map((m) => {
                     const isSelected = loginId.toLowerCase() === (m.loginId || '').toLowerCase();
                     return (
@@ -550,16 +541,16 @@ export function LoginScreen({ trip, onLoggedIn, onUpdateTrip, onSelectTrip }: Lo
                           setLoginId(m.loginId || m.name.toLowerCase().replace(/\s+/g, ''));
                           setErrorMsg('');
                         }}
-                        className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold border transition-all touch-manipulation min-h-[34px] ${
+                        className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold border transition-all touch-manipulation min-h-[42px] text-left ${
                           isSelected
-                            ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
-                            : 'bg-slate-800/80 hover:bg-slate-750 text-slate-300 border-slate-700/60'
+                            ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
+                            : 'bg-slate-800/70 hover:bg-slate-800 text-slate-200 border-slate-700/70'
                         }`}
                       >
-                        <span className={`h-5 w-5 rounded-lg flex items-center justify-center text-[10px] font-bold text-white ${m.avatarColor}`}>
+                        <span className={`h-6 w-6 rounded-lg flex items-center justify-center text-[10px] font-bold text-white shrink-0 ${m.avatarColor}`}>
                           {m.name.slice(0, 2).toUpperCase()}
                         </span>
-                        <span>{m.name}</span>
+                        <span className="truncate">{m.name}</span>
                       </button>
                     );
                   })}
@@ -570,26 +561,27 @@ export function LoginScreen({ trip, onLoggedIn, onUpdateTrip, onSelectTrip }: Lo
             <form onSubmit={handleLogin} className="space-y-4">
               {/* Login ID Input */}
               <div>
-                <label className="text-xs font-semibold text-slate-300 block mb-1">
+                <label className="text-xs font-semibold text-slate-300 block mb-1.5">
                   Login ID / Username
                 </label>
                 <input
                   type="text"
                   autoCapitalize="none"
+                  autoCorrect="off"
                   value={loginId}
                   onChange={(e) => setLoginId(e.target.value)}
                   placeholder="e.g. your login ID"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base sm:text-sm font-medium text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base sm:text-sm font-medium text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-[44px]"
                 />
               </div>
 
               {/* Password Input */}
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-semibold text-slate-300">
                     Password
                   </label>
-                  <span className="text-[10px] text-slate-500">Your account password</span>
+                  <span className="text-[10px] text-slate-500">Account password</span>
                 </div>
                 <div className="relative">
                   <input
@@ -597,12 +589,13 @@ export function LoginScreen({ trip, onLoggedIn, onUpdateTrip, onSelectTrip }: Lo
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base sm:text-sm font-medium text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 pl-3.5 pr-12 py-2.5 text-base sm:text-sm font-medium text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 min-h-[44px]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 p-1"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-200 hover:bg-slate-800 touch-manipulation"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -612,7 +605,7 @@ export function LoginScreen({ trip, onLoggedIn, onUpdateTrip, onSelectTrip }: Lo
               {/* Error Message */}
               {errorMsg && (
                 <div className="rounded-xl bg-rose-950/60 border border-rose-800/80 p-3 flex items-start gap-2.5 text-xs text-rose-300 animate-in fade-in">
-                  <AlertCircle className="h-4 w-4 text-rose-400 flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
                   <span>{errorMsg}</span>
                 </div>
               )}
@@ -620,18 +613,17 @@ export function LoginScreen({ trip, onLoggedIn, onUpdateTrip, onSelectTrip }: Lo
               {/* Submit Button */}
               <button
                 type="submit"
-                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 py-3 text-sm font-bold text-white shadow-lg transition-all active:scale-98 min-h-[44px] touch-manipulation"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 py-3 text-sm font-semibold text-white shadow-md transition-all active:scale-98 min-h-[48px] touch-manipulation"
               >
                 <LogIn className="h-4 w-4" />
-                Sign In to Portal
+                <span>Sign In to Portal</span>
               </button>
             </form>
 
             {/* Privacy Footnote */}
-            <div className="text-center pt-2 border-t border-slate-800/80">
-              <p className="text-[10px] text-slate-500 leading-tight">
-                🔒 Live group expense tracking with instant UPI settlement for all friends.
-              </p>
+            <div className="text-center pt-2 border-t border-slate-800/80 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
+              <Lock className="h-3 w-3 shrink-0" />
+              <span>Private trip portal with instant UPI settlement</span>
             </div>
           </div>
         )}
