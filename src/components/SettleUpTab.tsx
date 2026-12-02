@@ -307,9 +307,9 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {visibleBalances.map((b) => {
-            const isOwed = b.netBalance > 0;
-            const isDebt = b.netBalance < 0;
             const isZero = Math.abs(b.netBalance) <= 0.99;
+            const isOwed = !isZero && b.netBalance > 0.99;
+            const isDebt = !isZero && b.netBalance < -0.99;
             const isMe = b.member.id === currentMember?.id;
 
             return (

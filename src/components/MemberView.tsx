@@ -111,7 +111,8 @@ export function MemberView({
     return true;
   });
 
-  const net = myBalance?.netBalance || 0;
+  const rawNet = myBalance?.netBalance || 0;
+  const net = Math.abs(rawNet) <= 0.99 ? 0 : rawNet;
 
   const handleMarkSettlementPaid = (transfer: SettlementTransfer) => {
     // Only the entitled receiver can confirm payment
