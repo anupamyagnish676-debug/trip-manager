@@ -197,6 +197,7 @@ export function buildTripRagDocuments(trip: Trip): RagDocumentInput[] {
         `Arrival: ${tk.arrivalStation} at ${tk.arrivalTime || 'N/A'}`,
         `Seat / Coach / Berth Info: ${tk.seatsOrBerths || 'N/A'}`,
         tk.ticketPdfName ? `Attached PDF File: ${tk.ticketPdfName}` : '',
+        tk.extractedText ? `\n--- EXTRACTED TICKET DOCUMENT CONTENT ---\n${tk.extractedText}` : '',
       ]
         .filter(Boolean)
         .join('\n'),
@@ -224,6 +225,7 @@ export function buildTripRagDocuments(trip: Trip): RagDocumentInput[] {
         `Reception Phone: ${h.contactPhone || 'N/A'}`,
         h.voucherPdfName ? `Voucher File: ${h.voucherPdfName}` : '',
         h.notes ? `Notes: ${h.notes}` : '',
+        h.extractedText ? `\n--- EXTRACTED HOTEL VOUCHER CONTENT ---\n${h.extractedText}` : '',
       ]
         .filter(Boolean)
         .join('\n'),

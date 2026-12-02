@@ -107,3 +107,27 @@ export async function triggerDocumentDownload(url: string, fileName: string): Pr
   a.click();
   document.body.removeChild(a);
 }
+
+/**
+ * Extracts readable text from an uploaded PDF or voucher image via `/api/rag/extract-pdf`
+ * so Modern RAG can index full ticket/voucher contents.
+ */
+export async function extractDocumentTextForRag(
+  dataUrlOrUrl: string,
+  fileName?: string
+): Promise<string | undefined> {
+  if (!dataUrlOrUrl) return undefined;
+  try {
+    const res = await fetch('/api/rag/extract-pdf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataUrlOrUrl, fileName }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) return undefined;
+    const data = await res.json();
+    return data?.text ? String(data.text) : undefined;
+  } catch {
+    return undefined;
+  }
+}

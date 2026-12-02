@@ -179,6 +179,7 @@ export interface TransportTicket {
   liveStatusUrl?: string;
   ticketPdfUrl?: string; // Base64 data URL or external link for ticket PDF
   ticketPdfName?: string; // e.g. "Train_Ticket_Talcher.pdf"
+  extractedText?: string; // Full extracted PDF text for Modern RAG search
 }
 
 export interface CabRentalLogistics {
@@ -209,6 +210,7 @@ export interface HotelBooking {
   notes?: string; // e.g. "Complimentary breakfast included, ID proof required"
   voucherPdfUrl?: string; // Base64 data URL or external link for booking voucher / bill PDF/image
   voucherPdfName?: string; // e.g. "Deomali_Resort_Voucher.pdf"
+  extractedText?: string; // Full extracted voucher text for Modern RAG search
 }
 
 // ── Trip Hub Module 2c: Anonymous Group AI FAQ & Knowledge Board ──

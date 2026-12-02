@@ -56,7 +56,7 @@ import { HotelBookingsSection } from './hub/HotelBookingsSection';
 import { TripFaqHub } from './hub/TripFaqHub';
 import { ActionDrawer } from './hub/ActionDrawer';
 import { saveDocument, getDocument } from '@/lib/documentStorage';
-import { uploadTripDocumentToCloud, triggerDocumentDownload } from '@/lib/storageService';
+import { uploadTripDocumentToCloud, triggerDocumentDownload, extractDocumentTextForRag } from '@/lib/storageService';
 
 interface TripHubTabProps {
   trip: Trip;
@@ -519,18 +519,21 @@ export function TripHubTab({
 
     const ticketId = `tkt-${Date.now()}`;
     let finalPdfUrl = newTicketPdfUrl;
+    let extractedText: string | undefined;
 
     if (newTicketPdfUrl) {
       saveDocument(`tkt_doc_${ticketId}`, newTicketPdfUrl).catch(() => {});
-      const cloudUrl = await uploadTripDocumentToCloud({
-        tripId: trip.id,
-        docId: `tkt_${ticketId}`,
-        dataUrlOrFile: newTicketPdfUrl,
-        fileName: newTicketPdfName || `${newTicketTitle.trim()}.pdf`,
-      });
-      if (cloudUrl) {
-        finalPdfUrl = cloudUrl;
-      }
+      const [cloudUrl, pdfText] = await Promise.all([
+        uploadTripDocumentToCloud({
+          tripId: trip.id,
+          docId: `tkt_${ticketId}`,
+          dataUrlOrFile: newTicketPdfUrl,
+          fileName: newTicketPdfName || `${newTicketTitle.trim()}.pdf`,
+        }),
+        extractDocumentTextForRag(newTicketPdfUrl, newTicketPdfName),
+      ]);
+      if (cloudUrl) finalPdfUrl = cloudUrl;
+      extractedText = pdfText;
     }
 
     const newTicket: TransportTicket = {
@@ -546,6 +549,7 @@ export function TripHubTab({
       liveStatusUrl: newTicketLiveUrl.trim() || undefined,
       ticketPdfUrl: finalPdfUrl,
       ticketPdfName: newTicketPdfName,
+      extractedText,
     };
 
     const updated = [...transportTickets, newTicket];
@@ -586,17 +590,20 @@ export function TripHubTab({
     if (!editTicketTitle.trim() || !editTicketDepStation.trim()) return;
 
     let finalPdfUrl = editTicketPdfUrl;
-    if (editTicketPdfUrl) {
+    let extractedText = editingTicket.extractedText;
+    if (editTicketPdfUrl && editTicketPdfUrl !== editingTicket.ticketPdfUrl) {
       saveDocument(`tkt_doc_${editingTicket.id}`, editTicketPdfUrl).catch(() => {});
-      const cloudUrl = await uploadTripDocumentToCloud({
-        tripId: trip.id,
-        docId: `tkt_${editingTicket.id}`,
-        dataUrlOrFile: editTicketPdfUrl,
-        fileName: editTicketPdfName || `${editTicketTitle.trim()}.pdf`,
-      });
-      if (cloudUrl) {
-        finalPdfUrl = cloudUrl;
-      }
+      const [cloudUrl, pdfText] = await Promise.all([
+        uploadTripDocumentToCloud({
+          tripId: trip.id,
+          docId: `tkt_${editingTicket.id}`,
+          dataUrlOrFile: editTicketPdfUrl,
+          fileName: editTicketPdfName || `${editTicketTitle.trim()}.pdf`,
+        }),
+        extractDocumentTextForRag(editTicketPdfUrl, editTicketPdfName),
+      ]);
+      if (cloudUrl) finalPdfUrl = cloudUrl;
+      if (pdfText) extractedText = pdfText;
     }
 
     const updated = transportTickets.map((t) => {
@@ -614,6 +621,7 @@ export function TripHubTab({
         liveStatusUrl: editTicketLiveUrl.trim() || undefined,
         ticketPdfUrl: finalPdfUrl,
         ticketPdfName: editTicketPdfName,
+        extractedText,
       };
     });
 

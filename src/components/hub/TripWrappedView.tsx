@@ -288,89 +288,199 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
     });
 
     const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
     const margin = 16;
+    const contentWidth = pageWidth - margin * 2;
 
+    const sanitizePdfText = (str: string): string => {
+      return (str || '')
+        .replace(/₹/g, 'Rs. ')
+        .replace(/[“”]/g, '"')
+        .replace(/[‘’]/g, "'")
+        .replace(/[—–]/g, '-')
+        .replace(/•/g, '-')
+        .replace(/[^\x20-\x7E\n]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    };
+
+    const safeMoney = (amt: number): string => {
+      const curr = trip.currency || 'INR';
+      const prefix = curr === 'INR' ? 'Rs. ' : `${curr} `;
+      return `${prefix}${Math.round(amt).toLocaleString('en-IN')}`;
+    };
+
+    let y = 0;
+    const ensureSpace = (neededMm: number) => {
+      if (y + neededMm > pageHeight - 22) {
+        doc.addPage();
+        y = 20;
+      }
+    };
+
+    // ── Header Banner ──
     doc.setFillColor(15, 23, 42); // slate-900
-    doc.rect(0, 0, pageWidth, 55, 'F');
-
-    doc.setTextColor(245, 158, 11); // amber-500
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(22);
-    doc.text(`${trip.name} - WRAPPED`, margin, 24);
+    doc.rect(0, 0, pageWidth, 42, 'F');
+    doc.setFillColor(16, 185, 129); // emerald-500 accent bar
+    doc.rect(0, 42, pageWidth, 2, 'F');
 
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(18);
+    doc.text(sanitizePdfText(`${trip.name} - TRIP WRAPPED`), margin, 18);
+
+    doc.setTextColor(148, 163, 184);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Destination: ${trip.destination} | Group Vibe: ${geminiStory?.vibeTitle || 'Trip Story'}`, margin, 34);
-    doc.text(`Official AI Storyteller Summary by Google Gemini`, margin, 42);
+    doc.setFontSize(9.5);
+    const vibeLabel = sanitizePdfText(geminiStory?.vibeTitle || 'Trip Story & Financial Summary');
+    doc.text(sanitizePdfText(`Destination: ${trip.destination}  |  ${vibeLabel}`), margin, 27);
+    doc.text(`Generated: ${new Date().toLocaleDateString('en-IN')}  |  ${trip.members.length} Friends  |  ${trip.expenses.length} Bills`, margin, 34);
 
-    let y = 70;
+    y = 54;
 
+    // ── Key Metrics Row (3 Cards) ──
+    const cardGap = 4;
+    const cardW = (contentWidth - cardGap * 2) / 3;
+    const metrics = [
+      { label: 'TOTAL GROUP SPEND', value: safeMoney(totalSpend) },
+      { label: 'EQUAL SHARE / FRIEND', value: safeMoney(avgPerPerson) },
+      { label: 'TOP CATEGORY', value: `${topCategory.toUpperCase()} (${topCatPct}%)` },
+    ];
+
+    metrics.forEach((m, idx) => {
+      const x = margin + idx * (cardW + cardGap);
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(226, 232, 240);
+      doc.roundedRect(x, y, cardW, 20, 2, 2, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(100, 116, 139);
+      doc.text(m.label, x + 4, y + 7);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(15, 23, 42);
+      doc.text(sanitizePdfText(m.value), x + 4, y + 15);
+    });
+
+    y += 28;
+
+    // ── Section 1: Story & Spending Narrative ──
+    ensureSpace(18);
     doc.setTextColor(15, 23, 42);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
-    doc.text('1. Group Spending Narrative', margin, y);
-    y += 8;
-
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(12);
+    doc.text('1. Trip Story & Highlights', margin, y);
+    y += 6;
 
     if (geminiStory) {
-      doc.setFont('helvetica', 'bold');
-      doc.text(`"${geminiStory.catchphrase}"`, margin + 4, y);
-      y += 8;
-      doc.setFont('helvetica', 'normal');
-      geminiStory.chapters.forEach((ch) => {
+      if (geminiStory.catchphrase) {
+        ensureSpace(12);
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(10);
+        doc.setTextColor(71, 85, 105);
+        const catchLines = doc.splitTextToSize(sanitizePdfText(`"${geminiStory.catchphrase}"`), contentWidth);
+        doc.text(catchLines, margin, y);
+        y += catchLines.length * 5 + 4;
+      }
+
+      geminiStory.chapters.forEach((ch, idx) => {
+        const cleanTitle = sanitizePdfText(`${idx + 1}. ${ch.title}`);
+        const cleanStory = sanitizePdfText(ch.story);
+        const storyLines = doc.splitTextToSize(cleanStory, contentWidth - 8);
+        const blockHeight = 7 + storyLines.length * 4.8 + 4;
+
+        ensureSpace(blockHeight);
+
+        doc.setFillColor(16, 185, 129);
+        doc.rect(margin, y - 3.5, 1.5, blockHeight - 2, 'F');
+
         doc.setFont('helvetica', 'bold');
-        doc.text(`• ${ch.title}`, margin + 4, y);
-        y += 6;
+        doc.setFontSize(10);
+        doc.setTextColor(15, 23, 42);
+        doc.text(cleanTitle, margin + 5, y);
+        y += 5.5;
+
         doc.setFont('helvetica', 'normal');
-        const splitText = doc.splitTextToSize(ch.story, pageWidth - margin * 2 - 8);
-        doc.text(splitText, margin + 6, y);
-        y += splitText.length * 5 + 4;
+        doc.setFontSize(9.5);
+        doc.setTextColor(51, 65, 85);
+        doc.text(storyLines, margin + 5, y);
+        y += storyLines.length * 4.8 + 4;
       });
     } else {
-      standardChapter1.forEach((line) => {
-        const clean = line.replace(/[^a-zA-Z0-9\s₹%.,()\-:]/g, '');
-        doc.text(`• ${clean}`, margin + 4, y);
-        y += 6.5;
+      [...standardChapter1, ...standardChapter2].forEach((line) => {
+        const cleanLine = sanitizePdfText(line);
+        if (!cleanLine) return;
+        const wrapped = doc.splitTextToSize(`- ${cleanLine}`, contentWidth - 4);
+        ensureSpace(wrapped.length * 5 + 2);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        doc.setTextColor(51, 65, 85);
+        doc.text(wrapped, margin + 2, y);
+        y += wrapped.length * 5 + 2.5;
       });
     }
 
-    y += 6;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(14);
-    doc.text('2. Financial Breakdown', margin, y);
-    y += 8;
+    y += 4;
 
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Total Group Spend: ${formatMoney(totalSpend, trip.currency)}`, margin + 4, y);
-    y += 6;
-    doc.text(`Average Share Per Person: ${formatMoney(avgPerPerson, trip.currency)}`, margin + 4, y);
-    y += 6;
-    doc.text(`Top Cash Frontline: ${topSpender?.name} (${formatMoney(maxSpent, trip.currency)})`, margin + 4, y);
-    y += 8;
-
+    // ── Section 2: Member Awards & Superlatives ──
     if (geminiStory?.memberSuperlatives && geminiStory.memberSuperlatives.length > 0) {
+      ensureSpace(16);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(14);
-      doc.text('3. Gemini Member Superlatives', margin, y);
-      y += 8;
+      doc.setFontSize(12);
+      doc.setTextColor(15, 23, 42);
+      doc.text('2. Member Travel Awards', margin, y);
+      y += 7;
 
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
       geminiStory.memberSuperlatives.forEach((m) => {
-        doc.text(`• ${m.memberName} - "${m.awardTitle}": ${m.reason}`, margin + 4, y);
-        y += 6;
+        const headerLine = sanitizePdfText(`${m.memberName} - ${m.awardTitle}`);
+        const reasonLines = doc.splitTextToSize(sanitizePdfText(m.reason), contentWidth - 8);
+        const boxHeight = 8 + reasonLines.length * 4.5 + 4;
+
+        ensureSpace(boxHeight + 3);
+
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(226, 232, 240);
+        doc.roundedRect(margin, y - 4, contentWidth, boxHeight, 2, 2, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(headerLine, margin + 4, y + 1);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.8);
+        doc.setTextColor(71, 85, 105);
+        doc.text(reasonLines, margin + 4, y + 6.5);
+
+        y += boxHeight + 3;
       });
     }
 
-    doc.setFontSize(9);
-    doc.setTextColor(148, 163, 184);
-    doc.text(`Generated with Google Gemini AI on ${new Date().toLocaleDateString()}`, margin, 280);
+    // ── Page Footers ──
+    const totalPages = doc.getNumberOfPages();
+    for (let p = 1; p <= totalPages; p++) {
+      doc.setPage(p);
+      doc.setDrawColor(226, 232, 240);
+      doc.line(margin, pageHeight - 14, pageWidth - margin, pageHeight - 14);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text(
+        sanitizePdfText(`${trip.name} • Trip Wrapped Summary`),
+        margin,
+        pageHeight - 9
+      );
+      doc.text(
+        `Page ${p} of ${totalPages}`,
+        pageWidth - margin,
+        pageHeight - 9,
+        { align: 'right' }
+      );
+    }
 
-    doc.save(`${trip.name.replace(/\s+/g, '_')}_Gemini_Wrapped_Story.pdf`);
+    doc.save(`${trip.name.replace(/\s+/g, '_')}_Wrapped_Story.pdf`);
   };
 
   return (

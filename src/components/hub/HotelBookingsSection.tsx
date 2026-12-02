@@ -25,7 +25,7 @@ import {
 import { HotelBooking } from '@/types';
 import { formatMoney } from '@/lib/currency';
 import { saveDocument, getDocument } from '@/lib/documentStorage';
-import { uploadTripDocumentToCloud } from '@/lib/storageService';
+import { uploadTripDocumentToCloud, extractDocumentTextForRag } from '@/lib/storageService';
 
 interface HotelBookingsSectionProps {
   tripId?: string;
@@ -151,18 +151,21 @@ export function HotelBookingsSection({
 
     const hotelId = editingHotel ? editingHotel.id : `hotel-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
     let finalVoucherUrl = voucherUrl;
+    let extractedText = editingHotel?.extractedText;
 
-    if (voucherUrl) {
+    if (voucherUrl && voucherUrl !== editingHotel?.voucherPdfUrl) {
       saveDocument(`hotel_doc_${hotelId}`, voucherUrl).catch(() => {});
-      const cloudUrl = await uploadTripDocumentToCloud({
-        tripId,
-        docId: `hotel_${hotelId}`,
-        dataUrlOrFile: voucherUrl,
-        fileName: voucherName || `${hotelName.trim()}_Voucher.pdf`,
-      });
-      if (cloudUrl) {
-        finalVoucherUrl = cloudUrl;
-      }
+      const [cloudUrl, pdfText] = await Promise.all([
+        uploadTripDocumentToCloud({
+          tripId,
+          docId: `hotel_${hotelId}`,
+          dataUrlOrFile: voucherUrl,
+          fileName: voucherName || `${hotelName.trim()}_Voucher.pdf`,
+        }),
+        extractDocumentTextForRag(voucherUrl, voucherName),
+      ]);
+      if (cloudUrl) finalVoucherUrl = cloudUrl;
+      if (pdfText) extractedText = pdfText;
     }
 
     const payload: HotelBooking = {
@@ -182,6 +185,7 @@ export function HotelBookingsSection({
       notes: notes.trim() || undefined,
       voucherPdfUrl: finalVoucherUrl,
       voucherPdfName: voucherName,
+      extractedText,
     };
 
     let updated: HotelBooking[];
