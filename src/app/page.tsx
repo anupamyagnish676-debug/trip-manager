@@ -804,28 +804,32 @@ export default function TripFinancePortal() {
         {/* ── TAB 2: TRIP BILLS & EXPENSE FEED ── */}
         {activeTab === 'expenses' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-2">
+            {/* Clean Header */}
+            <div className="flex items-center justify-between flex-wrap gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
               <div>
-                <h3 className="text-lg font-black text-slate-900 dark:text-white">Trip Expense Feed</h3>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                  Trip Bills
+                </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Shared group spend: <strong className="text-slate-900 dark:text-white">{formatMoney(totalGroupSpend, trip.currency)}</strong>
+                  Shared: <span className="font-semibold text-slate-800 dark:text-slate-200">{formatMoney(totalGroupSpend, trip.currency)}</span>
                   {myPersonalSpend > 0 && (
-                    <span className="text-[11px] text-slate-400 ml-1">
-                      • Your private spend: <strong className="text-purple-600 dark:text-purple-400 font-bold">{formatMoney(myPersonalSpend, trip.currency)}</strong>
+                    <span>
+                      {' '}• Personal: <span className="font-semibold text-purple-600 dark:text-purple-400">{formatMoney(myPersonalSpend, trip.currency)}</span>
                     </span>
-                  )} ({visibleExpenses.length} bills visible to you)
+                  )}{' '}
+                  • {visibleExpenses.length} {visibleExpenses.length === 1 ? 'bill' : 'bills'}
                 </p>
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
                 {visibleExpenses.length > 0 && (
                   <button
                     type="button"
                     onClick={() => downloadOverallTripReport(trip, currentMember || undefined)}
-                    className="flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 px-3.5 py-2 text-xs font-bold shadow-sm transition-all active:scale-95 touch-manipulation min-h-[36px]"
-                    title="Download consolidated PDF statement of overall trip expenses and bills"
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 px-3 py-2 text-xs font-semibold shadow-2xs transition-colors touch-manipulation min-h-[38px]"
+                    title="Download consolidated PDF statement of trip bills"
                   >
-                    <Download className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>Download Overall Bills</span>
+                    <Download className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                    <span className="hidden sm:inline">Export PDF</span>
                   </button>
                 )}
 
@@ -834,14 +838,16 @@ export default function TripFinancePortal() {
                     setEditingExpense(null);
                     setIsAddExpenseOpen(true);
                   }}
-                  className="flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-bold shadow-sm transition-all active:scale-95 touch-manipulation min-h-[36px]"
+                  className="flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 px-3.5 py-2 text-xs font-semibold shadow-2xs transition-colors touch-manipulation min-h-[38px]"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Add Bill
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Bill</span>
                 </button>
               </div>
             </div>
 
-            <div className="space-y-3">
+            {/* Clean Ledger List */}
+            <div className="space-y-2.5">
               {visibleExpenses.map((exp) => {
                 const isPersonal = isExpensePersonal(exp);
                 const payer = trip.members.find((m) => m.id === exp.paidBy) || { name: 'Friend', avatarColor: 'bg-slate-600' };
@@ -851,121 +857,140 @@ export default function TripFinancePortal() {
                 return (
                   <div
                     key={exp.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md transition-all dark:border-slate-800 dark:bg-slate-900"
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
                   >
-                    <div className="flex items-center gap-3.5">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-2xl dark:bg-slate-800 shadow-inner flex-shrink-0">
-                        {CATEGORY_ICONS[exp.category] || '💸'}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">{exp.title}</h4>
-                          {isPersonal && (
-                            <span className="rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800 px-2 py-0.5 text-[10px] font-bold">
-                              👤 Personal Expense
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 text-lg shrink-0 mt-0.5">
+                          {CATEGORY_ICONS[exp.category] || '💸'}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                              {exp.title}
+                            </h4>
+                            {isPersonal && (
+                              <span className="rounded-md bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800 px-1.5 py-0.5 text-[10px] font-semibold">
+                                Personal
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                            <span>
+                              Paid by{' '}
+                              <span className={isMyPayment ? 'font-semibold text-slate-800 dark:text-slate-200' : 'font-medium text-slate-700 dark:text-slate-300'}>
+                                {isMyPayment ? 'You' : payer.name}
+                              </span>
                             </span>
+                            <span>•</span>
+                            {isPersonal ? (
+                              <span className="text-purple-600 dark:text-purple-400 font-medium">Private solo spend</span>
+                            ) : (
+                              <>
+                                <span>{exp.splits.length} split</span>
+                                {myShare && (
+                                  <>
+                                    <span>•</span>
+                                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                      Your share {formatMoney(myShare.amount, trip.currency)}
+                                    </span>
+                                  </>
+                                )}
+                              </>
+                            )}
+                            <span>•</span>
+                            <span className="font-mono text-[10px] text-slate-400">{exp.paidAt}</span>
+                          </div>
+
+                          {exp.notes && (
+                            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 truncate">
+                              {exp.notes}
+                            </p>
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
-                          <span>
-                            Paid by <strong className={isMyPayment ? (isPersonal ? 'text-purple-600 dark:text-purple-400 font-bold' : 'text-emerald-600 dark:text-emerald-400 font-bold') : 'text-slate-700 dark:text-slate-300'}>{isMyPayment ? 'You' : payer.name}</strong>
-                          </span>
-                          <span>•</span>
-                          {isPersonal ? (
-                            <span className="text-purple-600 dark:text-purple-400 font-medium">100% private solo spend</span>
-                          ) : (
-                            <>
-                              <span>{exp.splits.length} friends splitting</span>
-                              {myShare && (
-                                <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-bold">
-                                  Your share: {formatMoney(myShare.amount, trip.currency)}
-                                </span>
-                              )}
-                            </>
-                          )}
-                          {exp.notes && <span className="italic text-slate-400">({exp.notes})</span>}
-                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <span className="text-sm sm:text-base font-bold tabular-nums text-slate-900 dark:text-white">
+                          {formatMoney(exp.amount, trip.currency)}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-2.5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
-                      <div className="flex items-center justify-between sm:justify-start sm:text-right">
-                        <span className="sm:hidden text-xs text-slate-400">{exp.paidAt}</span>
-                        <div className="text-right">
-                          <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                            {formatMoney(exp.amount, trip.currency)}
-                          </span>
-                          <p className="hidden sm:block text-[10px] text-slate-400">{exp.paidAt}</p>
-                        </div>
-                      </div>
+                    {/* Clean Compact Action Footer */}
+                    <div className="flex items-center justify-end gap-1.5 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => downloadExpenseInvoice(trip, exp, currentMember || undefined)}
+                        title="Download PDF Invoice Slip"
+                        className="inline-flex items-center gap-1 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 px-2.5 py-1.5 text-[11px] font-semibold transition-colors touch-manipulation min-h-[32px]"
+                      >
+                        <FileText className="h-3 w-3 text-slate-500 dark:text-slate-400 shrink-0" />
+                        <span>Invoice</span>
+                      </button>
 
-                      {/* Actions: Download PDF Invoice Slip, Edit and Delete */}
-                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                        <button
-                          type="button"
-                          onClick={() => downloadExpenseInvoice(trip, exp, currentMember || undefined)}
-                          title="Download Official PDF Invoice Slip"
-                          className="flex items-center gap-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 px-2.5 py-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 touch-manipulation min-h-[34px]"
-                        >
-                          <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span>Invoice Slip</span>
-                        </button>
+                      {isTripManager && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleResendBillEmail(exp)}
+                            disabled={sendingEmailExpenseId === exp.id}
+                            title="Resend Bill Email Notification"
+                            className="inline-flex items-center gap-1 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 px-2.5 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 touch-manipulation min-h-[32px]"
+                          >
+                            {sendingEmailExpenseId === exp.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin text-slate-500 shrink-0" />
+                            ) : (
+                              <Mail className="h-3 w-3 text-slate-500 dark:text-slate-400 shrink-0" />
+                            )}
+                            <span>{sendingEmailExpenseId === exp.id ? 'Sending...' : 'Email'}</span>
+                          </button>
 
-                        {isTripManager && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => handleResendBillEmail(exp)}
-                              disabled={sendingEmailExpenseId === exp.id}
-                              title="Resend Bill Email Notification to All Friends (Manager / FM only)"
-                              className="flex items-center gap-1 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/50 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/80 px-2.5 py-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 disabled:opacity-50 touch-manipulation min-h-[34px]"
-                            >
-                              {sendingEmailExpenseId === exp.id ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-600 dark:text-sky-400 shrink-0" />
-                              ) : (
-                                <Mail className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
-                              )}
-                              <span>{sendingEmailExpenseId === exp.id ? 'Sending...' : 'Resend Email'}</span>
-                            </button>
-
-                            <button
-                              onClick={() => {
-                                setEditingExpense(exp);
-                                setIsAddExpenseOpen(true);
-                              }}
-                              title="Edit Bill (Trip Manager only)"
-                              className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-all touch-manipulation min-h-[34px] min-w-[34px] flex items-center justify-center"
-                            >
-                              <Edit2 className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteExpense(exp.id)}
-                              title="Delete Bill (Trip Manager only)"
-                              className="rounded-xl p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 transition-all touch-manipulation min-h-[34px] min-w-[34px] flex items-center justify-center"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </>
-                        )}
-                      </div>
+                          <button
+                            onClick={() => {
+                              setEditingExpense(exp);
+                              setIsAddExpenseOpen(true);
+                            }}
+                            title="Edit Bill"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors touch-manipulation min-h-[32px] min-w-[32px] flex items-center justify-center"
+                          >
+                            <Edit2 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteExpense(exp.id)}
+                            title="Delete Bill"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 transition-colors touch-manipulation min-h-[32px] min-w-[32px] flex items-center justify-center"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
               })}
 
               {visibleExpenses.length === 0 && (
-                <div className="rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 p-12 text-center text-sm text-slate-400 bg-white dark:bg-slate-900">
-                  <div className="text-4xl mb-3">🧾</div>
-                  <h4 className="font-bold text-slate-700 dark:text-slate-300">No trip expenses logged yet</h4>
-                  <p className="text-xs text-slate-500 mt-1 mb-4">Add your meals, stays, taxis, train tickets, and fuel!</p>
+                <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center bg-white dark:bg-slate-900 shadow-2xs space-y-3">
+                  <div className="h-11 w-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto">
+                    <Receipt className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">No trip bills logged yet</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      Add meals, stays, taxis, train tickets, or personal expenses.
+                    </p>
+                  </div>
                   <button
                     onClick={() => {
                       setEditingExpense(null);
                       setIsAddExpenseOpen(true);
                     }}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold shadow-md transition-all"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors"
                   >
-                    <Plus className="h-4 w-4" /> Add First Bill
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add First Bill</span>
                   </button>
                 </div>
               )}
