@@ -80,7 +80,17 @@ function getDestinationSpots(destinationName: string): DestinationSpot[] {
     ];
   }
 
-  // 3. Puri, Konark & Chilika (Coastal Odisha)
+  // 3. Cuttack & Bhubaneswar (Twin Cities)
+  if (dest.includes('cuttack') || dest.includes('bali yatra') || dest.includes('bhubaneswar')) {
+    return [
+      { name: 'Cuttack City & Barabati Fort', lat: 20.4625, lon: 85.8830, label: 'Cuttack', regionType: 'city' },
+      { name: 'Bali Yatra Ground (Mahanadi)', lat: 20.4836, lon: 85.8622, label: 'Bali Yatra Ground', regionType: 'city' },
+      { name: 'Dhabaleswar Island & Riverfront', lat: 20.4930, lon: 85.7530, label: 'Dhabaleswar', regionType: 'city' },
+      { name: 'Bhubaneswar Capital', lat: 20.2961, lon: 85.8245, label: 'Bhubaneswar', regionType: 'city' },
+    ];
+  }
+
+  // 4. Puri, Konark & Chilika (Coastal Odisha)
   if (dest.includes('puri') || dest.includes('konark') || dest.includes('chilika')) {
     return [
       { name: 'Puri Beach & Jagannath Temple', lat: 19.8135, lon: 85.8312, label: 'Puri Beach', regionType: 'coastal' },
@@ -90,39 +100,92 @@ function getDestinationSpots(destinationName: string): DestinationSpot[] {
     ];
   }
 
-  // 4. Default fallback: Place user's destination first (with Koraput fallback)
+  // 5. Dynamic SaaS Default: Never leak Koraput/Odisha spots into unrelated trips.
+  // Coordinates will be dynamically geocoded via Open-Meteo Geocoding API.
+  const cleanLabel = destinationName?.trim() || 'Destination';
   return [
-    { name: `${destinationName || 'Destination'} (Main City)`, lat: 18.8135, lon: 82.7108, label: destinationName || 'Destination', regionType: 'hills' },
-    { name: 'Koraput Hill Station & Valley', lat: 18.8135, lon: 82.7108, label: 'Koraput', regionType: 'hills' },
-    { name: 'Deomali Peak & Viewpoint', lat: 18.6725, lon: 82.9839, label: 'Deomali', regionType: 'hills' },
-    { name: 'Puri Beach & Coast', lat: 19.8135, lon: 85.8312, label: 'Puri', regionType: 'coastal' },
-    { name: 'Bhubaneswar Capital', lat: 20.2961, lon: 85.8245, label: 'Bhubaneswar', regionType: 'city' },
+    { name: cleanLabel, lat: 20.5937, lon: 78.9629, label: cleanLabel, regionType: 'city' },
   ];
+}
+
+async function geocodeDestination(destinationName: string): Promise<{ lat: number; lon: number; resolvedName?: string } | null> {
+  const clean = (destinationName || '').trim();
+  if (!clean) return null;
+
+  const candidates = [clean, clean.split(',')[0].trim(), clean.split(/\s+/)[0].trim()].filter(Boolean);
+  for (const query of candidates) {
+    try {
+      const res = await fetch(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=en&format=json`
+      );
+      if (!res.ok) continue;
+      const data = await res.json();
+      const first = data?.results?.[0];
+      if (first && typeof first.latitude === 'number' && typeof first.longitude === 'number') {
+        return {
+          lat: first.latitude,
+          lon: first.longitude,
+          resolvedName: [first.name, first.admin1, first.country].filter(Boolean).join(', '),
+        };
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+  return null;
 }
 
 function getWeatherInfo(code: number): { condition: string; icon: 'sun' | 'cloud' | 'rain' | 'thunder' } {
   if (code === 0) return { condition: 'Clear Sky & Sunny', icon: 'sun' };
   if (code === 1 || code === 2) return { condition: 'Partly Cloudy & Pleasant', icon: 'cloud' };
   if (code === 3) return { condition: 'Overcast & Cool Breeze', icon: 'cloud' };
-  if (code >= 45 && code <= 48) return { condition: 'Morning Fog & Mountain Mist', icon: 'cloud' };
+  if (code >= 45 && code <= 48) return { condition: 'Morning Fog & Mist', icon: 'cloud' };
   if (code >= 51 && code <= 67) return { condition: 'Passing Light Showers', icon: 'rain' };
-  if (code >= 71 && code <= 77) return { condition: 'Chilly Hill Weather', icon: 'cloud' };
+  if (code >= 71 && code <= 77) return { condition: 'Chilly Weather', icon: 'cloud' };
   if (code >= 80 && code <= 82) return { condition: 'Scattered Rain Showers', icon: 'rain' };
   if (code >= 95) return { condition: 'Thunderstorm & Gusty Winds', icon: 'thunder' };
-  return { condition: 'Pleasant Hill Weather', icon: 'sun' };
+  return { condition: 'Pleasant Weather', icon: 'sun' };
 }
 
 export function TripWeatherForecast({ trip }: TripWeatherForecastProps) {
-  const availableSpots = getDestinationSpots(trip.destination);
-  const [selectedSpot, setSelectedSpot] = useState<DestinationSpot>(availableSpots[0]);
+  const [availableSpots, setAvailableSpots] = useState<DestinationSpot[]>(() =>
+    getDestinationSpots(trip.destination)
+  );
+  const [selectedSpot, setSelectedSpot] = useState<DestinationSpot>(() =>
+    getDestinationSpots(trip.destination)[0]
+  );
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Sync if trip destination changes
+  // Sync if trip destination changes (and dynamically geocode unknown destinations)
   useEffect(() => {
+    let cancelled = false;
     const spots = getDestinationSpots(trip.destination);
+    setAvailableSpots(spots);
     setSelectedSpot(spots[0]);
+
+    // If it fell back to the single generic entry, dynamically geocode the real city coordinates
+    const isGenericFallback = spots.length === 1 && spots[0].lat === 20.5937 && spots[0].lon === 78.9629;
+    if (isGenericFallback && trip.destination) {
+      geocodeDestination(trip.destination).then((geo) => {
+        if (!cancelled && geo) {
+          const updatedSpot: DestinationSpot = {
+            name: geo.resolvedName || trip.destination,
+            lat: geo.lat,
+            lon: geo.lon,
+            label: trip.destination,
+            regionType: 'city',
+          };
+          setAvailableSpots([updatedSpot]);
+          setSelectedSpot(updatedSpot);
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, [trip.destination]);
 
   const fetchLiveWeather = async (lat: number, lon: number) => {
@@ -387,10 +450,10 @@ export function TripWeatherForecast({ trip }: TripWeatherForecastProps) {
           <Sparkles className="h-4 w-4" />
           <span>
             {isHills
-              ? 'Koraput & Eastern Ghats Travel Advisory'
+              ? `${selectedSpot.label} Hill Travel Advisory`
               : isCoastal
-              ? 'Coastal Odisha Beach & Highway Advisory'
-              : 'Trip Weather Advisory'}
+              ? `${selectedSpot.label} Coastal Travel Advisory`
+              : `${trip.destination || selectedSpot.label} Weather Advisory`}
           </span>
         </div>
         <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-disc list-inside">
