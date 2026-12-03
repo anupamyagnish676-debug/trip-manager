@@ -1,6 +1,10 @@
 import { jsPDF } from 'jspdf';
 import { Member, Trip, Expense } from '@/types';
-import { isExpensePersonal } from '@/lib/calculations';
+import {
+  isExpensePersonal,
+  calculateMemberBalances,
+  simplifyDebts,
+} from '@/lib/calculations';
 
 export interface ReceiptData {
   receiptNumber: string;
@@ -34,6 +38,31 @@ function formatSafePdfMoney(amount: number, currency: string = 'INR'): string {
   if (code === 'EUR') return `EUR ${formatted}`;
   if (code === 'INR') return `Rs. ${formatted} (INR)`;
   return `${code} ${formatted}`;
+}
+
+/**
+ * Formats an ISO timestamp or legacy YYYY-MM-DD date string safely for PDF display.
+ */
+function formatPdfDateValue(value?: string): string {
+  if (!value) return 'N/A';
+  if (value.includes('T')) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleString();
+    }
+  }
+  return value;
+}
+
+/**
+ * Formats a date or ISO timestamp into a compact MM-DD string for dense table columns.
+ */
+function formatPdfShortDate(value?: string): string {
+  if (!value) return '—';
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
+    return value.slice(5, 10);
+  }
+  return value.slice(0, 10);
 }
 
 export function generatePaymentReceiptPdf(data: ReceiptData): jsPDF {
@@ -405,14 +434,8 @@ export function generateExpenseInvoicePdf(
     phone: '',
     upiId: '',
   };
-  const managerName = getTripManagerName(trip);
-  const financeManagerName = getFinanceManagerName(trip);
   const invoiceNumber = `INV-${(trip.inviteCode || 'TRIP').toUpperCase()}-${expense.id.slice(-6).toUpperCase()}`;
-  const date = expense.paidAt
-    ? expense.paidAt.includes('T')
-      ? new Date(expense.paidAt).toLocaleString()
-      : expense.paidAt
-    : new Date().toLocaleString();
+  const date = expense.paidAt ? formatPdfDateValue(expense.paidAt) : new Date().toLocaleString();
   const currency = trip.currency || 'INR';
 
   // ── 1. Top Decorative Brand Bar ──
@@ -426,13 +449,13 @@ export function generateExpenseInvoicePdf(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(255, 255, 255);
-  doc.text(`${trip.name.toUpperCase()} • EXPENSE INVOICE`, margin, 13);
+  doc.text('TRIP EXPENSE SUMMARY', margin, 13);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(148, 163, 184); // slate-400
   doc.text(
-    `Official Split Voucher | Destination: ${trip.destination} | Code: ${trip.inviteCode || 'N/A'}`,
+    `${trip.name} | Destination: ${trip.destination} | Code: ${trip.inviteCode || 'N/A'}`,
     margin,
     21
   );
@@ -476,12 +499,12 @@ export function generateExpenseInvoicePdf(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.setTextColor(6, 95, 70); // emerald-800
-    doc.text('STATUS: VERIFIED & RECORDED IN GROUP AUDIT LEDGER', margin + 6, y + 6.5);
+    doc.text('STATUS: SHARED GROUP EXPENSE', margin + 6, y + 6.5);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     doc.setTextColor(4, 120, 87);
-    doc.text(`Trip Manager: ${managerName}`, pageWidth - margin - 6, y + 6.5, { align: 'right' });
+    doc.text(`Generated: ${new Date().toLocaleString()}`, pageWidth - margin - 6, y + 6.5, { align: 'right' });
   }
 
   // ── 3. Expense & Payer Summary Box (2 columns) ──
@@ -627,82 +650,14 @@ export function generateExpenseInvoicePdf(
   doc.text(formatSafePdfMoney(expense.amount, currency), pageWidth - margin - 6, y + 5.5, { align: 'right' });
   y += 12;
 
-  // ── 6. Computer-Generated Digital Notice (No physical signatures required) ──
-  if (y > 242) {
-    doc.addPage();
-    y = 25;
-  } else {
-    y += 4;
-  }
-
-  // Horizontal divider
+  // ── 6. Minimal Footer ──
   doc.setDrawColor(226, 232, 240);
-  doc.line(margin, y, pageWidth - margin, y);
-  y += 6;
+  doc.line(margin, Math.min(274, y + 4), pageWidth - margin, Math.min(274, y + 4));
 
-  if (isPersonalExp) {
-    const stampHeight = 20;
-    doc.setFillColor(250, 245, 255); // purple-50
-    doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'F');
-    doc.setDrawColor(216, 180, 254); // purple-300
-    doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'S');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(126, 34, 206);
-    doc.text('PERSONAL EXPENSE • COMPUTER GENERATED', margin + 5, y + 6.5);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(107, 33, 168);
-    doc.text(
-      `Private ledger record for ${payer.name}. Computer generated — does not require physical signatures.`,
-      margin + 5,
-      y + 12
-    );
-    doc.setFontSize(7);
-    doc.text(`Ref: ${invoiceNumber}   •   Generated: ${new Date().toLocaleString()}`, margin + 5, y + 17);
-    y += stampHeight;
-  } else {
-    const stampHeight = 24;
-    doc.setFillColor(240, 253, 244); // emerald-50
-    doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'F');
-    doc.setDrawColor(52, 211, 153);
-    doc.roundedRect(margin, y, contentWidth, stampHeight, 2, 2, 'S');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(5, 150, 105);
-    doc.text('DIGITALLY SIGNED • COMPUTER GENERATED', margin + 5, y + 6.5);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(6, 95, 70);
-    doc.text(
-      `Trip Manager: ${managerName}   |   Finance Manager (FM): ${financeManagerName}`,
-      margin + 5,
-      y + 12.5
-    );
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
-    doc.setTextColor(4, 120, 87);
-    doc.text(
-      `Does not require physical signatures.   •   Ref: ${invoiceNumber}   •   Generated: ${new Date().toLocaleString()}`,
-      margin + 5,
-      y + 18.5
-    );
-    y += stampHeight;
-  }
-
-  // ── 7. Footer ──
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(148, 163, 184);
-  const footerText = isPersonalExp
-    ? 'Personal expense slip from the Trip Portal. Not included in group settlements.'
-    : 'Shared group expense slip from the Trip Portal • Digitally signed, no physical signature required.';
-  doc.text(footerText, pageWidth / 2, Math.min(282, y + 10), { align: 'center' });
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text('Generated using TripSplit UPI', pageWidth / 2, Math.min(282, y + 12), { align: 'center' });
 
   return doc;
 }
@@ -979,6 +934,9 @@ export function downloadMemberStatement(trip: Trip, member: Member) {
 /**
  * Generates Master Overall Trip Expense & Bills Statement PDF
  */
+/**
+ * Generates a polished, print-friendly Group Trip Expense Summary PDF.
+ */
 export function generateOverallTripReportPdf(trip: Trip, viewerMember?: Member): jsPDF {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -987,12 +945,17 @@ export function generateOverallTripReportPdf(trip: Trip, viewerMember?: Member):
   });
 
   const pageWidth = doc.internal.pageSize.getWidth();
-  const margin = 20;
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 18;
   const contentWidth = pageWidth - margin * 2;
-  const managerName = getTripManagerName(trip);
   const currency = trip.currency || 'INR';
+  const generatedTimestamp = new Date().toLocaleString();
 
-  const isManager = viewerMember ? (viewerMember.isFinanceLead || viewerMember.role === 'finance_manager') : true;
+  const isManager = viewerMember
+    ? viewerMember.isFinanceLead ||
+      viewerMember.role === 'finance_manager' ||
+      viewerMember.role === 'trip_manager'
+    : true;
   const reportExpenses = trip.expenses.filter((e) => {
     if (!isExpensePersonal(e)) return true;
     if (!viewerMember) return true;
@@ -1003,176 +966,331 @@ export function generateOverallTripReportPdf(trip: Trip, viewerMember?: Member):
   const totalGroupSpend = reportExpenses.filter((e) => !isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
   const totalPersonalSpend = reportExpenses.filter((e) => isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
 
-  const reportNumber = `EXP-ALL-${(trip.inviteCode || 'TRIP').toUpperCase()}-${Date.now().toString().slice(-4)}`;
-  const date = new Date().toISOString().split('T')[0];
+  const memberBalances = calculateMemberBalances(trip);
+  const pendingSettlements = simplifyDebts(memberBalances);
+  const completedSettlements = (trip.settlements || []).filter((s) => s.status === 'settled');
 
-  // ── Top Header ──
+  const tripDates =
+    trip.startDate && trip.endDate
+      ? `${trip.startDate} to ${trip.endDate}`
+      : trip.startDate || trip.endDate || 'Not specified';
+
+  const drawFooter = () => {
+    doc.setDrawColor(226, 232, 240);
+    doc.line(margin, pageHeight - 16, pageWidth - margin, pageHeight - 16);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('Generated using TripSplit UPI', pageWidth / 2, pageHeight - 10, { align: 'center' });
+  };
+
+  let y = 0;
+  const ensureSpace = (neededHeight: number) => {
+    if (y + neededHeight > pageHeight - 22) {
+      drawFooter();
+      doc.addPage();
+      y = 18;
+    }
+  };
+
+  // ── 1. Document Heading ──
   doc.setFillColor(15, 23, 42); // slate-900
-  doc.rect(0, 0, pageWidth, 28, 'F');
-  doc.setFillColor(16, 185, 129); // emerald-500
-  doc.rect(0, 28, pageWidth, 2.5, 'F');
+  doc.rect(0, 0, pageWidth, 26, 'F');
+  doc.setFillColor(16, 185, 129); // emerald-500 accent
+  doc.rect(0, 26, pageWidth, 2, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
+  doc.setFontSize(14);
   doc.setTextColor(255, 255, 255);
-  doc.text(`${trip.name.toUpperCase()} • OVERALL BILL REPORT`, margin, 13);
+  doc.text('TRIP EXPENSE SUMMARY', margin, 12.5);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(148, 163, 184);
-  doc.text(`Official Consolidated Trip Expense Ledger | Destination: ${trip.destination}`, margin, 21);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(52, 211, 153);
-  doc.text(reportNumber, pageWidth - margin, 13, { align: 'right' });
+  doc.text(`${trip.name}  •  ${trip.destination}`, margin, 19.5);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(203, 213, 225);
-  doc.text(`Generated Date: ${date}`, pageWidth - margin, 21, { align: 'right' });
+  doc.text(`Currency: ${currency}`, pageWidth - margin, 12.5, { align: 'right' });
+  doc.text(`Generated: ${generatedTimestamp}`, pageWidth - margin, 19.5, { align: 'right' });
 
-  let y = 38;
+  y = 35;
 
-  // ── Summary Cards Box ──
+  // ── 2. Trip Overview Card ──
   doc.setFillColor(248, 250, 252);
-  doc.roundedRect(margin, y, contentWidth, 26, 2, 2, 'F');
+  doc.roundedRect(margin, y, contentWidth, 30, 2, 2, 'F');
   doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(margin, y, contentWidth, 26, 2, 2, 'S');
+  doc.roundedRect(margin, y, contentWidth, 30, 2, 2, 'S');
 
-  // Col 1: Total Spend
+  // Col 1: Trip Name & Dates
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
-  doc.text('TOTAL GROUP SPEND', margin + 6, y + 8);
-  doc.setFontSize(13);
-  doc.setTextColor(5, 150, 105); // emerald-600
-  doc.text(formatSafePdfMoney(totalTripSpend, currency), margin + 6, y + 18);
-
-  // Col 2: Shared vs Personal
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text('BREAKDOWN', margin + 65, y + 8);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.text('TRIP OVERVIEW', margin + 5, y + 7);
+  doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(`Group Bills: ${formatSafePdfMoney(totalGroupSpend, currency)}`, margin + 65, y + 14);
-  doc.text(`Personal Bills: ${formatSafePdfMoney(totalPersonalSpend, currency)}`, margin + 65, y + 20);
+  doc.text(trip.name.slice(0, 28), margin + 5, y + 13.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`Dates: ${tripDates}`, margin + 5, y + 19.5);
+  doc.text(`Participants: ${trip.members.length}`, margin + 5, y + 25);
 
-  // Col 3: Members & Count
+  // Col 2: Total Expenses
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
-  doc.text('TRIP PARTICIPATION', margin + 125, y + 8);
+  doc.text('TOTAL EXPENSES', margin + 68, y + 7);
+  doc.setFontSize(12);
+  doc.setTextColor(5, 150, 105);
+  doc.text(formatSafePdfMoney(totalTripSpend, currency), margin + 68, y + 14.5);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`Shared: ${formatSafePdfMoney(totalGroupSpend, currency)}`, margin + 68, y + 20.5);
+  doc.text(`Personal: ${formatSafePdfMoney(totalPersonalSpend, currency)}`, margin + 68, y + 25.5);
+
+  // Col 3: Report Meta
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text('REPORT DETAILS', margin + 128, y + 7);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
   doc.setTextColor(15, 23, 42);
-  doc.text(`${trip.members.length} Registered Friends`, margin + 125, y + 14);
-  doc.text(`${trip.expenses.length} Total Bills Logged`, margin + 125, y + 20);
+  doc.text(`${reportExpenses.length} Expense(s)`, margin + 128, y + 13.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Generated:', margin + 128, y + 19.5);
+  doc.setFontSize(7.5);
+  doc.text(generatedTimestamp, margin + 128, y + 25);
 
-  y += 33;
+  y += 37;
 
-  // ── Who Fronted What Summary ──
+  // ── 3. Expense Breakdown by Category ──
+  const categoryMap = new Map<string, { total: number; count: number }>();
+  reportExpenses.forEach((exp) => {
+    const key = exp.category || 'misc';
+    const prev = categoryMap.get(key) || { total: 0, count: 0 };
+    categoryMap.set(key, { total: prev.total + exp.amount, count: prev.count + 1 });
+  });
+
+  const categoryRows = Array.from(categoryMap.entries())
+    .map(([category, stats]) => ({
+      label: CATEGORY_NAMES[category] || category.charAt(0).toUpperCase() + category.slice(1),
+      count: stats.count,
+      total: stats.total,
+      percentage: totalTripSpend > 0 ? ((stats.total / totalTripSpend) * 100).toFixed(1) : '0.0',
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  ensureSpace(24);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
-  doc.text('WHO FRONTED THE BILLS (PAID OUT-OF-POCKET)', margin, y);
+  doc.text('CATEGORY-WISE EXPENSE BREAKDOWN', margin, y);
   y += 4;
-
-  const payerTotals = new Map<string, number>();
-  trip.expenses.forEach((e) => {
-    payerTotals.set(e.paidBy, (payerTotals.get(e.paidBy) || 0) + e.amount);
-  });
-
-  const payerList = Array.from(payerTotals.entries()).map(([memberId, amt]) => {
-    const member = trip.members.find((m) => m.id === memberId);
-    return {
-      name: member?.name || 'Group Member',
-      amount: amt,
-      percentage: totalTripSpend > 0 ? ((amt / totalTripSpend) * 100).toFixed(1) : '0',
-    };
-  });
 
   doc.setFillColor(241, 245, 249);
   doc.rect(margin, y, contentWidth, 7, 'F');
   doc.setDrawColor(203, 213, 225);
   doc.rect(margin, y, contentWidth, 7, 'S');
-
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(71, 85, 105);
-  doc.text('MEMBER NAME', margin + 5, y + 4.5);
-  doc.text('PERCENTAGE', margin + 95, y + 4.5);
-  doc.text('TOTAL AMOUNT FRONTED', pageWidth - margin - 5, y + 4.5, { align: 'right' });
+  doc.text('CATEGORY', margin + 4, y + 4.8);
+  doc.text('BILLS', margin + 88, y + 4.8);
+  doc.text('SHARE', margin + 112, y + 4.8);
+  doc.text('TOTAL', pageWidth - margin - 4, y + 4.8, { align: 'right' });
   y += 7;
 
-  payerList.forEach((p, idx) => {
+  if (categoryRows.length === 0) {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('No expenses recorded.', margin + 4, y + 5);
+    y += 8;
+  } else {
+    categoryRows.forEach((cat, idx) => {
+      ensureSpace(7);
+      doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
+      doc.rect(margin, y, contentWidth, 6.5, 'F');
+      doc.setDrawColor(226, 232, 240);
+      doc.rect(margin, y, contentWidth, 6.5, 'S');
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text(cat.label, margin + 4, y + 4.5);
+      doc.text(String(cat.count), margin + 88, y + 4.5);
+      doc.text(`${cat.percentage}%`, margin + 112, y + 4.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text(formatSafePdfMoney(cat.total, currency), pageWidth - margin - 4, y + 4.5, { align: 'right' });
+      y += 6.5;
+    });
+  }
+
+  y += 8;
+
+  // ── 4. Participant-Wise Summary ──
+  ensureSpace(24);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text('PARTICIPANT-WISE SUMMARY', margin, y);
+  y += 4;
+
+  const drawParticipantHeader = () => {
+    doc.setFillColor(241, 245, 249);
+    doc.rect(margin, y, contentWidth, 7, 'F');
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(margin, y, contentWidth, 7, 'S');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text('PARTICIPANT', margin + 4, y + 4.8);
+    doc.text('TOTAL PAID', margin + 62, y + 4.8);
+    doc.text('INDIVIDUAL SHARE', margin + 104, y + 4.8);
+    doc.text('NET BALANCE', pageWidth - margin - 4, y + 4.8, { align: 'right' });
+    y += 7;
+  };
+
+  drawParticipantHeader();
+
+  memberBalances.forEach((mb, idx) => {
+    if (y + 7 > pageHeight - 22) {
+      drawFooter();
+      doc.addPage();
+      y = 18;
+      drawParticipantHeader();
+    }
+
+    const totalPaid = mb.totalDirectPaid + mb.totalDepositedToPot;
+    const individualShare = mb.totalDirectConsumption + mb.totalPotConsumption;
+    const net = mb.netBalance;
+
     doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
-    doc.rect(margin, y, contentWidth, 6.5, 'F');
+    doc.rect(margin, y, contentWidth, 6.8, 'F');
     doc.setDrawColor(226, 232, 240);
-    doc.rect(margin, y, contentWidth, 6.5, 'S');
+    doc.rect(margin, y, contentWidth, 6.8, 'S');
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(15, 23, 42);
-    doc.text(p.name, margin + 5, y + 4.5);
-    doc.text(`${p.percentage}%`, margin + 95, y + 4.5);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(5, 150, 105);
-    doc.text(formatSafePdfMoney(p.amount, currency), pageWidth - margin - 5, y + 4.5, { align: 'right' });
+    doc.text(mb.member.name.slice(0, 26), margin + 4, y + 4.6);
+    doc.text(formatSafePdfMoney(totalPaid, currency), margin + 62, y + 4.6);
+    doc.text(formatSafePdfMoney(individualShare, currency), margin + 104, y + 4.6);
 
-    y += 6.5;
+    doc.setFont('helvetica', 'bold');
+    if (net > 0.01) {
+      doc.setTextColor(5, 150, 105); // emerald-600
+      doc.text(`+${formatSafePdfMoney(net, currency)}`, pageWidth - margin - 4, y + 4.6, { align: 'right' });
+    } else if (net < -0.01) {
+      doc.setTextColor(225, 29, 72); // rose-600
+      doc.text(`-${formatSafePdfMoney(Math.abs(net), currency)}`, pageWidth - margin - 4, y + 4.6, { align: 'right' });
+    } else {
+      doc.setTextColor(100, 116, 139);
+      doc.text('Settled (0.00)', pageWidth - margin - 4, y + 4.6, { align: 'right' });
+    }
+    y += 6.8;
   });
 
   y += 8;
 
-  // ── Master Itemized Bills Table ──
+  // ── 5. Settlement Summary (Who Owes Whom) ──
+  const hasSettlementData = pendingSettlements.length > 0 || completedSettlements.length > 0;
+  if (hasSettlementData) {
+    ensureSpace(22);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text('SETTLEMENT SUMMARY (WHO OWES WHOM)', margin, y);
+    y += 4;
+
+    doc.setFillColor(241, 245, 249);
+    doc.rect(margin, y, contentWidth, 7, 'F');
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(margin, y, contentWidth, 7, 'S');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text('FROM (PAYER)', margin + 4, y + 4.8);
+    doc.text('TO (RECEIVER)', margin + 62, y + 4.8);
+    doc.text('STATUS', margin + 118, y + 4.8);
+    doc.text('AMOUNT', pageWidth - margin - 4, y + 4.8, { align: 'right' });
+    y += 7;
+
+    const allSettlementRows = [
+      ...pendingSettlements.map((s) => ({ ...s, label: 'Pending' })),
+      ...completedSettlements.map((s) => ({ ...s, label: 'Settled' })),
+    ];
+
+    allSettlementRows.forEach((s, idx) => {
+      ensureSpace(7);
+      const fromName = trip.members.find((m) => m.id === s.fromMemberId)?.name || 'Member';
+      const toName = trip.members.find((m) => m.id === s.toMemberId)?.name || 'Member';
+
+      doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
+      doc.rect(margin, y, contentWidth, 6.8, 'F');
+      doc.setDrawColor(226, 232, 240);
+      doc.rect(margin, y, contentWidth, 6.8, 'S');
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text(fromName.slice(0, 24), margin + 4, y + 4.6);
+      doc.text(toName.slice(0, 24), margin + 62, y + 4.6);
+
+      doc.setFont('helvetica', 'bold');
+      if (s.label === 'Settled') {
+        doc.setTextColor(5, 150, 105);
+      } else {
+        doc.setTextColor(217, 119, 6); // amber-600
+      }
+      doc.text(s.label, margin + 118, y + 4.6);
+
+      doc.setTextColor(15, 23, 42);
+      doc.text(formatSafePdfMoney(s.amount, currency), pageWidth - margin - 4, y + 4.6, { align: 'right' });
+      y += 6.8;
+    });
+
+    y += 8;
+  }
+
+  // ── 6. Itemized Bills Register ──
+  ensureSpace(24);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(`ITEMIZED BILLS REGISTER (${trip.expenses.length} BILLS)`, margin, y);
+  doc.text(`ITEMIZED EXPENSES (${reportExpenses.length} BILLS)`, margin, y);
   y += 4;
 
-  const tableHeaderY = y;
-  doc.setFillColor(241, 245, 249);
-  doc.rect(margin, tableHeaderY, contentWidth, 7.5, 'F');
-  doc.setDrawColor(203, 213, 225);
-  doc.rect(margin, tableHeaderY, contentWidth, 7.5, 'S');
+  const drawItemizedHeader = () => {
+    doc.setFillColor(241, 245, 249);
+    doc.rect(margin, y, contentWidth, 7.5, 'F');
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(margin, y, contentWidth, 7.5, 'S');
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text('#', margin + 3, tableHeaderY + 5);
-  doc.text('DATE', margin + 10, tableHeaderY + 5);
-  doc.text('BILL TITLE / PURPOSE', margin + 32, tableHeaderY + 5);
-  doc.text('CATEGORY', margin + 95, tableHeaderY + 5);
-  doc.text('PAID BY', margin + 120, tableHeaderY + 5);
-  doc.text('AMOUNT', pageWidth - margin - 5, tableHeaderY + 5, { align: 'right' });
-  y += 7.5;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text('#', margin + 3, y + 5);
+    doc.text('DATE', margin + 10, y + 5);
+    doc.text('EXPENSE TITLE', margin + 30, y + 5);
+    doc.text('CATEGORY', margin + 94, y + 5);
+    doc.text('PAID BY', margin + 120, y + 5);
+    doc.text('AMOUNT', pageWidth - margin - 4, y + 5, { align: 'right' });
+    y += 7.5;
+  };
+
+  drawItemizedHeader();
 
   reportExpenses.forEach((exp, idx) => {
-    // Pagination check
-    if (y > 262) {
+    if (y + 7 > pageHeight - 22) {
+      drawFooter();
       doc.addPage();
-      y = 20;
-
-      // Repeat table header on new page
-      doc.setFillColor(241, 245, 249);
-      doc.rect(margin, y, contentWidth, 7.5, 'F');
-      doc.setDrawColor(203, 213, 225);
-      doc.rect(margin, y, contentWidth, 7.5, 'S');
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text('#', margin + 3, y + 5);
-      doc.text('DATE', margin + 10, y + 5);
-      doc.text('BILL TITLE / PURPOSE', margin + 32, y + 5);
-      doc.text('CATEGORY', margin + 95, y + 5);
-      doc.text('PAID BY', margin + 120, y + 5);
-      doc.text('AMOUNT', pageWidth - margin - 5, y + 5, { align: 'right' });
-      y += 7.5;
+      y = 18;
+      drawItemizedHeader();
     }
 
     const rowHeight = 7;
@@ -1187,22 +1305,23 @@ export function generateOverallTripReportPdf(trip: Trip, viewerMember?: Member):
     doc.setFontSize(8);
     doc.setTextColor(15, 23, 42);
     doc.text(String(idx + 1), margin + 3, y + 4.8);
-    doc.text(exp.paidAt ? exp.paidAt.slice(5, 10) : '—', margin + 10, y + 4.8);
+    doc.text(formatPdfShortDate(exp.paidAt), margin + 10, y + 4.8);
 
     const isPersonal = isExpensePersonal(exp);
     const titleStr = isPersonal ? `[Personal] ${exp.title}` : exp.title;
-    doc.text(titleStr.slice(0, 32), margin + 32, y + 4.8);
-    doc.text(exp.category.toUpperCase().slice(0, 10), margin + 95, y + 4.8);
+    doc.text(titleStr.slice(0, 32), margin + 30, y + 4.8);
+    doc.text((exp.category || 'misc').toUpperCase().slice(0, 10), margin + 94, y + 4.8);
     doc.text(payer.name.slice(0, 16), margin + 120, y + 4.8);
 
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(isPersonal ? 126 : 15, isPersonal ? 34 : 23, isPersonal ? 206 : 42);
-    doc.text(formatSafePdfMoney(exp.amount, currency), pageWidth - margin - 5, y + 4.8, { align: 'right' });
+    doc.text(formatSafePdfMoney(exp.amount, currency), pageWidth - margin - 4, y + 4.8, { align: 'right' });
 
     y += rowHeight;
   });
 
   // Table Total Row
+  ensureSpace(10);
   doc.setFillColor(241, 245, 249);
   doc.rect(margin, y, contentWidth, 8, 'F');
   doc.setDrawColor(203, 213, 225);
@@ -1211,81 +1330,12 @@ export function generateOverallTripReportPdf(trip: Trip, viewerMember?: Member):
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(15, 23, 42);
-  doc.text('TOTAL GROUP BILLS ACCUMULATED', margin + 32, y + 5.5);
+  doc.text('TOTAL EXPENSES', margin + 30, y + 5.5);
   doc.setTextColor(5, 150, 105);
-  doc.text(formatSafePdfMoney(totalTripSpend, currency), pageWidth - margin - 5, y + 5.5, { align: 'right' });
-  y += 14;
+  doc.text(formatSafePdfMoney(totalTripSpend, currency), pageWidth - margin - 4, y + 5.5, { align: 'right' });
 
-  // ── Authentication & Signature Block ──
-  if (y > 235) {
-    doc.addPage();
-    y = 25;
-  } else {
-    y = Math.max(y, 220);
-  }
-
-  doc.setDrawColor(226, 232, 240);
-  doc.line(margin, y, pageWidth - margin, y);
-  y += 7;
-
-  const sigBoxWidth = 80;
-  const sigBoxHeight = 32;
-
-  // Manager box
-  doc.setFillColor(248, 250, 252);
-  doc.roundedRect(margin, y, sigBoxWidth, sigBoxHeight, 2, 2, 'F');
-  doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(margin, y, sigBoxWidth, sigBoxHeight, 2, 2, 'S');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(100, 116, 139);
-  doc.text('VERIFIED & ISSUED BY', margin + 5, y + 6);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text(managerName, margin + 5, y + 14);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(71, 85, 105);
-  doc.text('Designated Finance Manager (FM)', margin + 5, y + 20);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(16, 185, 129);
-  doc.text('Verified Master Trip Statement ✓', margin + 5, y + 26);
-
-  // Digital Stamp Box
-  const stampX = pageWidth - margin - sigBoxWidth;
-  doc.setFillColor(240, 253, 244);
-  doc.roundedRect(stampX, y, sigBoxWidth, sigBoxHeight, 2, 2, 'F');
-  doc.setDrawColor(52, 211, 153);
-  doc.roundedRect(stampX, y, sigBoxWidth, sigBoxHeight, 2, 2, 'S');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(5, 150, 105);
-  doc.text('CONSOLIDATED BILL STATEMENT', stampX + 5, y + 6);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(6, 95, 70);
-  doc.text(`Reference: ${reportNumber}`, stampX + 5, y + 13);
-  doc.text(`Timestamp: ${new Date().toLocaleString()}`, stampX + 5, y + 19);
-  doc.text(`Total Spend: ${formatSafePdfMoney(totalTripSpend, currency)}`, stampX + 5, y + 25);
-
-  // Bottom Footer
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(148, 163, 184);
-  doc.text(
-    'This is an official computer-generated Master Expense Statement from the Odisha Ghumming Trip Portal.',
-    pageWidth / 2,
-    285,
-    { align: 'center' }
-  );
+  // Clean minimal footer
+  drawFooter();
 
   return doc;
 }
