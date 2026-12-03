@@ -16,7 +16,6 @@ import {
   Download,
   Edit3,
   KeyRound,
-  ExternalLink,
   Check,
   Clock,
   RotateCcw,
@@ -98,11 +97,6 @@ export function MemberView({
   // Grand Total Out-of-Pocket: Group Share + Personal Spend
   const grandTotalCost = groupShareConsumed + personalSpend;
 
-  // Total fronted by user (both group bills fronted and personal bills paid)
-  const totalIPaid = trip.expenses
-    .filter((e) => e.paidBy === currentMember.id)
-    .reduce((sum, e) => sum + e.amount, 0);
-
   // Filtered expenses for the breakdown list
   const filteredExpenses = myExpenses.filter((e) => {
     const isPersonal = isExpensePersonal(e);
@@ -112,7 +106,7 @@ export function MemberView({
   });
 
   const rawNet = myBalance?.netBalance || 0;
-  const net = Math.abs(rawNet) <= 0.99 ? 0 : rawNet;
+  const net = Math.abs(rawNet) <= 0.01 ? 0 : rawNet;
 
   const handleMarkSettlementPaid = (transfer: SettlementTransfer) => {
     // Only the entitled receiver can confirm payment

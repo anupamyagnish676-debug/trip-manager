@@ -222,10 +222,10 @@ export function simplifyDebts(balances: MemberBalance[]): SettlementTransfer[] {
   const creditors: { memberId: string; amount: number }[] = [];
 
   balances.forEach((b) => {
-    // Avoid tiny floating point dust (< 1 rupee)
-    if (b.netBalance < -0.99) {
+    // Avoid tiny floating point dust (< 1 paisa / cent)
+    if (b.netBalance < -0.01) {
       debtors.push({ memberId: b.member.id, amount: Math.abs(b.netBalance) });
-    } else if (b.netBalance > 0.99) {
+    } else if (b.netBalance > 0.01) {
       creditors.push({ memberId: b.member.id, amount: b.netBalance });
     }
   });
@@ -250,7 +250,7 @@ export function simplifyDebts(balances: MemberBalance[]): SettlementTransfer[] {
       transfers.push({
         fromMemberId: debtor.memberId,
         toMemberId: creditor.memberId,
-        amount: Math.round(transferAmount),
+        amount: Math.round(transferAmount * 100) / 100,
         status: 'pending',
       });
     }
@@ -373,7 +373,6 @@ export function parseSmsPayment(
   // First priority: check if any member's name appears anywhere in the SMS
   for (const member of members) {
     const firstName = member.name.split(' ')[0].toLowerCase();
-    const fullName = member.name.toLowerCase();
     const smsLower = clean.toLowerCase();
 
     if (firstName.length >= 3 && smsLower.includes(firstName)) {
