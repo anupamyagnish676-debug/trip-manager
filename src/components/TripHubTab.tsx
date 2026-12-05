@@ -990,94 +990,74 @@ export function TripHubTab({
 
   return (
     <div className="w-full max-w-full overflow-x-clip space-y-4 pb-12 sm:pb-6">
-      {/* ── DESTINATION EDITORIAL HEADER ── */}
-      <div className="rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[11px] font-medium text-[#26745B] dark:text-[#D9EFE3] uppercase tracking-wider">
-            <MapPin className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{trip.destination}</span>
-          </div>
-          <h2 className="text-base sm:text-lg font-semibold text-[#202923] dark:text-[#EFF3F0] tracking-tight mt-0.5 truncate">
-            {trip.name} · Travel Hub
-          </h2>
-        </div>
-        <div className="flex items-center gap-3 text-xs text-[#67736B] dark:text-[#93A198] tabular-nums shrink-0">
-          <span>{itineraryDays.length} {itineraryDays.length === 1 ? 'Day' : 'Days'}</span>
-          <span>·</span>
-          <span>{(trip.transportTickets || []).length} Tickets</span>
-          <span>·</span>
-          <span>{(trip.hotelBookings || []).length} Stays</span>
-        </div>
-      </div>
-
-      {/* ── UNIFIED 5-TAB NAVIGATION ── */}
-      <div className="sticky top-0 z-20 pt-1 pb-1.5 bg-[#F6F7F3]/95 dark:bg-[#0E1310]/95 backdrop-blur-md">
-        <div className="w-full max-w-full bg-[#F0F2ED] dark:bg-[#1B241F] p-1 rounded-xl grid grid-cols-5 gap-1 border border-[#E6ECE7] dark:border-[#243029]">
+      {/* ── TOP 5-TAB NAVIGATION (Sticky, Mobile-First 5-Column Bar) ── */}
+      <div className="sticky top-0 z-20 pt-1 pb-1.5 bg-gradient-to-b from-slate-50 via-slate-50/95 to-slate-50/80 dark:from-slate-950 dark:via-slate-950/95 dark:to-slate-950/80 backdrop-blur-md">
+        <div className="w-full max-w-full glass-card p-1 sm:p-1.5 rounded-2xl grid grid-cols-5 gap-1 shadow-sm border border-slate-200/80 dark:border-slate-800">
           <button
             type="button"
             onClick={() => setActiveSubTab('itinerary')}
-            className={`py-2 px-1 sm:px-2 rounded-lg font-medium text-[10px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors touch-manipulation min-h-[42px] text-center min-w-0 w-full overflow-hidden ${
+            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[9px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
               activeSubTab === 'itinerary'
-                ? 'bg-[#153D32] text-white'
-                : 'text-[#67736B] dark:text-[#93A198] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
+                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-500/20'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Calendar className="h-3.5 w-3.5 shrink-0" />
+            <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span className="truncate w-full block">Itinerary</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab('transport')}
-            className={`py-2 px-1 sm:px-2 rounded-lg font-medium text-[10px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors touch-manipulation min-h-[42px] text-center min-w-0 w-full overflow-hidden ${
+            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[9px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
               activeSubTab === 'transport'
-                ? 'bg-[#153D32] text-white'
-                : 'text-[#67736B] dark:text-[#93A198] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
+                ? 'bg-gradient-to-r from-sky-600 to-cyan-600 text-white shadow-md shadow-sky-500/20'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Car className="h-3.5 w-3.5 shrink-0" />
+            <Car className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span className="truncate w-full block">Commute</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab('faq')}
-            className={`py-2 px-1 sm:px-2 rounded-lg font-medium text-[10px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors touch-manipulation min-h-[42px] text-center min-w-0 w-full overflow-hidden relative ${
+            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[9px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden relative ${
               activeSubTab === 'faq'
-                ? 'bg-[#153D32] text-white'
-                : 'text-[#67736B] dark:text-[#93A198] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
+                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-500/20'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Bot className="h-3.5 w-3.5 shrink-0" />
+            <Bot className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span className="truncate w-full block">AI FAQ</span>
             {trip.faqs && trip.faqs.length > 0 && (
-              <span className="hidden sm:inline-block absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#349172]" />
+              <span className="hidden sm:inline-block absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-white dark:ring-slate-900" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab('awards')}
-            className={`py-2 px-1 sm:px-2 rounded-lg font-medium text-[10px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors touch-manipulation min-h-[42px] text-center min-w-0 w-full overflow-hidden ${
+            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[9px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
               activeSubTab === 'awards'
-                ? 'bg-[#153D32] text-white'
-                : 'text-[#67736B] dark:text-[#93A198] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
+                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/20'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Trophy className="h-3.5 w-3.5 shrink-0" />
+            <Trophy className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span className="truncate w-full block">Awards</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveSubTab('wrapped')}
-            className={`py-2 px-1 sm:px-2 rounded-lg font-medium text-[10px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-1 transition-colors touch-manipulation min-h-[42px] text-center min-w-0 w-full overflow-hidden ${
+            className={`py-2 sm:py-2.5 px-0.5 sm:px-2 rounded-xl font-extrabold text-[9px] sm:text-xs flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-all touch-manipulation min-h-[44px] text-center min-w-0 w-full overflow-hidden ${
               activeSubTab === 'wrapped'
-                ? 'bg-[#153D32] text-white'
-                : 'text-[#67736B] dark:text-[#93A198] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
+                ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-md shadow-rose-500/20'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span className="truncate w-full block">Wrapped</span>
           </button>
         </div>

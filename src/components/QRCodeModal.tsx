@@ -80,14 +80,14 @@ export function QRCodeModal({
         </button>
 
         <div className="text-center">
-          <h3 className="text-base sm:text-lg font-semibold text-[#202923] dark:text-[#EFF3F0]">{title}</h3>
-          <p className="text-xs sm:text-sm text-[#67736B] dark:text-[#93A198] mt-1">
-            Paying to <span className="font-semibold text-[#153D32] dark:text-[#D9EFE3]">{payeeName}</span>
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Paying to <span className="font-semibold text-emerald-600 dark:text-emerald-400">{payeeName}</span>
           </p>
 
           {amount && amount > 0 && (
-            <div className="my-3 inline-block rounded-lg bg-[#D9EFE3] px-4 py-1.5 dark:bg-[#163329] border border-[#26745B]/20">
-              <span className="text-2xl font-semibold tabular-nums text-[#153D32] dark:text-[#D9EFE3]">
+            <div className="my-3 inline-block rounded-full bg-emerald-50 px-4 py-1.5 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800">
+              <span className="text-2xl font-black text-emerald-700 dark:text-emerald-300">
                 ₹{amount.toLocaleString('en-IN')}
               </span>
             </div>
@@ -205,13 +205,13 @@ export function QRCodeModal({
           <div className="mt-4 space-y-2">
             <a
               href={upiUrl}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#153D32] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1C4E40] transition-colors"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md hover:bg-emerald-700 active:scale-95 transition-all"
             >
               <Smartphone className="h-4 w-4" />
               Open UPI App (GPay / PhonePe)
             </a>
-            <p className="text-[11px] text-[#67736B] dark:text-[#93A198]">
-              Scan with Google Pay, PhonePe, Paytm, or any UPI app
+            <p className="text-[11px] text-slate-400">
+              *Scan with Google Pay, PhonePe, Paytm, or any UPI app
             </p>
           </div>
         </div>
