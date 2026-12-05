@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Wallet, Receipt, Scale, QrCode, Users, Plus, Sparkles, Share2,
   Trash2, Calendar, MapPin, CheckCircle2, ArrowRight, TrendingDown,
@@ -61,6 +61,7 @@ export default function TripFinancePortal() {
     payeeUpi: string; payeeName: string; amount?: number; note?: string;
   } | null>(null);
   const [copiedTripCode, setCopiedTripCode] = useState(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const hasSupabase = isSupabaseConfigured();
 
@@ -559,6 +560,55 @@ export default function TripFinancePortal() {
     }
   };
 
+  const TAB_ORDER: TabKey[] = ['my_view', 'expenses', 'settle', 'members', 'hub'];
+
+  const handleMainTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    if (
+      isAddExpenseOpen ||
+      isExportOpen ||
+      isSettingsOpen ||
+      isGroupMembersOpen ||
+      isChangePasswordOpen ||
+      Boolean(customQrModal)
+    ) {
+      touchStartRef.current = null;
+      return;
+    }
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, [data-no-swipe], .overflow-x-auto')) {
+      touchStartRef.current = null;
+      return;
+    }
+    const touch = e.touches[0];
+    if (touch) {
+      touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    }
+  };
+
+  const handleMainTouchEnd = (e: React.TouchEvent<HTMLElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
+
+    const touch = e.changedTouches[0];
+    if (!touch) return;
+
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    // Require clear horizontal swipe (>65px and >1.6x vertical delta)
+    if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+
+    const currentIdx = TAB_ORDER.indexOf(activeTab);
+    if (currentIdx === -1) return;
+
+    if (dx < 0 && currentIdx < TAB_ORDER.length - 1) {
+      setActiveTab(TAB_ORDER[currentIdx + 1]);
+    } else if (dx > 0 && currentIdx > 0) {
+      setActiveTab(TAB_ORDER[currentIdx - 1]);
+    }
+  };
+
   // ── Universal Tabs (Identical for ALL members) ──
   const allTabs: { key: TabKey; label: string; mobileLabel: string; icon: React.ReactNode; count?: number }[] = [
     { key: 'my_view', label: 'Overview', mobileLabel: 'Overview', icon: <User className="h-4 w-4" /> },
@@ -802,7 +852,12 @@ export default function TripFinancePortal() {
       </header>
 
       {/* ── MAIN CONTENT AREA ── */}
-      <main key={activeTab} className="mx-auto max-w-6xl w-full overflow-x-clip px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-28 sm:pb-8 animate-fadeIn">
+      <main
+        key={activeTab}
+        onTouchStart={handleMainTouchStart}
+        onTouchEnd={handleMainTouchEnd}
+        className="mx-auto max-w-6xl w-full overflow-x-clip px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-28 sm:pb-8 animate-fadeIn"
+      >
         {/* ── TAB 1: MY OVERVIEW & DUES ── */}
         {activeTab === 'my_view' && (currentMember || trip.members[0]) && (
           <MemberView
