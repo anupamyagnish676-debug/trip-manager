@@ -568,9 +568,9 @@ export default function TripFinancePortal() {
 
   if (!sessionChecked || isInitialLoading) {
     return (
-      <div className="min-h-screen bg-[#F4F1EA] dark:bg-[#0E1118] flex flex-col items-center justify-center p-4">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#171C2B] dark:border-[#B69A70] border-t-transparent mb-3" />
-        <p className="text-xs text-[#6E7480] dark:text-[#989FAB] font-medium tracking-wide">Loading TripSplit...</p>
+      <div className="min-h-screen bg-[#F6F7F3] dark:bg-[#0E1310] flex flex-col items-center justify-center p-4">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#153D32] dark:border-[#349172] border-t-transparent mb-3" />
+        <p className="text-xs text-[#67736B] dark:text-[#93A198] font-medium tracking-wide">Loading TripSplit...</p>
       </div>
     );
   }
@@ -604,18 +604,18 @@ export default function TripFinancePortal() {
   });
 
   return (
-    <div className="min-h-screen ambient-glow-bg text-[#242831] dark:text-[#F1F2F6] transition-colors flex flex-col font-sans">
+    <div className="min-h-screen ambient-glow-bg text-[#202923] dark:text-[#EFF3F0] transition-colors flex flex-col font-sans">
       {/* ── TOP NAVBAR ── */}
       <header className="sticky top-0 z-30 glass-panel">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           {/* Brand & Trip Identity */}
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-[#171C2B] text-[#B69A70] font-semibold text-base flex-shrink-0 border border-[#232A3F]">
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-[#153D32] text-white font-semibold text-base flex-shrink-0">
               {currencySymbol}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-sm sm:text-[15px] font-semibold text-[#242831] dark:text-[#F1F2F6] tracking-tight truncate max-w-[150px] sm:max-w-none">
+                <h1 className="text-sm sm:text-[15px] font-semibold text-[#202923] dark:text-[#EFF3F0] tracking-tight truncate max-w-[150px] sm:max-w-none">
                   {trip.name}
                 </h1>
                 {trip.inviteCode && (
@@ -626,21 +626,21 @@ export default function TripFinancePortal() {
                       setCopiedTripCode(true);
                       setTimeout(() => setCopiedTripCode(false), 2000);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#EDE9E0] hover:bg-[#E5E0D5] dark:bg-[#1E2433] dark:hover:bg-[#262C3D] px-2 py-0.5 text-[11px] font-mono font-medium text-[#242831] dark:text-[#F1F2F6] border border-[#E5E0D5] dark:border-[#262C3D] transition-colors active:scale-95 flex-shrink-0 touch-manipulation min-h-[24px]"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F2ED] hover:bg-[#E6ECE7] dark:bg-[#1B241F] dark:hover:bg-[#243029] px-2 py-0.5 text-[11px] font-mono font-medium text-[#202923] dark:text-[#EFF3F0] border border-[#E6ECE7] dark:border-[#243029] transition-colors active:scale-95 flex-shrink-0 touch-manipulation min-h-[24px]"
                     title="Copy trip invite link"
                   >
-                    <span className="text-[#8C929D] font-sans">Code</span>
-                    <strong className="text-[#171C2B] dark:text-[#F1F2F6]">{trip.inviteCode}</strong>
+                    <span className="text-[#67736B] dark:text-[#93A198] font-sans">Code</span>
+                    <strong className="text-[#153D32] dark:text-[#D9EFE3]">{trip.inviteCode}</strong>
                     {copiedTripCode ? (
-                      <Check className="h-3 w-3 text-[#B69A70]" />
+                      <Check className="h-3 w-3 text-[#26745B]" />
                     ) : (
-                      <Share2 className="h-3 w-3 text-[#8C929D]" />
+                      <Share2 className="h-3 w-3 text-[#67736B] dark:text-[#93A198]" />
                     )}
                   </button>
                 )}
                 {hasSupabase ? (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-[#EDE9E0] dark:bg-[#1E2433] px-2 py-0.5 text-[10px] font-medium text-[#242831] dark:text-[#F1F2F6] border border-[#E5E0D5] dark:border-[#262C3D]">
-                    <Cloud className="h-2.5 w-2.5 text-[#B69A70]" /> Live
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#D9EFE3]/70 dark:bg-[#163329] px-2 py-0.5 text-[10px] font-medium text-[#153D32] dark:text-[#D9EFE3]">
+                    <Cloud className="h-2.5 w-2.5" /> Live
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60">
@@ -648,8 +648,8 @@ export default function TripFinancePortal() {
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#6E7480] dark:text-[#989FAB] flex items-center gap-1.5 mt-0.5 truncate">
-                <MapPin className="h-3 w-3 text-[#B69A70] flex-shrink-0" />
+              <p className="text-[11px] text-[#67736B] dark:text-[#93A198] flex items-center gap-1.5 mt-0.5 truncate">
+                <MapPin className="h-3 w-3 text-[#26745B] flex-shrink-0" />
                 <span className="truncate">{trip.destination} · {trip.members.length} members · {trip.currency || 'INR'}</span>
               </p>
             </div>
@@ -661,20 +661,20 @@ export default function TripFinancePortal() {
               <button
                 type="button"
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className="flex items-center gap-2 rounded-lg bg-white dark:bg-[#161A26] border border-[#E5E0D5] dark:border-[#262C3D] hover:border-[#B69A70]/60 p-1 sm:p-1.5 sm:pr-2.5 transition-colors touch-manipulation"
+                className="flex items-center gap-2 rounded-xl bg-white dark:bg-[#151C18] border border-[#E6ECE7] dark:border-[#243029] hover:border-[#26745B]/40 p-1 sm:p-1.5 sm:pr-2.5 transition-colors touch-manipulation"
               >
-                <div className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md text-white text-xs font-semibold flex-shrink-0 ${currentMember?.avatarColor || 'bg-[#171C2B]'}`}>
+                <div className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-white text-xs font-semibold flex-shrink-0 ${currentMember?.avatarColor || 'bg-[#153D32]'}`}>
                   {currentMember?.name.slice(0, 2).toUpperCase() || '??'}
                 </div>
                 <div className="text-left hidden sm:block">
-                  <p className="text-xs font-medium text-[#242831] dark:text-[#F1F2F6] leading-tight truncate max-w-[110px]">
+                  <p className="text-xs font-medium text-[#202923] dark:text-[#EFF3F0] leading-tight truncate max-w-[110px]">
                     {currentMember?.name}
                   </p>
-                  <p className="text-[10px] text-[#8C929D] font-mono">
+                  <p className="text-[10px] text-[#67736B] dark:text-[#93A198] font-mono">
                     @{currentMember?.loginId || 'member'}
                   </p>
                 </div>
-                <ChevronDown className={`h-3.5 w-3.5 text-[#8C929D] transition-transform duration-150 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`h-3.5 w-3.5 text-[#67736B] transition-transform duration-150 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {isUserMenuOpen && (
@@ -683,12 +683,12 @@ export default function TripFinancePortal() {
                     className="fixed inset-0 z-40"
                     onClick={() => setIsUserMenuOpen(false)}
                   />
-                  <div className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-1.5rem)] rounded-lg bg-white dark:bg-[#161A26] border border-[#E5E0D5] dark:border-[#262C3D] shadow-lg p-1.5 z-50 animate-fadeIn">
-                    <div className="px-3 py-2 border-b border-[#E5E0D5] dark:border-[#262C3D]">
-                      <p className="text-xs font-semibold text-[#242831] dark:text-[#F1F2F6] truncate">
+                  <div className="absolute right-0 top-full mt-2 w-56 max-w-[calc(100vw-1.5rem)] rounded-xl bg-white dark:bg-[#151C18] border border-[#E6ECE7] dark:border-[#243029] shadow-lg p-1.5 z-50 animate-fadeIn">
+                    <div className="px-3 py-2 border-b border-[#E6ECE7] dark:border-[#243029]">
+                      <p className="text-xs font-semibold text-[#202923] dark:text-[#EFF3F0] truncate">
                         {currentMember?.name}
                       </p>
-                      <p className="text-[10px] text-[#6E7480] dark:text-[#989FAB] font-mono truncate mt-0.5">
+                      <p className="text-[10px] text-[#26745B] dark:text-[#D9EFE3] font-mono truncate mt-0.5">
                         {currentMember?.upiId ? `UPI: ${currentMember.upiId}` : 'No UPI ID set'}
                       </p>
                     </div>
@@ -700,9 +700,9 @@ export default function TripFinancePortal() {
                           setIsUserMenuOpen(false);
                           setIsExportOpen(true);
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#242831] dark:text-[#F1F2F6] hover:bg-[#F4F1EA] dark:hover:bg-[#1E2433] rounded-md transition-colors text-left"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#202923] dark:text-[#EFF3F0] hover:bg-[#F6F7F3] dark:hover:bg-[#1B241F] rounded-lg transition-colors text-left"
                       >
-                        <Share2 className="h-3.5 w-3.5 text-[#B69A70]" />
+                        <Share2 className="h-3.5 w-3.5 text-[#26745B]" />
                         <span>WhatsApp Summary</span>
                       </button>
 
@@ -712,9 +712,9 @@ export default function TripFinancePortal() {
                           setIsUserMenuOpen(false);
                           setIsGroupMembersOpen(true);
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#242831] dark:text-[#F1F2F6] hover:bg-[#F4F1EA] dark:hover:bg-[#1E2433] rounded-md transition-colors text-left"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#202923] dark:text-[#EFF3F0] hover:bg-[#F6F7F3] dark:hover:bg-[#1B241F] rounded-lg transition-colors text-left"
                       >
-                        <Users className="h-3.5 w-3.5 text-[#8C929D]" />
+                        <Users className="h-3.5 w-3.5 text-[#67736B]" />
                         <span>Friends &amp; Sign-Ins</span>
                       </button>
 
@@ -724,9 +724,9 @@ export default function TripFinancePortal() {
                           setIsUserMenuOpen(false);
                           setIsChangePasswordOpen(true);
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#242831] dark:text-[#F1F2F6] hover:bg-[#F4F1EA] dark:hover:bg-[#1E2433] rounded-md transition-colors text-left"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#202923] dark:text-[#EFF3F0] hover:bg-[#F6F7F3] dark:hover:bg-[#1B241F] rounded-lg transition-colors text-left"
                       >
-                        <KeyRound className="h-3.5 w-3.5 text-[#8C929D]" />
+                        <KeyRound className="h-3.5 w-3.5 text-[#67736B]" />
                         <span>Change Password</span>
                       </button>
 
@@ -737,22 +737,22 @@ export default function TripFinancePortal() {
                             setIsUserMenuOpen(false);
                             setIsSettingsOpen(true);
                           }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#242831] dark:text-[#F1F2F6] hover:bg-[#F4F1EA] dark:hover:bg-[#1E2433] rounded-md transition-colors text-left"
+                          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[#202923] dark:text-[#EFF3F0] hover:bg-[#F6F7F3] dark:hover:bg-[#1B241F] rounded-lg transition-colors text-left"
                         >
-                          <Settings className="h-3.5 w-3.5 text-[#8C929D]" />
+                          <Settings className="h-3.5 w-3.5 text-[#67736B]" />
                           <span>Trip Settings</span>
                         </button>
                       )}
                     </div>
 
-                    <div className="pt-1 border-t border-[#E5E0D5] dark:border-[#262C3D]">
+                    <div className="pt-1 border-t border-[#E6ECE7] dark:border-[#243029]">
                       <button
                         type="button"
                         onClick={() => {
                           setIsUserMenuOpen(false);
                           handleLogout();
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md transition-colors text-left"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors text-left"
                       >
                         <LogOut className="h-3.5 w-3.5" />
                         <span>Switch User / Sign Out</span>
@@ -766,7 +766,7 @@ export default function TripFinancePortal() {
         </div>
 
         {/* Desktop & Tablet Navigation Bar */}
-        <div className="hidden sm:block border-t border-[#E5E0D5] dark:border-[#262C3D] bg-white/80 dark:bg-[#161A26]/80">
+        <div className="hidden sm:block border-t border-[#E6ECE7] dark:border-[#243029] bg-white/70 dark:bg-[#151C18]/80">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-6">
             <nav className="flex items-center gap-1">
               {allTabs.map((tab) => {
@@ -777,34 +777,34 @@ export default function TripFinancePortal() {
                     onClick={() => setActiveTab(tab.key)}
                     className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-medium transition-colors whitespace-nowrap ${
                       isActive
-                        ? 'text-[#171C2B] dark:text-[#F1F2F6] font-semibold'
-                        : 'text-[#6E7480] hover:text-[#242831] dark:text-[#989FAB] dark:hover:text-[#F1F2F6]'
+                        ? 'text-[#153D32] dark:text-[#D9EFE3] font-semibold'
+                        : 'text-[#67736B] hover:text-[#202923] dark:text-[#93A198] dark:hover:text-[#EFF3F0]'
                     }`}
                   >
-                    <span className={isActive ? 'text-[#B69A70]' : 'text-[#8C929D]'}>
+                    <span className={isActive ? 'text-[#26745B] dark:text-[#349172]' : 'text-[#87928A]'}>
                       {tab.icon}
                     </span>
                     <span>{tab.label}</span>
                     {tab.count !== undefined && (
-                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
+                      <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${
                         isActive
-                          ? 'bg-[#171C2B] text-white dark:bg-[#262C3D] dark:text-[#F1F2F6]'
-                          : 'bg-[#EDE9E0] text-[#6E7480] dark:bg-[#1E2433] dark:text-[#989FAB]'
+                          ? 'bg-[#D9EFE3] text-[#153D32] dark:bg-[#163329] dark:text-[#D9EFE3]'
+                          : 'bg-[#F0F2ED] text-[#67736B] dark:bg-[#1B241F] dark:text-[#93A198]'
                       }`}>
                         {tab.count}
                       </span>
                     )}
                     {isActive && (
-                      <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-[#B69A70]" />
+                      <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[#153D32] dark:bg-[#349172]" />
                     )}
                   </button>
                 );
               })}
             </nav>
 
-            <div className="hidden md:flex items-center gap-2 text-xs text-[#6E7480] dark:text-[#989FAB]">
+            <div className="hidden md:flex items-center gap-2 text-xs text-[#67736B] dark:text-[#93A198]">
               <span>Total Spend</span>
-              <strong className="font-semibold tabular-nums text-[#171C2B] dark:text-[#F1F2F6]">
+              <strong className="font-semibold tabular-nums text-[#202923] dark:text-[#EFF3F0]">
                 {formatMoney(totalTripSpend, trip.currency)}
               </strong>
             </div>
@@ -836,16 +836,16 @@ export default function TripFinancePortal() {
         {activeTab === 'expenses' && (
           <div className="space-y-4">
             {/* Header */}
-            <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-[#E5E0D5] dark:border-[#262C3D]">
+            <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-[#E6ECE7] dark:border-[#243029]">
               <div>
-                <h3 className="text-base sm:text-lg font-semibold text-[#242831] dark:text-[#F1F2F6] tracking-tight">
+                <h3 className="text-base sm:text-lg font-semibold text-[#202923] dark:text-[#EFF3F0] tracking-tight">
                   Trip Bills
                 </h3>
-                <p className="text-xs text-[#6E7480] dark:text-[#989FAB] mt-0.5 tabular-nums">
-                  Shared <span className="font-medium text-[#242831] dark:text-[#F1F2F6]">{formatMoney(totalGroupSpend, trip.currency)}</span>
+                <p className="text-xs text-[#67736B] dark:text-[#93A198] mt-0.5 tabular-nums">
+                  Shared <span className="font-medium text-[#202923] dark:text-[#EFF3F0]">{formatMoney(totalGroupSpend, trip.currency)}</span>
                   {myPersonalSpend > 0 && (
                     <span>
-                      {' '}· Personal <span className="font-medium text-[#9A7D52] dark:text-[#C6AB82]">{formatMoney(myPersonalSpend, trip.currency)}</span>
+                      {' '}· Personal <span className="font-medium text-purple-600 dark:text-purple-400">{formatMoney(myPersonalSpend, trip.currency)}</span>
                     </span>
                   )}{' '}
                   · {visibleExpenses.length} {visibleExpenses.length === 1 ? 'entry' : 'entries'}
@@ -856,10 +856,10 @@ export default function TripFinancePortal() {
                   <button
                     type="button"
                     onClick={() => downloadOverallTripReport(trip, currentMember || undefined)}
-                    className="flex items-center gap-1.5 rounded-lg border border-[#E5E0D5] dark:border-[#262C3D] bg-white dark:bg-[#161A26] hover:bg-[#F4F1EA] dark:hover:bg-[#1E2433] text-[#242831] dark:text-[#F1F2F6] px-3 py-2 text-xs font-medium transition-colors touch-manipulation min-h-[36px]"
+                    className="flex items-center gap-1.5 rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] hover:bg-[#F6F7F3] dark:hover:bg-[#1B241F] text-[#202923] dark:text-[#EFF3F0] px-3 py-2 text-xs font-medium transition-colors touch-manipulation min-h-[36px]"
                     title="Download consolidated PDF statement of trip bills"
                   >
-                    <Download className="h-3.5 w-3.5 text-[#8C929D]" />
+                    <Download className="h-3.5 w-3.5 text-[#67736B]" />
                     <span className="hidden sm:inline">Export PDF</span>
                   </button>
                 )}
@@ -869,7 +869,7 @@ export default function TripFinancePortal() {
                     setEditingExpense(null);
                     setIsAddExpenseOpen(true);
                   }}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#171C2B] hover:bg-[#232A3F] text-white px-3.5 py-2 text-xs font-medium transition-colors touch-manipulation min-h-[36px]"
+                  className="flex items-center gap-1.5 rounded-xl bg-[#153D32] hover:bg-[#1C4E40] text-white px-3.5 py-2 text-xs font-medium transition-colors touch-manipulation min-h-[36px]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add Bill</span>
@@ -881,25 +881,25 @@ export default function TripFinancePortal() {
             {visibleExpenses.length > 0 && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="relative flex-1 max-w-sm">
-                  <Search className="h-3.5 w-3.5 text-[#8C929D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="h-3.5 w-3.5 text-[#67736B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={billSearch}
                     onChange={(e) => setBillSearch(e.target.value)}
                     placeholder="Search bills, category, or payer..."
-                    className="w-full rounded-lg border border-[#E5E0D5] dark:border-[#262C3D] bg-white dark:bg-[#161A26] pl-8 pr-3 py-2 text-base sm:text-xs text-[#242831] dark:text-[#F1F2F6] placeholder:text-[#8C929D] focus:outline-none focus:border-[#171C2B] dark:focus:border-[#B69A70]"
+                    className="w-full rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] pl-8 pr-3 py-2 text-base sm:text-xs text-[#202923] dark:text-[#EFF3F0] placeholder:text-[#87928A] focus:outline-none focus:border-[#26745B]"
                   />
                 </div>
-                <div className="inline-flex items-center rounded-lg bg-[#EDE9E0] dark:bg-[#1E2433] p-1 border border-[#E5E0D5] dark:border-[#262C3D] self-start sm:self-auto">
+                <div className="inline-flex items-center rounded-xl bg-[#F0F2ED] dark:bg-[#1B241F] p-1 border border-[#E6ECE7] dark:border-[#243029] self-start sm:self-auto">
                   {(['all', 'shared', 'personal'] as const).map((f) => (
                     <button
                       key={f}
                       type="button"
                       onClick={() => setBillFilter(f)}
-                      className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition-colors ${
+                      className={`px-3 py-1 rounded-lg text-xs font-medium capitalize transition-colors ${
                         billFilter === f
-                          ? 'bg-white dark:bg-[#161A26] text-[#171C2B] dark:text-[#F1F2F6]'
-                          : 'text-[#6E7480] dark:text-[#989FAB] hover:text-[#242831] dark:hover:text-[#F1F2F6]'
+                          ? 'bg-white dark:bg-[#151C18] text-[#153D32] dark:text-[#D9EFE3] shadow-2xs'
+                          : 'text-[#67736B] dark:text-[#93A198] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
                       }`}
                     >
                       {f}
@@ -910,55 +910,55 @@ export default function TripFinancePortal() {
             )}
 
             {/* Financial Ledger List */}
-            <div className="rounded-lg border border-[#E5E0D5] dark:border-[#262C3D] bg-white dark:bg-[#161A26] divide-y divide-[#E5E0D5] dark:divide-[#262C3D] overflow-hidden">
+            <div className="rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] divide-y divide-[#E6ECE7] dark:divide-[#243029] overflow-hidden">
               {filteredBills.map((exp) => {
                 const isPersonal = isExpensePersonal(exp);
-                const payer = trip.members.find((m) => m.id === exp.paidBy) || { name: 'Friend', avatarColor: 'bg-[#171C2B]' };
+                const payer = trip.members.find((m) => m.id === exp.paidBy) || { name: 'Friend', avatarColor: 'bg-[#153D32]' };
                 const myShare = exp.splits.find((s) => s.memberId === currentMember?.id);
                 const isMyPayment = exp.paidBy === currentMember?.id;
 
                 return (
                   <div
                     key={exp.id}
-                    className="p-3.5 sm:px-5 sm:py-4 hover:bg-[#F4F1EA]/60 dark:hover:bg-[#1E2433]/60 transition-colors"
+                    className="p-3.5 sm:px-5 sm:py-4 hover:bg-[#F6F7F3]/70 dark:hover:bg-[#1B241F]/60 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3 min-w-0">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-[#EDE9E0] dark:bg-[#1E2433] border border-[#E5E0D5] dark:border-[#262C3D] text-base shrink-0 mt-0.5">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F0F2ED] dark:bg-[#1B241F] border border-[#E6ECE7] dark:border-[#243029] text-base shrink-0 mt-0.5">
                           {CATEGORY_ICONS[exp.category] || '💸'}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h4 className="text-sm font-semibold text-[#242831] dark:text-[#F1F2F6] truncate">
+                            <h4 className="text-sm font-semibold text-[#202923] dark:text-[#EFF3F0] truncate">
                               {exp.title}
                             </h4>
-                            <span className="rounded bg-[#EDE9E0] dark:bg-[#1E2433] text-[#6E7480] dark:text-[#989FAB] px-1.5 py-0.5 text-[10px] font-medium capitalize">
+                            <span className="rounded-md bg-[#F0F2ED] dark:bg-[#1B241F] text-[#67736B] dark:text-[#93A198] px-1.5 py-0.5 text-[10px] font-medium capitalize">
                               {exp.category}
                             </span>
                             {isPersonal && (
-                              <span className="rounded bg-[#F4F1EA] dark:bg-[#1E2433] text-[#9A7D52] dark:text-[#B69A70] border border-[#B69A70]/40 px-1.5 py-0.5 text-[10px] font-medium">
+                              <span className="rounded-md bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800 px-1.5 py-0.5 text-[10px] font-medium">
                                 Personal
                               </span>
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#6E7480] dark:text-[#989FAB] mt-1">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#67736B] dark:text-[#93A198] mt-1">
                             <span>
                               Paid by{' '}
-                              <span className="font-medium text-[#242831] dark:text-[#F1F2F6]">
+                              <span className="font-medium text-[#202923] dark:text-[#EFF3F0]">
                                 {isMyPayment ? 'You' : payer.name}
                               </span>
                             </span>
                             <span>·</span>
                             {isPersonal ? (
-                              <span className="text-[#9A7D52] dark:text-[#B69A70]">Private solo spend</span>
+                              <span className="text-purple-600 dark:text-purple-400">Private solo spend</span>
                             ) : (
                               <>
                                 <span>{exp.splits.length} split</span>
                                 {myShare && (
                                   <>
                                     <span>·</span>
-                                    <span className="text-[#171C2B] dark:text-[#F1F2F6] font-medium tabular-nums">
+                                    <span className="text-[#26745B] dark:text-[#D9EFE3] font-medium tabular-nums">
                                       Your share {formatMoney(myShare.amount, trip.currency)}
                                     </span>
                                   </>
@@ -966,7 +966,7 @@ export default function TripFinancePortal() {
                               </>
                             )}
                             <span>·</span>
-                            <span className="font-mono text-[10px] text-[#8C929D]">
+                            <span className="font-mono text-[10px] text-[#87928A]">
                               {exp.paidAt?.includes('T')
                                 ? new Date(exp.paidAt).toLocaleString('en-IN', {
                                     day: '2-digit',
@@ -979,7 +979,7 @@ export default function TripFinancePortal() {
                           </div>
 
                           {exp.notes && (
-                            <p className="text-[11px] text-[#8C929D] mt-1 truncate">
+                            <p className="text-[11px] text-[#87928A] mt-1 truncate">
                               {exp.notes}
                             </p>
                           )}
@@ -987,7 +987,7 @@ export default function TripFinancePortal() {
                       </div>
 
                       <div className="text-right shrink-0">
-                        <span className="text-sm sm:text-base font-semibold tabular-nums text-[#171C2B] dark:text-[#F1F2F6]">
+                        <span className="text-sm sm:text-base font-semibold tabular-nums text-[#202923] dark:text-[#EFF3F0]">
                           {formatMoney(exp.amount, trip.currency)}
                         </span>
                       </div>
@@ -998,10 +998,10 @@ export default function TripFinancePortal() {
                       <button
                         type="button"
                         onClick={() => downloadExpenseInvoice(trip, exp, currentMember || undefined)}
-                        title="Download PDF Slip"
-                        className="inline-flex items-center gap-1 rounded-md bg-[#F4F1EA] hover:bg-[#E5E0D5] dark:bg-[#1E2433] dark:hover:bg-[#262C3D] text-[#242831] dark:text-[#F1F2F6] border border-[#E5E0D5] dark:border-[#262C3D] px-2.5 py-1 text-[11px] font-medium transition-colors touch-manipulation min-h-[30px]"
+                        title="Download PDF Invoice Slip"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#F6F7F3] hover:bg-[#E6ECE7] dark:bg-[#1B241F] dark:hover:bg-[#243029] text-[#202923] dark:text-[#EFF3F0] border border-[#E6ECE7] dark:border-[#243029] px-2.5 py-1 text-[11px] font-medium transition-colors touch-manipulation min-h-[30px]"
                       >
-                        <FileText className="h-3 w-3 text-[#8C929D] shrink-0" />
+                        <FileText className="h-3 w-3 text-[#67736B] shrink-0" />
                         <span>Slip</span>
                       </button>
 
@@ -1011,12 +1011,12 @@ export default function TripFinancePortal() {
                           onClick={() => handleResendBillEmail(exp)}
                           disabled={sendingEmailExpenseId === exp.id}
                           title="Resend Bill Email Notification"
-                          className="inline-flex items-center gap-1 rounded-md bg-[#F4F1EA] hover:bg-[#E5E0D5] dark:bg-[#1E2433] dark:hover:bg-[#262C3D] text-[#242831] dark:text-[#F1F2F6] border border-[#E5E0D5] dark:border-[#262C3D] px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 touch-manipulation min-h-[30px]"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#F6F7F3] hover:bg-[#E6ECE7] dark:bg-[#1B241F] dark:hover:bg-[#243029] text-[#202923] dark:text-[#EFF3F0] border border-[#E6ECE7] dark:border-[#243029] px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 touch-manipulation min-h-[30px]"
                         >
                           {sendingEmailExpenseId === exp.id ? (
-                            <Loader2 className="h-3 w-3 animate-spin text-[#8C929D] shrink-0" />
+                            <Loader2 className="h-3 w-3 animate-spin text-[#67736B] shrink-0" />
                           ) : (
-                            <Mail className="h-3 w-3 text-[#8C929D] shrink-0" />
+                            <Mail className="h-3 w-3 text-[#67736B] shrink-0" />
                           )}
                           <span>{sendingEmailExpenseId === exp.id ? 'Sending...' : 'Email'}</span>
                         </button>
@@ -1030,14 +1030,14 @@ export default function TripFinancePortal() {
                               setIsAddExpenseOpen(true);
                             }}
                             title="Edit Bill"
-                            className="rounded-md p-1.5 text-[#8C929D] hover:bg-[#EDE9E0] hover:text-[#242831] dark:hover:bg-[#1E2433] dark:hover:text-[#F1F2F6] transition-colors touch-manipulation min-h-[30px] min-w-[30px] flex items-center justify-center"
+                            className="rounded-lg p-1.5 text-[#67736B] hover:bg-[#F0F2ED] hover:text-[#202923] dark:hover:bg-[#1B241F] dark:hover:text-[#EFF3F0] transition-colors touch-manipulation min-h-[30px] min-w-[30px] flex items-center justify-center"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                           </button>
                           <button
                             onClick={() => handleDeleteExpense(exp.id)}
                             title="Delete Bill"
-                            className="rounded-md p-1.5 text-[#8C929D] hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/40 transition-colors touch-manipulation min-h-[30px] min-w-[30px] flex items-center justify-center"
+                            className="rounded-lg p-1.5 text-[#67736B] hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 transition-colors touch-manipulation min-h-[30px] min-w-[30px] flex items-center justify-center"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1049,20 +1049,20 @@ export default function TripFinancePortal() {
               })}
 
               {visibleExpenses.length > 0 && filteredBills.length === 0 && (
-                <div className="p-8 text-center text-xs text-[#6E7480] dark:text-[#989FAB]">
+                <div className="p-8 text-center text-xs text-[#67736B] dark:text-[#93A198]">
                   No bills match your search or filter.
                 </div>
               )}
             </div>
 
             {visibleExpenses.length === 0 && (
-              <div className="rounded-lg border border-dashed border-[#E5E0D5] dark:border-[#262C3D] p-10 text-center bg-white dark:bg-[#161A26] space-y-3">
-                <div className="h-11 w-11 rounded-lg bg-[#EDE9E0] dark:bg-[#1E2433] text-[#171C2B] dark:text-[#B69A70] flex items-center justify-center mx-auto">
+              <div className="rounded-xl border border-dashed border-[#E6ECE7] dark:border-[#243029] p-10 text-center bg-white dark:bg-[#151C18] space-y-3">
+                <div className="h-11 w-11 rounded-xl bg-[#F0F2ED] dark:bg-[#1B241F] text-[#153D32] dark:text-[#D9EFE3] flex items-center justify-center mx-auto">
                   <Receipt className="h-5 w-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold text-[#242831] dark:text-[#F1F2F6]">No trip bills logged yet</h4>
-                  <p className="text-xs text-[#6E7480] dark:text-[#989FAB] mt-1">
+                  <h4 className="text-sm font-semibold text-[#202923] dark:text-[#EFF3F0]">No trip bills logged yet</h4>
+                  <p className="text-xs text-[#67736B] dark:text-[#93A198] mt-1">
                     Add meals, stays, taxis, train tickets, or personal expenses.
                   </p>
                 </div>
@@ -1071,7 +1071,7 @@ export default function TripFinancePortal() {
                     setEditingExpense(null);
                     setIsAddExpenseOpen(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#171C2B] hover:bg-[#232A3F] text-white px-4 py-2 text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#153D32] hover:bg-[#1C4E40] text-white px-4 py-2 text-xs font-medium transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add First Bill</span>
@@ -1094,12 +1094,12 @@ export default function TripFinancePortal() {
         {/* ── TAB 4: GROUP FRIENDS & BALANCES ── */}
         {activeTab === 'members' && (
           <div className="space-y-5">
-            <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-[#E5E0D5] dark:border-[#262C3D]">
+            <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-[#E6ECE7] dark:border-[#243029]">
               <div>
-                <h3 className="text-base sm:text-lg font-semibold text-[#242831] dark:text-[#F1F2F6] tracking-tight">
+                <h3 className="text-base sm:text-lg font-semibold text-[#202923] dark:text-[#EFF3F0] tracking-tight">
                   Friends ({trip.members.length})
                 </h3>
-                <p className="text-xs text-[#6E7480] dark:text-[#989FAB] mt-0.5">
+                <p className="text-xs text-[#67736B] dark:text-[#93A198] mt-0.5">
                   {isOrganizer
                     ? 'Roster, UPI details & individual balances'
                     : 'Trip roster & receiving UPI details'}
@@ -1108,7 +1108,7 @@ export default function TripFinancePortal() {
               {isOrganizer && (
                 <button
                   onClick={() => setIsGroupMembersOpen(true)}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#171C2B] hover:bg-[#232A3F] text-white px-3.5 py-2 text-xs font-medium transition-colors touch-manipulation min-h-[36px]"
+                  className="flex items-center gap-1.5 rounded-xl bg-[#153D32] hover:bg-[#1C4E40] text-white px-3.5 py-2 text-xs font-medium transition-colors touch-manipulation min-h-[36px]"
                 >
                   <Users className="h-3.5 w-3.5" />
                   <span>Manage Friends</span>
@@ -1127,29 +1127,29 @@ export default function TripFinancePortal() {
                 return (
                   <div
                     key={member.id}
-                    className={`rounded-lg border p-4 bg-white dark:bg-[#161A26] transition-colors ${
+                    className={`rounded-xl border p-4 bg-white dark:bg-[#151C18] transition-colors ${
                       isMe
-                        ? 'border-[#B69A70] dark:border-[#B69A70]/70'
-                        : 'border-[#E5E0D5] dark:border-[#262C3D]'
+                        ? 'border-[#26745B] dark:border-[#349172]'
+                        : 'border-[#E6ECE7] dark:border-[#243029]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`flex h-9 w-9 items-center justify-center rounded-md text-white font-semibold text-xs shrink-0 ${member.avatarColor}`}>
+                        <div className={`flex h-9 w-9 items-center justify-center rounded-lg text-white font-semibold text-xs shrink-0 ${member.avatarColor}`}>
                           {member.name.slice(0, 2).toUpperCase()}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="text-sm font-semibold text-[#242831] dark:text-[#F1F2F6] truncate">
+                            <h4 className="text-sm font-semibold text-[#202923] dark:text-[#EFF3F0] truncate">
                               {member.name}
                             </h4>
                             {isMe && (
-                              <span className="rounded bg-[#171C2B] dark:bg-[#262C3D] text-[#B69A70] text-[10px] font-medium px-1.5 py-0.5">
+                              <span className="rounded-md bg-[#D9EFE3] dark:bg-[#163329] text-[#153D32] dark:text-[#D9EFE3] text-[10px] font-medium px-1.5 py-0.5">
                                 You
                               </span>
                             )}
                           </div>
-                          <p className={`text-[11px] font-mono truncate mt-0.5 ${member.upiId ? 'text-[#242831] dark:text-[#F1F2F6]' : 'text-[#8C929D]'}`}>
+                          <p className={`text-[11px] font-mono truncate mt-0.5 ${member.upiId ? 'text-[#26745B] dark:text-[#D9EFE3]' : 'text-[#87928A]'}`}>
                             {member.upiId || 'No UPI ID set'}
                           </p>
                         </div>
@@ -1159,16 +1159,16 @@ export default function TripFinancePortal() {
                         {canSeeFinancials ? (
                           <>
                             <p className={`text-xs sm:text-sm font-semibold tabular-nums ${
-                              net > 0 ? 'text-[#171C2B] dark:text-[#B69A70]' : net < 0 ? 'text-rose-700 dark:text-rose-400' : 'text-[#8C929D]'
+                              net > 0 ? 'text-[#26745B] dark:text-[#349172]' : net < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[#87928A]'
                             }`}>
                               {net > 0 ? `+${formatMoney(net, trip.currency)}` : net < 0 ? `-${formatMoney(Math.abs(net), trip.currency)}` : 'Settled'}
                             </p>
-                            <p className="text-[10px] text-[#8C929D]">
+                            <p className="text-[10px] text-[#87928A]">
                               {net > 0 ? 'gets back' : net < 0 ? 'owes' : 'even'}
                             </p>
                           </>
                         ) : (
-                          <span className="text-[10px] text-[#6E7480] dark:text-[#989FAB] font-medium bg-[#EDE9E0] dark:bg-[#1E2433] px-2 py-1 rounded">
+                          <span className="text-[10px] text-[#67736B] dark:text-[#93A198] font-medium bg-[#F0F2ED] dark:bg-[#1B241F] px-2 py-1 rounded-md">
                             Member
                           </span>
                         )}
@@ -1176,10 +1176,10 @@ export default function TripFinancePortal() {
                     </div>
 
                     {(canSeeFinancials || isOrganizer || isMe) && (
-                      <div className="mt-3 pt-2.5 border-t border-[#E5E0D5] dark:border-[#262C3D] flex items-center justify-between gap-2 text-[11px]">
+                      <div className="mt-3 pt-2.5 border-t border-[#E6ECE7] dark:border-[#243029] flex items-center justify-between gap-2 text-[11px]">
                         {canSeeFinancials ? (
-                          <span className="text-[#6E7480] dark:text-[#989FAB]">
-                            Paid <strong className="text-[#242831] dark:text-[#F1F2F6] tabular-nums">{formatMoney(bal?.totalDirectPaid || 0, trip.currency)}</strong>
+                          <span className="text-[#67736B] dark:text-[#93A198]">
+                            Paid <strong className="text-[#202923] dark:text-[#EFF3F0] tabular-nums">{formatMoney(bal?.totalDirectPaid || 0, trip.currency)}</strong>
                           </span>
                         ) : (
                           <span />
@@ -1189,7 +1189,7 @@ export default function TripFinancePortal() {
                           <button
                             type="button"
                             onClick={() => setIsGroupMembersOpen(true)}
-                            className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#F4F1EA] dark:bg-[#1E2433] text-[#242831] dark:text-[#F1F2F6] border border-[#E5E0D5] dark:border-[#262C3D] hover:bg-[#E5E0D5] dark:hover:bg-[#262C3D] min-h-[30px] touch-manipulation"
+                            className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#F6F7F3] dark:bg-[#1B241F] text-[#202923] dark:text-[#EFF3F0] border border-[#E6ECE7] dark:border-[#243029] hover:bg-[#E6ECE7] dark:hover:bg-[#243029] min-h-[30px] touch-manipulation"
                           >
                             {member.upiId ? (isMe ? 'Edit UPI' : 'Edit') : (isMe ? 'Set My UPI' : 'Set UPI')}
                           </button>
@@ -1202,8 +1202,8 @@ export default function TripFinancePortal() {
             </div>
 
             {/* Category Spend Breakdown */}
-            <div className="rounded-lg border border-[#E5E0D5] dark:border-[#262C3D] bg-white dark:bg-[#161A26] p-5">
-              <h3 className="text-sm font-semibold text-[#242831] dark:text-[#F1F2F6] mb-4">Trip Category Breakdown</h3>
+            <div className="rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] p-5">
+              <h3 className="text-sm font-semibold text-[#202923] dark:text-[#EFF3F0] mb-4">Trip Category Breakdown</h3>
               <div className="space-y-3">
                 {Object.entries(
                   trip.expenses.reduce((acc, curr) => {
@@ -1215,16 +1215,16 @@ export default function TripFinancePortal() {
                   return (
                     <div key={cat} className="space-y-1.5">
                       <div className="flex justify-between text-xs font-medium">
-                        <span className="capitalize flex items-center gap-1.5 text-[#242831] dark:text-[#F1F2F6]">
+                        <span className="capitalize flex items-center gap-1.5 text-[#202923] dark:text-[#EFF3F0]">
                           <span>{CATEGORY_ICONS[cat as Category] || '💸'}</span>
                           <span>{cat}</span>
                         </span>
-                        <span className="text-[#242831] dark:text-[#F1F2F6] tabular-nums">
-                          {formatMoney(amount, trip.currency)} <span className="text-[#8C929D]">({pct.toFixed(0)}%)</span>
+                        <span className="text-[#202923] dark:text-[#EFF3F0] tabular-nums">
+                          {formatMoney(amount, trip.currency)} <span className="text-[#67736B]">({pct.toFixed(0)}%)</span>
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-[#EDE9E0] dark:bg-[#1E2433] overflow-hidden">
-                        <div className="h-full bg-[#171C2B] dark:bg-[#B69A70] rounded-full transition-all duration-300" style={{ width: `${pct}%` }} />
+                      <div className="h-1.5 w-full rounded-full bg-[#F0F2ED] dark:bg-[#1B241F] overflow-hidden">
+                        <div className="h-full bg-[#26745B] dark:bg-[#349172] rounded-full transition-all duration-300" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
@@ -1328,7 +1328,7 @@ export default function TripFinancePortal() {
       )}
 
       {/* ── MOBILE BOTTOM NAVIGATION BAR ── */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#161A26]/95 border-t border-[#E5E0D5] dark:border-[#262C3D] backdrop-blur-md px-1.5 py-1.5 flex justify-around items-center pb-[max(0.6rem,env(safe-area-inset-bottom))]">
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#151C18]/95 border-t border-[#E6ECE7] dark:border-[#243029] backdrop-blur-md px-1.5 py-1.5 flex justify-around items-center pb-[max(0.6rem,env(safe-area-inset-bottom))]">
         {allTabs.map((tab) => {
           const isActive = activeTab === tab.key;
           return (
@@ -1336,22 +1336,22 @@ export default function TripFinancePortal() {
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`flex flex-col items-center justify-center flex-1 py-1 px-1 rounded-lg transition-colors relative touch-manipulation active:scale-95 ${
+              className={`flex flex-col items-center justify-center flex-1 py-1 px-1 rounded-xl transition-colors relative touch-manipulation active:scale-95 ${
                 isActive
-                  ? 'text-[#171C2B] dark:text-[#F1F2F6] font-semibold'
-                  : 'text-[#8C929D] hover:text-[#242831] dark:hover:text-[#F1F2F6]'
+                  ? 'text-[#153D32] dark:text-[#D9EFE3] font-semibold'
+                  : 'text-[#87928A] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
               }`}
             >
               <div
-                className={`p-1.5 rounded-md transition-colors relative ${
+                className={`p-1.5 rounded-lg transition-colors relative ${
                   isActive
-                    ? 'bg-[#171C2B] text-[#B69A70] dark:bg-[#262C3D] dark:text-[#B69A70]'
+                    ? 'bg-[#D9EFE3] dark:bg-[#163329] text-[#153D32] dark:text-[#D9EFE3]'
                     : ''
                 }`}
               >
                 {tab.icon}
                 {tab.count !== undefined && tab.count > 0 && (
-                  <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-[#171C2B] dark:bg-[#B69A70] text-[9px] font-semibold text-white dark:text-[#171C2B] flex items-center justify-center border border-white dark:border-[#161A26]">
+                  <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-[#153D32] dark:bg-[#26745B] text-[9px] font-semibold text-white flex items-center justify-center border border-white dark:border-[#151C18]">
                     {tab.count}
                   </span>
                 )}
@@ -1372,10 +1372,10 @@ export default function TripFinancePortal() {
             setEditingExpense(null);
             setIsAddExpenseOpen(true);
           }}
-          className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-30 flex items-center gap-2 rounded-lg bg-[#171C2B] hover:bg-[#232A3F] text-white px-4 py-2.5 sm:px-4.5 sm:py-3 text-xs sm:text-sm font-medium shadow-md transition-colors active:scale-95 touch-manipulation border border-[#232A3F]"
+          className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-30 flex items-center gap-2 rounded-xl bg-[#153D32] hover:bg-[#1C4E40] text-white px-4 py-2.5 sm:px-4.5 sm:py-3 text-xs sm:text-sm font-semibold shadow-md transition-colors active:scale-95 touch-manipulation"
           title="Add a new trip bill"
         >
-          <Plus className="h-4 w-4 text-[#B69A70]" />
+          <Plus className="h-4 w-4" />
           <span>Add Bill</span>
         </button>
       )}

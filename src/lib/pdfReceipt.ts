@@ -439,10 +439,10 @@ export function generateExpenseInvoicePdf(
   const currency = trip.currency || 'INR';
 
   // ── 1. Top Decorative Brand Bar ──
-  doc.setFillColor(23, 28, 43); // #171C2B Midnight Navy
+  doc.setFillColor(15, 23, 42); // slate-900
   doc.rect(0, 0, pageWidth, 28, 'F');
 
-  doc.setFillColor(182, 154, 112); // #B69A70 Champagne Gold accent stripe
+  doc.setFillColor(16, 185, 129); // emerald-500 accent stripe
   doc.rect(0, 28, pageWidth, 2.5, 'F');
 
   // Left Title
@@ -994,9 +994,9 @@ export function generateOverallTripReportPdf(trip: Trip, viewerMember?: Member):
   };
 
   // ── 1. Document Heading ──
-  doc.setFillColor(23, 28, 43); // #171C2B Midnight Navy
+  doc.setFillColor(15, 23, 42); // slate-900
   doc.rect(0, 0, pageWidth, 26, 'F');
-  doc.setFillColor(182, 154, 112); // #B69A70 Champagne Gold accent
+  doc.setFillColor(16, 185, 129); // emerald-500 accent
   doc.rect(0, 26, pageWidth, 2, 'F');
 
   doc.setFont('helvetica', 'bold');
