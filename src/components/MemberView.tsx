@@ -156,44 +156,42 @@ export function MemberView({
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* ── TOP MEMBER GREETING ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-card rounded-3xl p-4 sm:p-5">
-        <div className="flex items-center gap-3.5">
+    <div className="space-y-5">
+      {/* ── TOP MEMBER BAR ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] p-4 sm:p-5">
+        <div className="flex items-center gap-3.5 min-w-0">
           <div
-            className={`flex h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-2xl text-white font-black text-base sm:text-lg flex-shrink-0 shadow-md ring-2 ring-white/20 dark:ring-slate-700/50 ${
-              currentMember.avatarColor || 'bg-emerald-600'
+            className={`flex h-11 w-11 items-center justify-center rounded-xl text-white font-semibold text-sm flex-shrink-0 ${
+              currentMember.avatarColor || 'bg-[#153D32]'
             }`}
           >
             {currentMember.name.slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">
+              <h3 className="text-sm sm:text-base font-semibold text-[#202923] dark:text-[#EFF3F0] truncate">
                 {currentMember.name}
               </h3>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold flex-shrink-0">
-                Active Member
-              </span>
               {onOpenChangePassword && (
                 <button
                   type="button"
                   onClick={onOpenChangePassword}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold border transition-colors flex-shrink-0 shadow-2xs ${
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium border transition-colors flex-shrink-0 ${
                     currentMember.hasChangedPassword
-                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200'
-                      : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700 hover:bg-amber-200'
+                      ? 'bg-[#F0F2ED] dark:bg-[#1B241F] text-[#67736B] dark:text-[#93A198] border-[#E6ECE7] dark:border-[#243029] hover:text-[#202923]'
+                      : 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800'
                   }`}
-                  title="Click to change your login password"
+                  title="Change login password"
                 >
-                  <KeyRound className="h-2.5 w-2.5 text-amber-500" />
-                  <span>{currentMember.hasChangedPassword ? 'Password Set' : 'Set Custom Password'}</span>
+                  <KeyRound className="h-2.5 w-2.5" />
+                  <span>{currentMember.hasChangedPassword ? 'Password Set' : 'Set Password'}</span>
                 </button>
               )}
             </div>
-            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1 flex-wrap">
+            <div className="flex items-center gap-2 text-xs text-[#67736B] dark:text-[#93A198] mt-1 flex-wrap">
               <span>
-                Receiving UPI: <strong className={currentMember.upiId ? "text-emerald-600 dark:text-emerald-400 font-mono font-bold" : "text-amber-500 font-semibold italic"}>
+                UPI:{' '}
+                <strong className={currentMember.upiId ? 'text-[#26745B] dark:text-[#D9EFE3] font-mono font-medium' : 'text-amber-600 font-medium'}>
                   {currentMember.upiId || 'Not set'}
                 </strong>
               </span>
@@ -204,15 +202,15 @@ export function MemberView({
                     setIsEditingMyUpi(true);
                     setMyUpiInput(currentMember.upiId || '');
                   }}
-                  className="text-[11px] font-bold text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1"
+                  className="text-[11px] font-medium text-[#153D32] dark:text-[#D9EFE3] hover:underline inline-flex items-center gap-1"
                 >
                   <Edit3 className="h-3 w-3" />
-                  <span>{currentMember.upiId ? 'Change UPI' : '+ Set UPI'}</span>
+                  <span>{currentMember.upiId ? 'Edit' : 'Set UPI'}</span>
                 </button>
               )}
               {savedUpiSuccess && (
-                <span className="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold animate-in fade-in">
-                  ✓ Saved!
+                <span className="text-[10px] bg-[#D9EFE3] text-[#153D32] px-2 py-0.5 rounded-md font-medium animate-fadeIn">
+                  Saved
                 </span>
               )}
             </div>
@@ -224,13 +222,13 @@ export function MemberView({
                   value={myUpiInput}
                   onChange={(e) => setMyUpiInput(e.target.value)}
                   placeholder="e.g. yourname@okaxis or 9876543210@ybl"
-                  className="flex-1 rounded-xl border border-emerald-400 dark:border-emerald-600 bg-emerald-50/50 dark:bg-slate-800 px-3 py-1.5 text-base sm:text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="flex-1 rounded-lg border border-[#26745B] bg-[#F6F7F3] dark:bg-[#1B241F] px-3 py-1.5 text-base sm:text-xs font-mono text-[#202923] dark:text-[#EFF3F0] focus:outline-none"
                 />
                 <div className="flex items-center gap-1.5 justify-end">
                   <button
                     type="button"
                     onClick={() => setIsEditingMyUpi(false)}
-                    className="px-2.5 py-1 text-xs text-slate-400 hover:text-slate-600"
+                    className="px-2.5 py-1 text-xs text-[#67736B] hover:text-[#202923]"
                   >
                     Cancel
                   </button>
@@ -244,9 +242,9 @@ export function MemberView({
                       setSavedUpiSuccess(true);
                       setTimeout(() => setSavedUpiSuccess(false), 2500);
                     }}
-                    className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm"
+                    className="px-3 py-1 bg-[#153D32] hover:bg-[#1C4E40] text-white rounded-lg text-xs font-medium"
                   >
-                    Save UPI
+                    Save
                   </button>
                 </div>
               </div>
@@ -257,82 +255,80 @@ export function MemberView({
         {onOpenAddExpense && (
           <button
             onClick={onOpenAddExpense}
-            className="flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold shadow-md transition-all active:scale-95 touch-manipulation min-h-[38px] w-full sm:w-auto"
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-[#153D32] hover:bg-[#1C4E40] text-white px-4 py-2 text-xs font-medium transition-colors active:scale-[0.99] touch-manipulation min-h-[38px] w-full sm:w-auto shrink-0"
           >
             <Plus className="h-4 w-4 shrink-0" />
-            <span>Add Bill / Expense</span>
+            <span>Add Expense</span>
           </button>
         )}
       </div>
 
-      {/* ── PERSONAL BALANCE HERO CARD ── */}
-      <div
-        className={`rounded-3xl p-5 sm:p-7 shadow-2xl transition-all relative overflow-hidden ${
-          net > 0
-            ? 'bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 text-white shadow-emerald-600/20 ring-1 ring-white/20'
-            : net < 0
-            ? 'bg-gradient-to-br from-rose-600 via-rose-700 to-amber-700 text-white shadow-rose-600/20 ring-1 ring-white/20'
-            : 'bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white shadow-slate-900/30 ring-1 ring-white/10'
-        }`}
-      >
-        <div className="flex items-start justify-between gap-3 relative z-10">
+      {/* ── FINANCIAL OVERVIEW HERO CARD ── */}
+      <div className="rounded-xl bg-[#153D32] text-white p-5 sm:p-6 border border-[#26745B]/40">
+        <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs font-black text-white/90 uppercase tracking-widest flex items-center gap-1.5">
-              <span>{net > 0 ? '🎉 You are owed by the group' : net < 0 ? '💸 You owe the group' : '✅ You are fully settled'}</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                net > 0
+                  ? 'bg-[#D9EFE3] text-[#153D32]'
+                  : net < 0
+                  ? 'bg-rose-500/20 text-rose-100 border border-rose-300/30'
+                  : 'bg-white/15 text-white'
+              }`}>
+                {net > 0 ? 'Owed by group' : net < 0 ? 'You owe group' : 'Settled'}
+              </span>
+              <span className="text-[11px] text-white/70">Net Balance</span>
+            </div>
+            <p className="text-3xl sm:text-4xl font-semibold tabular-nums tracking-tight text-white mt-2.5">
+              {net > 0 ? `+${formatMoney(net, trip.currency)}` : net < 0 ? `-${formatMoney(Math.abs(net), trip.currency)}` : formatMoney(0, trip.currency)}
             </p>
-            <p className="text-3xl sm:text-5xl font-black text-white mt-2 leading-none tracking-tight break-all">
-              {formatMoney(Math.abs(net), trip.currency)}
-            </p>
-            <p className="text-xs text-white/80 mt-2.5 max-w-md font-medium leading-relaxed">
+            <p className="text-xs text-white/75 mt-2 max-w-lg leading-relaxed">
               {net > 0
-                ? 'Your direct contributions exceed your share of expenses — other friends will reimburse you.'
+                ? 'Your direct payments exceed your share — pending reimbursements are listed below.'
                 : net < 0
-                ? 'Your share of trip expenses exceeds what you have fronted. Settle up with friends below.'
-                : 'No pending dues! All your group expenses are balanced perfectly.'}
+                ? 'Your share of trip expenses exceeds what you paid. Settle directly via UPI below.'
+                : 'All group expenses are balanced with zero pending dues.'}
             </p>
-          </div>
-
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-md text-white text-lg sm:text-xl font-black border border-white/30 shadow-inner flex-shrink-0">
-            {currentMember.name.slice(0, 2).toUpperCase()}
           </div>
         </div>
 
-        {/* 3-Column Breakdown Row */}
-        <div className="mt-5 sm:mt-6 grid grid-cols-3 gap-1.5 sm:gap-3.5 relative z-10">
-          <div className="rounded-2xl bg-black/15 backdrop-blur-md p-2.5 sm:p-3.5 text-center border border-white/10 overflow-hidden">
-            <p className="text-xs sm:text-lg font-black text-white leading-tight truncate">
+        {/* 3-Column Supporting Metrics */}
+        <div className="mt-5 pt-4 border-t border-white/15 grid grid-cols-3 gap-3 sm:gap-6">
+          <div>
+            <p className="text-[10px] sm:text-[11px] text-white/65 uppercase tracking-wider font-medium">Group Share</p>
+            <p className="text-sm sm:text-lg font-semibold tabular-nums text-white mt-0.5 truncate">
               {formatMoney(groupShareConsumed, trip.currency)}
             </p>
-            <p className="text-[8.5px] sm:text-[10px] text-white/80 mt-1 uppercase tracking-wider font-semibold truncate">Group Share</p>
           </div>
-          <div className="rounded-2xl bg-black/15 backdrop-blur-md p-2.5 sm:p-3.5 text-center border border-white/10 overflow-hidden">
-            <p className="text-xs sm:text-lg font-black text-white leading-tight truncate">
+          <div>
+            <p className="text-[10px] sm:text-[11px] text-white/65 uppercase tracking-wider font-medium">Personal</p>
+            <p className="text-sm sm:text-lg font-semibold tabular-nums text-white mt-0.5 truncate">
               {formatMoney(personalSpend, trip.currency)}
             </p>
-            <p className="text-[8.5px] sm:text-[10px] text-white/80 mt-1 uppercase tracking-wider font-semibold truncate">Personal Spend</p>
           </div>
-          <div className="rounded-2xl bg-white/20 backdrop-blur-md p-2.5 sm:p-3.5 text-center border border-white/25 shadow-inner overflow-hidden">
-            <p className="text-xs sm:text-lg font-black text-white leading-tight truncate">
+          <div>
+            <p className="text-[10px] sm:text-[11px] text-white/65 uppercase tracking-wider font-medium">Total Spend</p>
+            <p className="text-sm sm:text-lg font-semibold tabular-nums text-[#D9EFE3] mt-0.5 truncate">
               {formatMoney(grandTotalCost, trip.currency)}
             </p>
-            <p className="text-[8.5px] sm:text-[10px] text-white/95 mt-1 uppercase tracking-wider font-black truncate">Grand Total</p>
           </div>
         </div>
       </div>
 
       {/* ── SETTLEMENT DUES: WHO I NEED TO PAY ── */}
       {iOweTo.length > 0 && (
-        <div className="rounded-3xl border border-rose-200 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/30 p-4 sm:p-5 shadow-sm space-y-3">
+        <div className="rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs sm:text-sm font-bold text-rose-800 dark:text-rose-300 flex items-center gap-2">
-              <TrendingDown className="h-4 w-4" /> Settle Up: Transfers You Need to Make
+            <h4 className="text-xs sm:text-sm font-semibold text-[#202923] dark:text-[#EFF3F0] flex items-center gap-2">
+              <TrendingDown className="h-4 w-4 text-rose-600" />
+              <span>Transfers You Need to Make</span>
             </h4>
-            <span className="text-[10px] font-bold text-rose-700 bg-rose-100 dark:bg-rose-900/60 px-2 py-0.5 rounded-full">
+            <span className="text-[11px] font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/60 px-2 py-0.5 rounded-md">
               {iOweTo.length} Pending
             </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="divide-y divide-[#E6ECE7] dark:divide-[#243029]">
             {iOweTo.map((s, idx) => {
               const to = getMember(s.toMemberId);
               const noteText = `${trip.name}_Settlement_${currentMember.name}`;
@@ -348,26 +344,26 @@ export function MemberView({
               return (
                 <div
                   key={idx}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white dark:bg-slate-900 border border-rose-100 dark:border-rose-900/50 p-3.5 sm:p-4 shadow-sm"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl text-white text-xs font-extrabold flex-shrink-0 ${
-                        to?.avatarColor || 'bg-slate-500'
+                      className={`flex h-9 w-9 items-center justify-center rounded-lg text-white text-xs font-semibold flex-shrink-0 ${
+                        to?.avatarColor || 'bg-[#153D32]'
                       }`}
                     >
                       {to?.name.slice(0, 2).toUpperCase() || '??'}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                        Pay to {to?.name}
+                      <p className="text-xs sm:text-sm font-semibold text-[#202923] dark:text-[#EFF3F0] truncate">
+                        Pay {to?.name}
                       </p>
-                      <p className="text-[11px] text-slate-400 font-mono truncate max-w-[170px] sm:max-w-none">{to?.upiId || 'No UPI ID'}</p>
+                      <p className="text-[11px] text-[#67736B] dark:text-[#93A198] font-mono truncate">{to?.upiId || 'No UPI ID set'}</p>
                     </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-rose-100/70 dark:border-rose-900/40">
-                    <span className="text-sm sm:text-base font-black text-rose-600 dark:text-rose-400">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E6ECE7] dark:border-[#243029]">
+                    <span className="text-sm sm:text-base font-semibold tabular-nums text-rose-600 dark:text-rose-400">
                       {formatMoney(s.amount, trip.currency)}
                     </span>
 
@@ -375,7 +371,7 @@ export function MemberView({
                       {upiUrl && (
                         <a
                           href={upiUrl}
-                          className="flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold transition-all active:scale-95 shadow-sm min-h-[36px] touch-manipulation"
+                          className="flex items-center gap-1 rounded-lg bg-[#153D32] hover:bg-[#1C4E40] text-white px-3 py-1.5 text-xs font-medium transition-colors min-h-[34px] touch-manipulation"
                         >
                           <Smartphone className="h-3.5 w-3.5" />
                           <span>Pay App</span>
@@ -400,16 +396,16 @@ export function MemberView({
                             }
                             onOpenQR(to.upiId.trim(), to.name, s.amount, noteText);
                           }}
-                          className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-all min-h-[36px] min-w-[36px] flex items-center justify-center touch-manipulation"
+                          className="p-2 rounded-lg border border-[#E6ECE7] dark:border-[#243029] hover:bg-[#F6F7F3] dark:hover:bg-[#1B241F] text-[#202923] dark:text-[#EFF3F0] transition-colors min-h-[34px] min-w-[34px] flex items-center justify-center touch-manipulation"
                           title={to?.upiId ? 'Show UPI QR Code' : 'Receiving UPI not set — Request UPI'}
                         >
-                          <QrCode className="h-4 w-4 text-teal-500" />
+                          <QrCode className="h-4 w-4 text-[#26745B]" />
                         </button>
                       )}
 
-                      <span className="text-[10px] sm:text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl flex items-center gap-1">
-                        <Clock className="h-3 w-3 text-amber-500 shrink-0" />
-                        <span>Awaiting verification</span>
+                      <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 px-2.5 py-1 rounded-lg flex items-center gap-1">
+                        <Clock className="h-3 w-3 shrink-0" />
+                        <span>Awaiting confirmation</span>
                       </span>
                     </div>
                   </div>
@@ -422,52 +418,52 @@ export function MemberView({
 
       {/* ── WHO OWES ME ── */}
       {owesMe.length > 0 && (
-        <div className="rounded-3xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 sm:p-5 shadow-sm space-y-3">
+        <div className="rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 shrink-0" />
+            <h4 className="text-xs sm:text-sm font-semibold text-[#202923] dark:text-[#EFF3F0] flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-[#26745B] shrink-0" />
               <span>Incoming Reimbursements</span>
             </h4>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full shrink-0">
+            <span className="text-[11px] font-medium text-[#153D32] dark:text-[#D9EFE3] bg-[#D9EFE3] dark:bg-[#163329] px-2 py-0.5 rounded-md shrink-0">
               {owesMe.length} Expected
             </span>
           </div>
 
-          <div className="space-y-2">
+          <div className="divide-y divide-[#E6ECE7] dark:divide-[#243029]">
             {owesMe.map((s, idx) => {
               const from = getMember(s.fromMemberId);
               return (
                 <div
                   key={idx}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/50 p-3 sm:p-3.5 shadow-sm"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
                 >
                   <div className="flex items-center justify-between sm:justify-start gap-2.5 min-w-0">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl text-white text-xs font-bold shrink-0 ${
-                          from?.avatarColor || 'bg-slate-500'
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg text-white text-xs font-semibold shrink-0 ${
+                          from?.avatarColor || 'bg-[#153D32]'
                         }`}
                       >
                         {from?.name.slice(0, 2).toUpperCase() || '??'}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">{from?.name}</p>
-                        <p className="text-[10px] text-slate-400 font-mono truncate">{from?.upiId || 'Direct'}</p>
+                        <p className="text-xs sm:text-sm font-semibold text-[#202923] dark:text-[#EFF3F0] truncate">{from?.name}</p>
+                        <p className="text-[10px] text-[#67736B] font-mono truncate">{from?.upiId || 'Direct UPI'}</p>
                       </div>
                     </div>
-                    <span className="sm:hidden text-sm font-black text-emerald-600 dark:text-emerald-400 shrink-0">
+                    <span className="sm:hidden text-sm font-semibold tabular-nums text-[#26745B] dark:text-[#349172] shrink-0">
                       +{formatMoney(s.amount, trip.currency)}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-emerald-100 dark:border-emerald-900/40">
-                    <span className="hidden sm:inline text-sm font-black text-emerald-600 dark:text-emerald-400 mr-1 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E6ECE7] dark:border-[#243029]">
+                    <span className="hidden sm:inline text-sm font-semibold tabular-nums text-[#26745B] dark:text-[#349172] mr-1 shrink-0">
                       +{formatMoney(s.amount, trip.currency)}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleMarkSettlementPaid(s)}
-                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold transition-all shadow-sm active:scale-95 touch-manipulation min-h-[34px]"
+                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 rounded-lg bg-[#153D32] hover:bg-[#1C4E40] text-white px-3 py-1.5 text-xs font-medium transition-colors touch-manipulation min-h-[34px]"
                       title="Confirm this friend has paid you"
                     >
                       <Check className="h-3.5 w-3.5" />
@@ -476,7 +472,7 @@ export function MemberView({
                     <button
                       type="button"
                       onClick={() => handleRemindFriend(from?.name || 'Friend', s.amount)}
-                      className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-2.5 py-1.5 text-xs font-semibold transition-all min-h-[34px] touch-manipulation"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#F6F7F3] hover:bg-[#E6ECE7] dark:bg-[#1B241F] dark:hover:bg-[#243029] border border-[#E6ECE7] dark:border-[#243029] text-[#202923] dark:text-[#EFF3F0] px-2.5 py-1.5 text-xs font-medium transition-colors min-h-[34px] touch-manipulation"
                       title="Send WhatsApp payment reminder"
                     >
                       <Share2 className="h-3 w-3" />
@@ -492,10 +488,10 @@ export function MemberView({
 
       {/* ── RECEIVED REIMBURSEMENTS (HISTORY WITH UNDO) ── */}
       {settledToMe.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-4 space-y-2.5">
-          <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-            <span>Payments You Confirmed & Settled ({settledToMe.length})</span>
+        <div className="rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-[#F6F7F3]/70 dark:bg-[#151C18]/70 p-4 space-y-2.5">
+          <h4 className="text-xs font-semibold text-[#202923] dark:text-[#EFF3F0] flex items-center gap-1.5">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#26745B]" />
+            <span>Confirmed &amp; Settled ({settledToMe.length})</span>
           </h4>
           <div className="space-y-1.5">
             {settledToMe.map((s, idx) => {
@@ -503,22 +499,22 @@ export function MemberView({
               return (
                 <div
                   key={idx}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-slate-800/80 p-2.5 border border-slate-200 dark:border-slate-700 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-[#151C18] p-2.5 border border-[#E6ECE7] dark:border-[#243029] text-xs"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900 dark:text-white">{from?.name || 'Friend'}</span>
-                    <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full">
+                    <span className="font-medium text-[#202923] dark:text-[#EFF3F0]">{from?.name || 'Friend'}</span>
+                    <span className="text-[11px] text-[#153D32] dark:text-[#D9EFE3] font-medium tabular-nums bg-[#D9EFE3] dark:bg-[#163329] px-2 py-0.5 rounded-md">
                       Received {formatMoney(s.amount, trip.currency)}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleUnmarkSettlement(s.fromMemberId, s.toMemberId)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:text-rose-700 dark:hover:text-rose-400 hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 hover:text-rose-700 dark:text-rose-400 hover:underline"
                     title="Undo this confirmation if money was not actually received"
                   >
                     <RotateCcw className="h-3 w-3" />
-                    <span>Undo / Mark Unpaid</span>
+                    <span>Undo</span>
                   </button>
                 </div>
               );
@@ -529,44 +525,43 @@ export function MemberView({
 
       {/* ── ALL SETTLED STATE ── */}
       {net === 0 && iOweTo.length === 0 && owesMe.length === 0 && (
-        <div className="rounded-3xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 p-8 text-center shadow-sm">
-          <div className="text-4xl mb-2">🎉</div>
-          <p className="text-base font-bold text-emerald-800 dark:text-emerald-300">
-            You are 100% settled up!
+        <div className="rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] p-6 text-center">
+          <CheckCircle2 className="h-8 w-8 text-[#26745B] mx-auto mb-2" />
+          <p className="text-sm font-semibold text-[#202923] dark:text-[#EFF3F0]">
+            You are completely settled up
           </p>
-          <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
+          <p className="text-xs text-[#67736B] dark:text-[#93A198] mt-1">
             No pending settlement transfers remaining in the group ledger.
           </p>
         </div>
       )}
 
-      {/* ── MY EXPENSE FEED (Collapsible) ── */}
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-        <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 gap-3 border-b border-slate-100 dark:border-slate-800">
+      {/* ── MY EXPENSE FEED ── */}
+      <div className="rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] overflow-hidden">
+        <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:px-5 gap-3 border-b border-[#E6ECE7] dark:border-[#243029]">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setShowHistory((v) => !v)}
               className="flex items-center gap-2 hover:opacity-80 transition-opacity text-left"
             >
-              <Receipt className="h-4 w-4 text-emerald-500 flex-shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+              <Receipt className="h-4 w-4 text-[#26745B] flex-shrink-0" />
+              <span className="text-xs sm:text-sm font-semibold text-[#202923] dark:text-[#EFF3F0]">
                 My Trip Expenses ({myExpenses.length})
               </span>
-              <span className="text-xs text-slate-400 ml-1 inline-flex items-center">
+              <span className="text-xs text-[#67736B] ml-0.5 inline-flex items-center">
                 {showHistory ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </span>
             </button>
 
-            {/* Filter Pills */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[10px] sm:text-[11px] font-bold overflow-x-auto max-w-full">
+            <div className="flex items-center gap-1 bg-[#F0F2ED] dark:bg-[#1B241F] p-0.5 rounded-lg text-[11px] font-medium overflow-x-auto max-w-full">
               <button
                 type="button"
                 onClick={() => setFilterType('all')}
-                className={`px-2 py-0.5 rounded-lg transition-all shrink-0 ${
+                className={`px-2.5 py-1 rounded-md transition-colors shrink-0 ${
                   filterType === 'all'
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'bg-white dark:bg-[#151C18] text-[#153D32] dark:text-[#D9EFE3] shadow-2xs'
+                    : 'text-[#67736B] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
                 }`}
               >
                 All ({myExpenses.length})
@@ -574,24 +569,24 @@ export function MemberView({
               <button
                 type="button"
                 onClick={() => setFilterType('group')}
-                className={`px-2 py-0.5 rounded-lg transition-all shrink-0 ${
+                className={`px-2.5 py-1 rounded-md transition-colors shrink-0 ${
                   filterType === 'group'
-                    ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'bg-white dark:bg-[#151C18] text-[#153D32] dark:text-[#D9EFE3] shadow-2xs'
+                    : 'text-[#67736B] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
                 }`}
               >
-                👥 Shared ({myExpenses.filter((e) => !isExpensePersonal(e)).length})
+                Shared ({myExpenses.filter((e) => !isExpensePersonal(e)).length})
               </button>
               <button
                 type="button"
                 onClick={() => setFilterType('personal')}
-                className={`px-2 py-0.5 rounded-lg transition-all shrink-0 ${
+                className={`px-2.5 py-1 rounded-md transition-colors shrink-0 ${
                   filterType === 'personal'
-                    ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'bg-white dark:bg-[#151C18] text-purple-700 dark:text-purple-300 shadow-2xs'
+                    : 'text-[#67736B] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
                 }`}
               >
-                👤 Personal ({myExpenses.filter((e) => isExpensePersonal(e)).length})
+                Personal ({myExpenses.filter((e) => isExpensePersonal(e)).length})
               </button>
             </div>
           </div>
@@ -600,21 +595,21 @@ export function MemberView({
             <button
               type="button"
               onClick={() => downloadMemberStatement(trip, currentMember)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 px-3 py-2 sm:py-1.5 text-xs font-bold transition-all border border-emerald-200 dark:border-emerald-800 shadow-sm active:scale-95 touch-manipulation min-h-[36px]"
-              title="Download Full Personal Expense Statement (PDF)"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#F6F7F3] hover:bg-[#E6ECE7] dark:bg-[#1B241F] dark:hover:bg-[#243029] text-[#202923] dark:text-[#EFF3F0] px-3 py-1.5 text-xs font-medium transition-colors border border-[#E6ECE7] dark:border-[#243029] touch-manipulation min-h-[34px]"
+              title="Download Personal Expense Statement (PDF)"
             >
-              <Download className="h-3.5 w-3.5 shrink-0" />
-              <span>Download Statement (PDF)</span>
+              <Download className="h-3.5 w-3.5 shrink-0 text-[#67736B]" />
+              <span>Statement (PDF)</span>
             </button>
           )}
         </div>
 
         {showHistory && (
-          <div className="p-4 sm:p-5 space-y-3">
+          <div className="divide-y divide-[#E6ECE7] dark:divide-[#243029]">
             {filteredExpenses.length === 0 ? (
-              <p className="text-center text-xs text-slate-400 py-3">
+              <p className="text-center text-xs text-[#67736B] py-6">
                 {filterType === 'personal'
-                  ? 'No personal expenses recorded yet. Click "Add Bill / Expense" and select "Personal"!'
+                  ? 'No personal expenses recorded yet.'
                   : 'No bills found matching this filter.'}
               </p>
             ) : (
@@ -629,44 +624,39 @@ export function MemberView({
                 return (
                   <div
                     key={exp.id}
-                    className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl border text-xs transition-all ${
-                      isPersonal
-                        ? 'bg-purple-50/40 dark:bg-purple-950/20 border-purple-200 dark:border-purple-900/50 hover:border-purple-300'
-                        : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                    }`}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:px-5 hover:bg-[#F6F7F3]/60 dark:hover:bg-[#1B241F]/50 text-xs transition-colors"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-bold text-slate-900 dark:text-white text-sm">{exp.title}</p>
+                        <p className="font-semibold text-[#202923] dark:text-[#EFF3F0] text-sm truncate">{exp.title}</p>
                         {isPersonal ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800 flex items-center gap-1">
-                            <span>👤</span> Personal Expense
+                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800">
+                            Personal
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                            👥 Group Shared
+                          <span className="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-[#F0F2ED] text-[#67736B] dark:bg-[#1B241F] dark:text-[#93A198]">
+                            Shared
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-1">
+                      <p className="text-[11px] text-[#67736B] dark:text-[#93A198] mt-1">
                         {isPersonal ? (
-                          <>Paid from your pocket • Total: <strong className="text-slate-700 dark:text-slate-300 font-bold">{formatMoney(exp.amount, trip.currency)}</strong></>
+                          <>Private spend · Total <strong className="text-[#202923] dark:text-[#EFF3F0] font-medium tabular-nums">{formatMoney(exp.amount, trip.currency)}</strong></>
                         ) : (
-                          `${isPayer ? 'You paid' : `Paid by ${payer.name}`} • Bill: `
+                          <>{isPayer ? 'You paid' : `Paid by ${payer.name}`} · Bill <strong className="text-[#202923] dark:text-[#EFF3F0] font-medium tabular-nums">{formatMoney(exp.amount, trip.currency)}</strong></>
                         )}
-                        {!isPersonal && <strong className="text-slate-700 dark:text-slate-300 font-bold">{formatMoney(exp.amount, trip.currency)}</strong>}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/50 dark:border-slate-700/50">
+                    <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#E6ECE7] dark:border-[#243029]">
                       <div className="text-left sm:text-right">
-                        <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">
-                          {isPersonal ? 'Personal Cost' : 'My Share'}
+                        <span className="text-[10px] text-[#67736B] uppercase tracking-wider font-medium block">
+                          {isPersonal ? 'Personal' : 'Your Share'}
                         </span>
-                        <span className={`font-black text-xs sm:text-sm ${
+                        <span className={`font-semibold tabular-nums text-xs sm:text-sm ${
                           isPersonal
                             ? 'text-purple-600 dark:text-purple-400'
-                            : 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-[#26745B] dark:text-[#349172]'
                         }`}>
                           {formatMoney(myShareAmount, trip.currency)}
                         </span>
@@ -675,11 +665,11 @@ export function MemberView({
                       <button
                         type="button"
                         onClick={() => downloadExpenseInvoice(trip, exp, currentMember)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold shadow-sm transition-all active:scale-95 shrink-0 min-h-[34px] touch-manipulation"
-                        title="Download Official PDF Invoice Slip"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#F6F7F3] dark:bg-[#1B241F] hover:bg-[#E6ECE7] dark:hover:bg-[#243029] text-[#202923] dark:text-[#EFF3F0] border border-[#E6ECE7] dark:border-[#243029] px-2.5 py-1.5 text-xs font-medium transition-colors shrink-0 min-h-[32px] touch-manipulation"
+                        title="Download PDF Slip"
                       >
-                        <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        <span>Invoice Slip</span>
+                        <FileText className="h-3.5 w-3.5 text-[#67736B] shrink-0" />
+                        <span>Slip</span>
                       </button>
                     </div>
                   </div>

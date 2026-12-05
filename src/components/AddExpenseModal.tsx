@@ -169,20 +169,20 @@ export function AddExpenseModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-fadeIn">
+      <div className="relative w-full max-w-lg rounded-t-2xl sm:rounded-xl bg-white dark:bg-[#151C18] shadow-xl border-t sm:border border-[#E6ECE7] dark:border-[#243029] max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
-          <div className="h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
+          <div className="h-1 w-10 rounded-full bg-[#E6ECE7] dark:bg-[#243029]" />
         </div>
 
         {/* Sticky Header */}
-        <div className="px-4 sm:px-6 pt-2 sm:pt-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 pt-2 sm:pt-5 pb-3 border-b border-[#E6ECE7] dark:border-[#243029] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
+            <h3 className="text-base sm:text-lg font-semibold text-[#202923] dark:text-[#EFF3F0] truncate">
               {expenseToEdit ? 'Edit Trip Expense' : 'Log New Expense'}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#67736B] dark:text-[#93A198] mt-0.5">
               {expenseToEdit
                 ? 'Adjust payer, amount, or split breakdown'
                 : 'Shared group bill or private personal spend'}
@@ -192,7 +192,7 @@ export function AddExpenseModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="h-9 w-9 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 touch-manipulation shrink-0"
+            className="h-9 w-9 rounded-lg flex items-center justify-center text-[#67736B] hover:bg-[#F0F2ED] hover:text-[#202923] dark:hover:bg-[#1B241F] touch-manipulation shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
@@ -202,14 +202,14 @@ export function AddExpenseModal({
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="px-4 sm:px-6 py-4 space-y-4 overflow-y-auto flex-1">
             {/* Group vs Personal Expense Switcher */}
-            <div className="p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 grid grid-cols-2 gap-1">
+            <div className="p-1 rounded-xl bg-[#F0F2ED] dark:bg-[#1B241F] border border-[#E6ECE7] dark:border-[#243029] grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => setIsPersonal(false)}
-                className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all touch-manipulation min-h-[42px] ${
+                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium transition-colors touch-manipulation min-h-[40px] ${
                   !isPersonal
-                    ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-xs border border-emerald-500/30'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#151C18] text-[#153D32] dark:text-[#D9EFE3] shadow-2xs border border-[#E6ECE7] dark:border-[#243029]'
+                    : 'text-[#67736B] dark:text-[#93A198] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
                 }`}
               >
                 <Users className="h-3.5 w-3.5 shrink-0" />
@@ -221,10 +221,10 @@ export function AddExpenseModal({
                   setIsPersonal(true);
                   if (currentMember) setPaidBy(currentMember.id);
                 }}
-                className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all touch-manipulation min-h-[42px] ${
+                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium transition-colors touch-manipulation min-h-[40px] ${
                   isPersonal
-                    ? 'bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 shadow-xs border border-purple-500/30'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-white dark:bg-[#151C18] text-purple-700 dark:text-purple-300 shadow-2xs border border-purple-200 dark:border-purple-800'
+                    : 'text-[#67736B] dark:text-[#93A198] hover:text-[#202923] dark:hover:text-[#EFF3F0]'
                 }`}
               >
                 <User className="h-3.5 w-3.5 shrink-0" />
@@ -480,14 +480,14 @@ export function AddExpenseModal({
           </div>
 
           {/* Sticky Mobile Footer Submit Button */}
-          <div className="px-4 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+          <div className="px-4 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] shrink-0">
             <button
               type="submit"
               disabled={totalAmount <= 0 || !title.trim()}
-              className={`w-full flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white shadow-md disabled:opacity-50 transition-all active:scale-98 min-h-[48px] touch-manipulation ${
+              className={`w-full flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium text-white disabled:opacity-50 transition-colors min-h-[46px] touch-manipulation ${
                 isPersonal
-                  ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-600/20'
-                  : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
+                  ? 'bg-purple-700 hover:bg-purple-800'
+                  : 'bg-[#153D32] hover:bg-[#1C4E40]'
               }`}
             >
               {expenseToEdit ? <Edit3 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
