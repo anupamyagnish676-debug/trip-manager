@@ -172,10 +172,10 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
               return (
                 <div
                   key={idx}
-                  className={`rounded-2xl border p-4 transition-all ${
+                  className={`rounded-2xl border p-4 transition-all duration-200 ${
                     settled
                       ? 'border-emerald-300 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-950/20 opacity-70'
-                      : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm hover:shadow-md'
+                      : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm hover:shadow-md hover:-translate-y-0.5'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">

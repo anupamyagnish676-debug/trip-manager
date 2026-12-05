@@ -802,7 +802,7 @@ export default function TripFinancePortal() {
       </header>
 
       {/* ── MAIN CONTENT AREA ── */}
-      <main className="mx-auto max-w-6xl w-full overflow-x-clip px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-28 sm:pb-8">
+      <main key={activeTab} className="mx-auto max-w-6xl w-full overflow-x-clip px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-28 sm:pb-8 animate-fadeIn">
         {/* ── TAB 1: MY OVERVIEW & DUES ── */}
         {activeTab === 'my_view' && (currentMember || trip.members[0]) && (
           <MemberView
@@ -877,7 +877,7 @@ export default function TripFinancePortal() {
                 return (
                   <div
                     key={exp.id}
-                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3 min-w-0">
@@ -1075,7 +1075,7 @@ export default function TripFinancePortal() {
                 return (
                   <div
                     key={member.id}
-                    className={`rounded-2xl border p-4 shadow-2xs bg-white dark:bg-slate-900 transition-colors ${
+                    className={`rounded-2xl border p-4 shadow-2xs bg-white dark:bg-slate-900 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 ${
                       isMe
                         ? 'border-emerald-500/50 dark:border-emerald-500/40'
                         : 'border-slate-200 dark:border-slate-800'

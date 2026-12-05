@@ -610,7 +610,7 @@ export function MemberView({
         </div>
 
         {showHistory && (
-          <div className="p-4 sm:p-5 space-y-3">
+          <div className="p-4 sm:p-5 space-y-3 animate-fadeIn">
             {filteredExpenses.length === 0 ? (
               <p className="text-center text-xs text-slate-400 py-3">
                 {filterType === 'personal'
