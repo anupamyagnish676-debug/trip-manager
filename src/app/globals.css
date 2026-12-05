@@ -3,27 +3,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f6f7f3;
-  --foreground: #202923;
+  --background: #f4f1ea;
+  --foreground: #242831;
   --surface: #ffffff;
-  --surface-muted: #f0f2ed;
-  --border-subtle: #e6ece7;
-  --text-muted: #67736b;
-  --brand-forest: #153d32;
-  --brand-emerald: #26745b;
-  --brand-mint: #d9efe3;
+  --surface-muted: #ede9e0;
+  --border-subtle: #e5e0d5;
+  --text-muted: #6e7480;
+  --brand-navy: #171c2b;
+  --brand-navy-hover: #232a3f;
+  --brand-gold: #b69a70;
 }
 
 html.dark {
-  --background: #0e1310;
-  --foreground: #eff3f0;
-  --surface: #151c18;
-  --surface-muted: #1b241f;
-  --border-subtle: #243029;
-  --text-muted: #93a198;
-  --brand-forest: #1c4e40;
-  --brand-emerald: #349172;
-  --brand-mint: #163329;
+  --background: #0e1118;
+  --foreground: #f1f2f6;
+  --surface: #161a26;
+  --surface-muted: #1e2433;
+  --border-subtle: #262c3d;
+  --text-muted: #989fab;
+  --brand-navy: #1e2538;
+  --brand-navy-hover: #29324b;
+  --brand-gold: #c6ab82;
 }
 
 @theme inline {
@@ -53,29 +53,27 @@ body {
 
 /* ── Restrained Surface Tokens ── */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .dark .glass-panel {
-  background: rgba(21, 28, 24, 0.94);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(22, 26, 38, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .glass-card {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 1px 2px rgba(21, 61, 50, 0.04);
 }
 
 .dark .glass-card {
   background: var(--surface);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 /* ── Custom Sleek Scrollbar ── */
@@ -89,12 +87,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(135, 146, 138, 0.35);
+  background: rgba(140, 146, 157, 0.35);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(135, 146, 138, 0.55);
+  background: rgba(140, 146, 157, 0.55);
 }
 
 /* ── Restrained Micro-Interactions ── */
@@ -110,5 +108,5 @@ body {
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

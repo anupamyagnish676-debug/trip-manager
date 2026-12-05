@@ -115,29 +115,29 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
   return (
     <div className="space-y-6">
       {/* Overview Banner */}
-      <div className="rounded-xl bg-[#153D32] p-5 sm:p-6 text-white border border-[#26745B]/40">
+      <div className="rounded-lg bg-[#171C2B] p-5 sm:p-6 text-white border border-[#232A3F]">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-[#D9EFE3] px-2 py-0.5 text-[11px] font-medium text-[#153D32]">
+              <span className="rounded bg-[#B69A70]/20 border border-[#B69A70]/30 px-2 py-0.5 text-[11px] font-medium text-[#B69A70]">
                 Min-Cash-Flow
               </span>
-              <span className="text-xs text-white/70">
+              <span className="text-xs text-[#8C929D]">
                 {trip.members.length}-member debt simplifier
               </span>
             </div>
             <h2 className="mt-2 text-lg sm:text-xl font-semibold tracking-tight">Settlement Plan</h2>
-            <p className="text-xs text-white/75 mt-1 max-w-xl leading-relaxed">
+            <p className="text-xs text-[#989FAB] mt-1 max-w-xl leading-relaxed">
               Cross-debts across all {trip.members.length} members are simplified into the minimum direct UPI transfers below.
             </p>
           </div>
 
-          <div className="w-full sm:w-auto rounded-xl bg-white/10 px-4 py-3 border border-white/15 text-left sm:text-right shrink-0">
-            <span className="text-[11px] text-white/70 block">Direct Transfers</span>
-            <p className="text-2xl font-semibold tabular-nums text-[#D9EFE3] mt-0.5">
-              {transfers.length} <span className="text-xs font-normal text-white/75">total</span>
+          <div className="w-full sm:w-auto rounded-lg bg-white/5 px-4 py-3 border border-white/10 text-left sm:text-right shrink-0">
+            <span className="text-[11px] text-[#8C929D] block">Direct Transfers</span>
+            <p className="text-2xl font-semibold tabular-nums text-[#B69A70] mt-0.5">
+              {transfers.length} <span className="text-xs font-normal text-[#989FAB]">total</span>
             </p>
-            <span className="text-[10px] text-white/60 block">
+            <span className="text-[10px] text-[#8C929D] block">
               Down from {Math.round((trip.members.length * (trip.members.length - 1)) / 2)} pairs
             </span>
           </div>
@@ -146,17 +146,17 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
 
       {/* Simplified Transfers List */}
       <div>
-        <h3 className="text-sm sm:text-base font-semibold text-[#202923] dark:text-[#EFF3F0] mb-3">
+        <h3 className="text-sm sm:text-base font-semibold text-[#242831] dark:text-[#F1F2F6] mb-3">
           Recommended Direct Payments
         </h3>
 
         {transfers.length === 0 ? (
-          <div className="rounded-xl border border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] p-8 text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-[#26745B] mb-2" />
-            <h4 className="text-sm font-semibold text-[#202923] dark:text-[#EFF3F0]">
+          <div className="rounded-lg border border-[#E5E0D5] dark:border-[#262C3D] bg-white dark:bg-[#161A26] p-8 text-center">
+            <CheckCircle2 className="mx-auto h-9 w-9 text-[#B69A70] mb-2" />
+            <h4 className="text-sm font-semibold text-[#242831] dark:text-[#F1F2F6]">
               All {trip.members.length} Members Are Settled
             </h4>
-            <p className="text-xs text-[#67736B] dark:text-[#93A198] mt-1">
+            <p className="text-xs text-[#6E7480] dark:text-[#989FAB] mt-1">
               No pending transfers remain in the group ledger.
             </p>
           </div>
@@ -172,49 +172,49 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
               return (
                 <div
                   key={idx}
-                  className={`rounded-xl border p-4 transition-colors ${
+                  className={`rounded-lg border p-4 transition-colors ${
                     settled
-                      ? 'border-[#D9EFE3] bg-[#F6F7F3] dark:border-[#243029] dark:bg-[#151C18]/60 opacity-75'
-                      : 'border-[#E6ECE7] bg-white dark:border-[#243029] dark:bg-[#151C18]'
+                      ? 'border-[#E5E0D5] bg-[#F4F1EA] dark:border-[#262C3D] dark:bg-[#161A26]/60 opacity-75'
+                      : 'border-[#E5E0D5] bg-white dark:border-[#262C3D] dark:bg-[#161A26]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     {/* From Member */}
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white font-semibold text-xs ${fromMember.avatarColor}`}
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-white font-semibold text-xs ${fromMember.avatarColor}`}
                       >
                         {fromMember.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs sm:text-sm font-semibold text-[#202923] dark:text-[#EFF3F0] truncate">
+                        <p className="text-xs sm:text-sm font-semibold text-[#242831] dark:text-[#F1F2F6] truncate">
                           {fromMember.name}
                         </p>
-                        <span className="text-[10px] text-rose-600 dark:text-rose-400 font-medium block">Pays</span>
+                        <span className="text-[10px] text-rose-700 dark:text-rose-400 font-medium block">Pays</span>
                       </div>
                     </div>
 
                     {/* Transfer Amount Center Arrow */}
                     <div className="flex flex-col items-center shrink-0 px-2">
-                      <span className="text-sm font-semibold tabular-nums text-[#202923] dark:text-[#EFF3F0] whitespace-nowrap">
+                      <span className="text-sm font-semibold tabular-nums text-[#171C2B] dark:text-[#F1F2F6] whitespace-nowrap">
                         {formatMoney(transfer.amount, trip.currency)}
                       </span>
-                      <div className="flex items-center gap-1 text-[#87928A] mt-0.5">
-                        <span className="h-px w-4 bg-[#E6ECE7] dark:bg-[#243029]"></span>
-                        <ArrowRight className="h-3.5 w-3.5 text-[#26745B]" />
+                      <div className="flex items-center gap-1 text-[#8C929D] mt-0.5">
+                        <span className="h-px w-4 bg-[#E5E0D5] dark:bg-[#262C3D]"></span>
+                        <ArrowRight className="h-3.5 w-3.5 text-[#B69A70]" />
                       </div>
                     </div>
 
                     {/* To Member */}
                     <div className="flex items-center justify-end gap-2.5 min-w-0 flex-1 text-right">
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs sm:text-sm font-semibold text-[#202923] dark:text-[#EFF3F0] truncate">
+                        <p className="text-xs sm:text-sm font-semibold text-[#242831] dark:text-[#F1F2F6] truncate">
                           {toMember.name}
                         </p>
-                        <span className="text-[10px] text-[#26745B] dark:text-[#349172] font-medium block">Receives</span>
+                        <span className="text-[10px] text-[#9A7D52] dark:text-[#B69A70] font-medium block">Receives</span>
                       </div>
                       <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white font-semibold text-xs ${toMember.avatarColor}`}
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-white font-semibold text-xs ${toMember.avatarColor}`}
                       >
                         {toMember.name.slice(0, 2).toUpperCase()}
                       </div>
@@ -222,17 +222,17 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
                   </div>
 
                   {/* Actions Bar */}
-                  <div className="mt-3 pt-3 border-t border-[#E6ECE7] dark:border-[#243029] flex flex-wrap items-center justify-between gap-2">
+                  <div className="mt-3 pt-3 border-t border-[#E5E0D5] dark:border-[#262C3D] flex flex-wrap items-center justify-between gap-2">
                     {settled ? (
                       <div className="flex items-center justify-between w-full">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#26745B] dark:text-[#D9EFE3]">
-                          <Check className="h-3.5 w-3.5" /> Settled
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171C2B] dark:text-[#B69A70]">
+                          <Check className="h-3.5 w-3.5 text-[#B69A70]" /> Settled
                         </span>
                         {currentMember?.id === transfer.toMemberId && (
                           <button
                             type="button"
                             onClick={() => handleUnmarkSettled(transfer.fromMemberId, transfer.toMemberId)}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 hover:underline"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-700 hover:underline"
                             title="Undo this settlement"
                           >
                             <RotateCcw className="h-3 w-3" />
@@ -246,9 +246,9 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
                           <button
                             type="button"
                             onClick={() => handleMarkSettled(transfer)}
-                            className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-lg bg-[#153D32] hover:bg-[#1C4E40] text-white px-3.5 py-2 text-xs font-medium transition-colors min-h-[38px] touch-manipulation"
+                            className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-md bg-[#171C2B] hover:bg-[#232A3F] text-white px-3.5 py-2 text-xs font-medium transition-colors min-h-[38px] touch-manipulation"
                           >
-                            <Check className="h-3.5 w-3.5" />
+                            <Check className="h-3.5 w-3.5 text-[#B69A70]" />
                             <span>Confirm Received ({formatMoney(transfer.amount, trip.currency)})</span>
                           </button>
                         ) : currentMember?.id === transfer.fromMemberId ? (
@@ -256,19 +256,19 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
                             <button
                               type="button"
                               onClick={() => handleInitiatePayment(transfer, fromMember, toMember)}
-                              className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-lg bg-[#153D32] hover:bg-[#1C4E40] text-white px-3.5 py-2 text-xs font-medium transition-colors min-h-[38px] touch-manipulation"
+                              className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-md bg-[#171C2B] hover:bg-[#232A3F] text-white px-3.5 py-2 text-xs font-medium transition-colors min-h-[38px] touch-manipulation"
                             >
-                              <QrCode className="h-3.5 w-3.5" />
+                              <QrCode className="h-3.5 w-3.5 text-[#B69A70]" />
                               <span>Pay {toMember.name.split(' ')[0]} via UPI</span>
                             </button>
 
-                            <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1 text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 px-2.5 py-1.5 rounded-lg text-center">
+                            <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1 text-[11px] font-medium text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 px-2.5 py-1.5 rounded-md text-center">
                               <Clock className="h-3 w-3 shrink-0" />
                               <span>Awaiting {toMember.name.split(' ')[0]}</span>
                             </span>
                           </div>
                         ) : (
-                          <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#67736B] dark:text-[#93A198] bg-[#F6F7F3] dark:bg-[#1B241F] border border-[#E6ECE7] dark:border-[#243029] px-3 py-1.5 rounded-lg">
+                          <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#6E7480] dark:text-[#989FAB] bg-[#F4F1EA] dark:bg-[#1E2433] border border-[#E5E0D5] dark:border-[#262C3D] px-3 py-1.5 rounded-md">
                             <Clock className="h-3 w-3 shrink-0" />
                             <span>Pending: {fromMember.name.split(' ')[0]} → {toMember.name.split(' ')[0]}</span>
                           </span>
@@ -286,15 +286,15 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
       {/* Individual Net Balances */}
       <div>
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <h3 className="text-sm sm:text-base font-semibold text-[#202923] dark:text-[#EFF3F0]">
+          <h3 className="text-sm sm:text-base font-semibold text-[#242831] dark:text-[#F1F2F6]">
             {isOrganizer ? `Member Ledger (${balances.length})` : 'My Financial Summary'}
           </h3>
           {isOrganizer ? (
-            <span className="text-[11px] font-medium text-[#153D32] dark:text-[#D9EFE3] bg-[#D9EFE3] dark:bg-[#163329] px-2.5 py-0.5 rounded-md">
+            <span className="text-[11px] font-medium text-[#171C2B] dark:text-[#B69A70] bg-[#EDE9E0] dark:bg-[#1E2433] px-2.5 py-0.5 rounded">
               Organizer View
             </span>
           ) : (
-            <span className="text-[11px] text-[#67736B] dark:text-[#93A198]">
+            <span className="text-[11px] text-[#6E7480] dark:text-[#989FAB]">
               Your balance in {trip.name}
             </span>
           )}
@@ -310,29 +310,29 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
             return (
               <div
                 key={b.member.id}
-                className={`rounded-xl border bg-white dark:bg-[#151C18] p-4 ${
+                className={`rounded-lg border bg-white dark:bg-[#161A26] p-4 ${
                   isMe
-                    ? 'border-[#26745B] dark:border-[#349172]'
-                    : 'border-[#E6ECE7] dark:border-[#243029]'
+                    ? 'border-[#B69A70] dark:border-[#B69A70]/70'
+                    : 'border-[#E5E0D5] dark:border-[#262C3D]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg text-white font-semibold text-xs shrink-0 ${b.member.avatarColor}`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-md text-white font-semibold text-xs shrink-0 ${b.member.avatarColor}`}
                     >
                       {b.member.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <h4 className="text-xs font-semibold text-[#202923] dark:text-[#EFF3F0] flex items-center gap-1.5 truncate">
+                      <h4 className="text-xs font-semibold text-[#242831] dark:text-[#F1F2F6] flex items-center gap-1.5 truncate">
                         <span className="truncate">{b.member.name}</span>
                         {isMe && (
-                          <span className="rounded-md bg-[#D9EFE3] dark:bg-[#163329] text-[#153D32] dark:text-[#D9EFE3] text-[9px] font-medium px-1.5 py-0.5 shrink-0">
+                          <span className="rounded bg-[#171C2B] dark:bg-[#262C3D] text-[#B69A70] text-[9px] font-medium px-1.5 py-0.5 shrink-0">
                             You
                           </span>
                         )}
                       </h4>
-                      <p className={`text-[10px] font-mono truncate ${b.member.upiId ? 'text-[#26745B] dark:text-[#D9EFE3]' : 'text-[#87928A]'}`}>
+                      <p className={`text-[10px] font-mono truncate ${b.member.upiId ? 'text-[#242831] dark:text-[#F1F2F6]' : 'text-[#8C929D]'}`}>
                         {b.member.upiId ? b.member.upiId : 'No UPI set'}
                       </p>
                     </div>
@@ -342,30 +342,30 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
                     <span
                       className={`text-sm font-semibold tabular-nums ${
                         isOwed
-                          ? 'text-[#26745B] dark:text-[#349172]'
+                          ? 'text-[#171C2B] dark:text-[#B69A70]'
                           : isDebt
-                          ? 'text-rose-600 dark:text-rose-400'
-                          : 'text-[#87928A]'
+                          ? 'text-rose-700 dark:text-rose-400'
+                          : 'text-[#8C929D]'
                       }`}
                     >
                       {isOwed ? `+${formatMoney(b.netBalance, trip.currency)}` : isDebt ? `-${formatMoney(Math.abs(b.netBalance), trip.currency)}` : 'Settled'}
                     </span>
-                    <p className="text-[10px] text-[#87928A]">
+                    <p className="text-[10px] text-[#8C929D]">
                       {isOwed ? 'Gets back' : isDebt ? 'Owes' : 'Even'}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-[#E6ECE7] dark:border-[#243029] text-[11px] text-[#67736B] dark:text-[#93A198] space-y-1">
+                <div className="mt-3 pt-2.5 border-t border-[#E5E0D5] dark:border-[#262C3D] text-[11px] text-[#6E7480] dark:text-[#989FAB] space-y-1">
                   <div className="flex justify-between">
                     <span>Paid for Bills</span>
-                    <span className="font-medium tabular-nums text-[#202923] dark:text-[#EFF3F0]">
+                    <span className="font-medium tabular-nums text-[#242831] dark:text-[#F1F2F6]">
                       {formatMoney(b.totalDirectPaid, trip.currency)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span>Share Consumed</span>
-                    <span className="font-medium tabular-nums text-[#202923] dark:text-[#EFF3F0]">
+                    <span className="font-medium tabular-nums text-[#242831] dark:text-[#F1F2F6]">
                       {formatMoney(b.totalDirectConsumption, trip.currency)}
                     </span>
                   </div>
@@ -376,7 +376,7 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
         </div>
 
         {!isOrganizer && (
-          <div className="mt-3 rounded-xl bg-[#F0F2ED] dark:bg-[#1B241F] border border-[#E6ECE7] dark:border-[#243029] p-3 text-xs text-[#67736B] dark:text-[#93A198]">
+          <div className="mt-3 rounded-lg bg-[#EDE9E0] dark:bg-[#1E2433] border border-[#E5E0D5] dark:border-[#262C3D] p-3 text-xs text-[#6E7480] dark:text-[#989FAB]">
             The full group financial ledger for all {balances.length} members is only visible to the trip organizer.
           </div>
         )}

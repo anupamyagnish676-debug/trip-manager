@@ -127,19 +127,19 @@ export function TripSettingsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-fadeIn">
-      <div className="relative w-full max-w-lg rounded-t-2xl sm:rounded-xl bg-white dark:bg-[#151C18] shadow-xl border-t sm:border border-[#E6ECE7] dark:border-[#243029] max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="relative w-full max-w-lg rounded-t-xl sm:rounded-lg bg-white dark:bg-[#161A26] shadow-xl border-t sm:border border-[#E5E0D5] dark:border-[#262C3D] max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
         {/* Mobile Drag Handle */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
-          <div className="h-1 w-10 rounded-full bg-[#E6ECE7] dark:bg-[#243029]" />
+          <div className="h-1 w-10 rounded-full bg-[#E5E0D5] dark:bg-[#262C3D]" />
         </div>
 
         {/* Sticky Header */}
-        <div className="px-4 sm:px-6 pt-2 sm:pt-5 pb-3 border-b border-[#E6ECE7] dark:border-[#243029] flex items-start justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 pt-2 sm:pt-5 pb-3 border-b border-[#E5E0D5] dark:border-[#262C3D] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h3 className="text-base sm:text-lg font-semibold text-[#202923] dark:text-[#EFF3F0] truncate">
+            <h3 className="text-base sm:text-lg font-semibold text-[#242831] dark:text-[#F1F2F6] truncate">
               Trip Settings
             </h3>
-            <p className="text-xs text-[#67736B] dark:text-[#93A198] mt-0.5">
+            <p className="text-xs text-[#6E7480] dark:text-[#989FAB] mt-0.5">
               Manage trip details, currency, managers, and members.
             </p>
           </div>
@@ -147,7 +147,7 @@ export function TripSettingsModal({
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="h-9 w-9 rounded-lg flex items-center justify-center text-[#67736B] hover:bg-[#F0F2ED] hover:text-[#202923] dark:hover:bg-[#1B241F] touch-manipulation shrink-0"
+            className="h-9 w-9 rounded-md flex items-center justify-center text-[#8C929D] hover:bg-[#EDE9E0] hover:text-[#242831] dark:hover:bg-[#1E2433] touch-manipulation shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
@@ -365,13 +365,13 @@ export function TripSettingsModal({
         </div>
 
         {/* Sticky Footer Save Button */}
-        <div className="px-4 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[#E6ECE7] dark:border-[#243029] bg-white dark:bg-[#151C18] shrink-0">
+        <div className="px-4 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[#E5E0D5] dark:border-[#262C3D] bg-white dark:bg-[#161A26] shrink-0">
           <button
             type="button"
             onClick={handleSave}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#153D32] hover:bg-[#1C4E40] text-white py-3 text-sm font-medium transition-colors touch-manipulation min-h-[46px]"
+            className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#171C2B] hover:bg-[#232A3F] text-white py-3 text-sm font-medium transition-colors touch-manipulation min-h-[46px]"
           >
-            <Check className="h-4 w-4" />
+            <Check className="h-4 w-4 text-[#B69A70]" />
             <span>Save Settings</span>
           </button>
         </div>
