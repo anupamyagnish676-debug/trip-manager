@@ -72,7 +72,12 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
     onUpdateSettlement(existing);
   };
 
-  const settledTransfers = (trip.settlements || []).filter((s) => s.status === 'settled');
+  const settledTransfers = (trip.settlements || []).filter(
+    (s) =>
+      s.status === 'settled' &&
+      Boolean(currentMember?.id) &&
+      (s.fromMemberId === currentMember?.id || s.toMemberId === currentMember?.id)
+  );
 
   const handleUnmarkSettled = (target: SettlementTransfer) => {
     if (currentMember?.id !== target.toMemberId) {
