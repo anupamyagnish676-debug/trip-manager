@@ -72,43 +72,6 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
     onUpdateSettlement(existing);
   };
 
-  const handleMarkPartialSettled = (transfer: SettlementTransfer) => {
-    if (currentMember?.id !== transfer.toMemberId) {
-      const receiver = trip.members.find((m) => m.id === transfer.toMemberId);
-      alert(`Only ${receiver?.name || 'the recipient'} can confirm receipt of this payment.`);
-      return;
-    }
-
-    const fromName = trip.members.find((m) => m.id === transfer.fromMemberId)?.name || 'Member';
-    const raw = prompt(
-      `Enter the amount already received from ${fromName} (max ${transfer.amount}):`,
-      String(transfer.amount)
-    );
-    if (raw === null) return;
-
-    const amount = Math.round(Number(raw) * 100) / 100;
-    if (!Number.isFinite(amount) || amount <= 0 || amount > transfer.amount) {
-      alert(`Please enter a valid amount between 0.01 and ${transfer.amount}.`);
-      return;
-    }
-
-    confetti({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.6 },
-    });
-
-    const existing = [...trip.settlements];
-    existing.push({
-      ...transfer,
-      amount,
-      status: 'settled',
-      settledAt: new Date().toISOString(),
-    });
-
-    onUpdateSettlement(existing);
-  };
-
   const settledTransfers = (trip.settlements || []).filter((s) => s.status === 'settled');
 
   const handleUnmarkSettled = (target: SettlementTransfer) => {
@@ -265,24 +228,14 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
                   <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
                     {currentMember?.id === transfer.toMemberId ? (
                       /* 1. Receiver view: Only receiver can confirm receipt */
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                        <button
-                          type="button"
-                          onClick={() => handleMarkSettled(transfer)}
-                          className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-4 py-2.5 text-xs font-black shadow-md shadow-emerald-600/20 transition-all active:scale-95 min-h-[40px] touch-manipulation"
-                        >
-                          <Check className="h-4 w-4" />
-                          <span>Confirm Received ({formatMoney(transfer.amount, trip.currency)})</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleMarkPartialSettled(transfer)}
-                          className="w-full sm:w-auto flex items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2.5 text-xs font-bold transition-all active:scale-95 min-h-[40px] touch-manipulation"
-                          title="Record a partial payment already received"
-                        >
-                          <span>Partial</span>
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleMarkSettled(transfer)}
+                        className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-4 py-2.5 text-xs font-black shadow-md shadow-emerald-600/20 transition-all active:scale-95 min-h-[40px] touch-manipulation"
+                      >
+                        <Check className="h-4 w-4" />
+                        <span>Confirm Received ({formatMoney(transfer.amount, trip.currency)})</span>
+                      </button>
                     ) : currentMember?.id === transfer.fromMemberId ? (
                       /* 2. Debtor view: ONLY the person who has to pay sees the ACTIVE Pay via UPI QR button! */
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
