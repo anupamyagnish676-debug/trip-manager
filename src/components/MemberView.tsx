@@ -133,15 +133,27 @@ export function MemberView({
     }
   };
 
-  const handleUnmarkSettlement = (fromId: string, toId: string) => {
-    if (currentMember.id !== toId) {
+  const handleUnmarkSettlement = (target: SettlementTransfer) => {
+    if (currentMember.id !== target.toMemberId) {
       alert('Only the recipient can undo this settlement.');
       return;
     }
-    if (confirm('Reopen this settlement as pending / unpaid?')) {
-      const updated = trip.settlements.filter(
-        (s) => !(s.fromMemberId === fromId && s.toMemberId === toId && s.status === 'settled')
-      );
+    if (confirm(`Reopen this ${formatMoney(target.amount, trip.currency)} settlement as pending / unpaid?`)) {
+      let removed = false;
+      const updated = trip.settlements.filter((s) => {
+        if (
+          !removed &&
+          s.fromMemberId === target.fromMemberId &&
+          s.toMemberId === target.toMemberId &&
+          s.status === 'settled' &&
+          s.amount === target.amount &&
+          s.settledAt === target.settledAt
+        ) {
+          removed = true;
+          return false;
+        }
+        return true;
+      });
       if (onUpdateSettlement) {
         onUpdateSettlement(updated);
       }
@@ -513,7 +525,7 @@ export function MemberView({
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleUnmarkSettlement(s.fromMemberId, s.toMemberId)}
+                    onClick={() => handleUnmarkSettlement(s)}
                     className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:text-rose-700 dark:hover:text-rose-400 hover:underline"
                     title="Undo this confirmation if money was not actually received"
                   >

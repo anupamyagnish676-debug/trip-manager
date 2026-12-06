@@ -72,24 +72,32 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
     onUpdateSettlement(existing);
   };
 
-  const handleUnmarkSettled = (fromId: string, toId: string) => {
-    if (currentMember?.id !== toId) {
+  const settledTransfers = (trip.settlements || []).filter((s) => s.status === 'settled');
+
+  const handleUnmarkSettled = (target: SettlementTransfer) => {
+    if (currentMember?.id !== target.toMemberId) {
       alert('Only the recipient can undo this settlement.');
       return;
     }
 
-    if (confirm('Reopen this settlement as pending / unpaid?')) {
-      const existing = trip.settlements.filter(
-        (s) => !(s.fromMemberId === fromId && s.toMemberId === toId && s.status === 'settled')
-      );
+    if (confirm(`Reopen this ${formatMoney(target.amount, trip.currency)} settlement as pending / unpaid?`)) {
+      let removed = false;
+      const existing = trip.settlements.filter((s) => {
+        if (
+          !removed &&
+          s.fromMemberId === target.fromMemberId &&
+          s.toMemberId === target.toMemberId &&
+          s.status === 'settled' &&
+          s.amount === target.amount &&
+          s.settledAt === target.settledAt
+        ) {
+          removed = true;
+          return false;
+        }
+        return true;
+      });
       onUpdateSettlement(existing);
     }
-  };
-
-  const isTransferSettled = (fromId: string, toId: string) => {
-    return trip.settlements.some(
-      (s) => s.fromMemberId === fromId && s.toMemberId === toId && s.status === 'settled'
-    );
   };
 
   const handleInitiatePayment = (transfer: SettlementTransfer, fromMember: Member, toMember: Member) => {
@@ -165,18 +173,13 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
             {transfers.map((transfer, idx) => {
               const fromMember = trip.members.find((m) => m.id === transfer.fromMemberId);
               const toMember = trip.members.find((m) => m.id === transfer.toMemberId);
-              const settled = isTransferSettled(transfer.fromMemberId, transfer.toMemberId);
 
               if (!fromMember || !toMember) return null;
 
               return (
                 <div
                   key={idx}
-                  className={`rounded-2xl border p-4 transition-all duration-200 ${
-                    settled
-                      ? 'border-emerald-300 bg-emerald-50/40 dark:border-emerald-900/40 dark:bg-emerald-950/20 opacity-70'
-                      : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm hover:shadow-md hover:-translate-y-0.5'
-                  }`}
+                  className="rounded-2xl border p-4 transition-all duration-200 border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm hover:shadow-md hover:-translate-y-0.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     {/* From Member */}
@@ -223,62 +226,41 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
 
                   {/* Actions Bar */}
                   <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-                    {settled ? (
-                      <div className="flex items-center justify-between w-full">
-                        <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                          <Check className="h-4 w-4" /> Settled & Verified
+                    {currentMember?.id === transfer.toMemberId ? (
+                      /* 1. Receiver view: Only receiver can confirm receipt */
+                      <button
+                        type="button"
+                        onClick={() => handleMarkSettled(transfer)}
+                        className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-4 py-2.5 text-xs font-black shadow-md shadow-emerald-600/20 transition-all active:scale-95 min-h-[40px] touch-manipulation"
+                      >
+                        <Check className="h-4 w-4" />
+                        <span>Confirm Received ({formatMoney(transfer.amount, trip.currency)})</span>
+                      </button>
+                    ) : currentMember?.id === transfer.fromMemberId ? (
+                      /* 2. Debtor view: ONLY the person who has to pay sees the ACTIVE Pay via UPI QR button! */
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                        <button
+                          type="button"
+                          onClick={() => handleInitiatePayment(transfer, fromMember, toMember)}
+                          className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-4 py-2.5 text-xs font-black shadow-md shadow-emerald-600/25 transition-all active:scale-95 min-h-[42px] touch-manipulation"
+                        >
+                          <QrCode className="h-4 w-4" />
+                          <span>Pay {toMember.name.split(' ')[0]} via UPI QR</span>
+                        </button>
+
+                        <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 rounded-xl text-center">
+                          <Clock className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                          <span>Awaiting {toMember.name.split(' ')[0]}&apos;s verification</span>
                         </span>
-                        {currentMember?.id === transfer.toMemberId && (
-                          <button
-                            type="button"
-                            onClick={() => handleUnmarkSettled(transfer.fromMemberId, transfer.toMemberId)}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:text-rose-700 dark:hover:text-rose-400 hover:underline"
-                            title="Undo this settlement if not actually received"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            <span>Undo / Mark Unpaid</span>
-                          </button>
-                        )}
                       </div>
                     ) : (
-                      <>
-                        {currentMember?.id === transfer.toMemberId ? (
-                          /* 1. Receiver view: Only receiver can confirm receipt */
-                          <button
-                            type="button"
-                            onClick={() => handleMarkSettled(transfer)}
-                            className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-4 py-2.5 text-xs font-black shadow-md shadow-emerald-600/20 transition-all active:scale-95 min-h-[40px] touch-manipulation"
-                          >
-                            <Check className="h-4 w-4" />
-                            <span>Confirm Received ({formatMoney(transfer.amount, trip.currency)})</span>
-                          </button>
-                        ) : currentMember?.id === transfer.fromMemberId ? (
-                          /* 2. Debtor view: ONLY the person who has to pay sees the ACTIVE Pay via UPI QR button! */
-                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                            <button
-                              type="button"
-                              onClick={() => handleInitiatePayment(transfer, fromMember, toMember)}
-                              className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-4 py-2.5 text-xs font-black shadow-md shadow-emerald-600/25 transition-all active:scale-95 min-h-[42px] touch-manipulation"
-                            >
-                              <QrCode className="h-4 w-4" />
-                              <span>Pay {toMember.name.split(' ')[0]} via UPI QR</span>
-                            </button>
-
-                            <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 rounded-xl text-center">
-                              <Clock className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                              <span>Awaiting {toMember.name.split(' ')[0]}&apos;s verification</span>
-                            </span>
-                          </div>
-                        ) : (
-                          /* 3. Observer view: All direct payments remain visible to everyone, but Pay button is NOT activated */
-                          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-                            <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 px-3 py-2 rounded-xl text-center">
-                              <Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                              <span>Pending transfer: {fromMember.name.split(' ')[0]} → {toMember.name.split(' ')[0]}</span>
-                            </span>
-                          </div>
-                        )}
-                      </>
+                      /* 3. Observer view: All direct payments remain visible to everyone, but Pay button is NOT activated */
+                      <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+                        <span className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 px-3 py-2 rounded-xl text-center">
+                          <Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <span>Pending transfer: {fromMember.name.split(' ')[0]} → {toMember.name.split(' ')[0]}</span>
+                        </span>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -287,6 +269,58 @@ export function SettleUpTab({ trip, currentMember, onUpdateSettlement, onUpdateM
           </div>
         )}
       </div>
+
+      {/* Confirmed & Settled Payment History */}
+      {settledTransfers.length > 0 && (
+        <div>
+          <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2 mb-3">
+            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            <span>Confirmed &amp; Settled Payments ({settledTransfers.length})</span>
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {settledTransfers.map((s, idx) => {
+              const fromMember = trip.members.find((m) => m.id === s.fromMemberId);
+              const toMember = trip.members.find((m) => m.id === s.toMemberId);
+              if (!fromMember || !toMember) return null;
+
+              return (
+                <div
+                  key={`${s.fromMemberId}-${s.toMemberId}-${s.settledAt || idx}`}
+                  className="rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/40 dark:bg-emerald-950/20 p-3.5 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white flex-wrap">
+                      <span>{fromMember.name}</span>
+                      <ArrowRight className="h-3 w-3 text-emerald-500 shrink-0" />
+                      <span>{toMember.name}</span>
+                    </div>
+                    <div className="flex items-center gap-2 mt-1 text-[11px]">
+                      <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                        {formatMoney(s.amount, trip.currency)}
+                      </span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                        <Check className="h-3 w-3" /> Settled &amp; Verified
+                      </span>
+                    </div>
+                  </div>
+
+                  {currentMember?.id === s.toMemberId && (
+                    <button
+                      type="button"
+                      onClick={() => handleUnmarkSettled(s)}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:text-rose-700 dark:hover:text-rose-400 hover:underline shrink-0"
+                      title="Undo this specific settlement if not actually received"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>Undo</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Individual Net Balances: Full Ledger for Organizer, Personal Summary for Members */}
       <div>
