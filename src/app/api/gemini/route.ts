@@ -281,18 +281,16 @@ async function discoverAvailableModels(apiKey: string): Promise<ModelEndpoint[]>
     }
   }
 
-  // Prioritize fast, high-quota text chat models: gemini-1.5-flash, gemini-2.0-flash
+  // Prioritize newest active text chat models: gemini-3.8-flash, gemini-2.5-flash
   candidates.sort((a, b) => {
     const score = (ep: ModelEndpoint) => {
       const name = ep.model.toLowerCase();
       let s = 0;
-      if (name.includes('1.5-flash-latest')) s += 115;
-      else if (name.includes('1.5-flash-002')) s += 110;
-      else if (name.includes('1.5-flash-001')) s += 105;
-      else if (name.includes('1.5-flash')) s += 100;
-      else if (name.includes('2.0-flash')) s += 95;
-      else if (name.includes('flash')) s += 80;
-      else if (name.includes('1.5-pro')) s += 60;
+      if (name.includes('3.8-flash')) s += 140;
+      else if (name.includes('3.0-flash') || name.includes('3-flash')) s += 130;
+      else if (name.includes('2.5-flash')) s += 120;
+      else if (name.includes('flash')) s += 90;
+      else if (name.includes('2.5-pro')) s += 70;
       else if (name.includes('pro')) s += 50;
 
       // Prefer v1beta for modern structured generation features
@@ -331,12 +329,11 @@ async function callGeminiApi(
     }
   }
 
-  // 2. Direct Fast-Path: Standard production Flash models with 1500 free requests/day!
+  // 2. Direct Fast-Path: Active production Flash models
   const fastPriorityModels: ModelEndpoint[] = [
-    { version: 'v1beta', model: 'gemini-1.5-flash' },
-    { version: 'v1beta', model: 'gemini-2.0-flash' },
-    { version: 'v1', model: 'gemini-1.5-flash' },
-    { version: 'v1beta', model: 'gemini-1.5-pro' },
+    { version: 'v1beta', model: 'gemini-3.8-flash' },
+    { version: 'v1beta', model: 'gemini-2.5-flash' },
+    { version: 'v1', model: 'gemini-2.5-flash' },
   ];
 
   let lastError: any = null;
@@ -400,7 +397,6 @@ async function callGeminiApi(
 // ─────────────────────────────────────────────────────────────
 function generateFallbackItinerary(destination: string, dayNum: number, userPrompt?: string) {
   const destLower = (destination || '').toLowerCase();
-  const promptLower = (userPrompt || '').toLowerCase();
   const isKoraput = destLower.includes('koraput') || destLower.includes('deomali');
 
   if (isKoraput) {

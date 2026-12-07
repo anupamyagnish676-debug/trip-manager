@@ -34,9 +34,10 @@ export async function getActiveFlashModels(apiKey: string): Promise<string[]> {
         models.sort((a, b) => {
           const score = (n: string) => {
             const l = n.toLowerCase();
+            if (l.includes('3.8-flash')) return 140;
+            if (l.includes('3.0-flash') || l.includes('3-flash')) return 130;
             if (l.includes('2.5-flash')) return 120;
-            if (l.includes('2.0-flash')) return 110;
-            if (l.includes('1.5-flash')) return 100;
+            if (l.includes('2.0-flash')) return 100;
             return 80;
           };
           return score(b) - score(a);
