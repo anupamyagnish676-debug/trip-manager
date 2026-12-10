@@ -899,20 +899,10 @@ export function generateOverallTripReportPdf(trip: Trip, viewerMember?: Member):
   const currency = trip.currency || 'INR';
   const generatedTimestamp = new Date().toLocaleString();
 
-  const isManager = viewerMember
-    ? viewerMember.isFinanceLead ||
-      viewerMember.role === 'finance_manager' ||
-      viewerMember.role === 'trip_manager'
-    : true;
-  const reportExpenses = trip.expenses.filter((e) => {
-    if (!isExpensePersonal(e)) return true;
-    if (!viewerMember) return true;
-    return isManager || e.paidBy === viewerMember.id || e.splits.some((s) => s.memberId === viewerMember.id);
-  });
+  const reportExpenses = trip.expenses.filter((e) => !isExpensePersonal(e));
 
   const totalTripSpend = reportExpenses.reduce((sum, e) => sum + e.amount, 0);
-  const totalGroupSpend = reportExpenses.filter((e) => !isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
-  const totalPersonalSpend = reportExpenses.filter((e) => isExpensePersonal(e)).reduce((sum, e) => sum + e.amount, 0);
+  const totalGroupSpend = totalTripSpend;
 
   const memberBalances = calculateMemberBalances(trip);
   const pendingSettlements = simplifyDebts(memberBalances);
@@ -995,8 +985,8 @@ export function generateOverallTripReportPdf(trip: Trip, viewerMember?: Member):
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
-  doc.text(`Shared: ${formatSafePdfMoney(totalGroupSpend, currency)}`, margin + 68, y + 20.5);
-  doc.text(`Personal: ${formatSafePdfMoney(totalPersonalSpend, currency)}`, margin + 68, y + 25.5);
+  doc.text(`Shared Group Bills: ${formatSafePdfMoney(totalGroupSpend, currency)}`, margin + 68, y + 20.5);
+  doc.text(`Participants: ${trip.members.length} members`, margin + 68, y + 25.5);
 
   // Col 3: Report Meta
   doc.setFont('helvetica', 'bold');

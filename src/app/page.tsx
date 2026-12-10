@@ -322,14 +322,9 @@ export default function TripFinancePortal() {
     .filter((e) => isExpensePersonal(e) && (e.paidBy === currentMember?.id || e.splits.some((s) => s.memberId === currentMember?.id)))
     .reduce((sum, e) => sum + e.amount, 0);
 
-  // ── Personal Expense Privacy Filter ──
-  // Shared group bills are visible to all members.
-  // Personal expenses are strictly PRIVATE: only visible to the member who logged it.
-  const visibleExpenses = trip.expenses.filter((exp) => {
-    const isPersonal = isExpensePersonal(exp);
-    if (!isPersonal) return true;
-    return exp.paidBy === currentMember?.id || exp.splits.some((s) => s.memberId === currentMember?.id);
-  });
+  // ── Shared Group Bills Filter for Trip Bills tab ──
+  // Personal expenses are shown only in each member's Overview (MemberView) & Personal Statement PDF.
+  const visibleExpenses = trip.expenses.filter((exp) => !isExpensePersonal(exp));
 
   // ── Email Dispatch Helper for Bills (Sent to all members) ──
   const sendBillNotificationEmail = async (exp: Expense, isResend = false): Promise<boolean> => {
@@ -886,12 +881,7 @@ export default function TripFinancePortal() {
                   Trip Bills
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Shared: <span className="font-semibold text-slate-800 dark:text-slate-200">{formatMoney(totalGroupSpend, trip.currency)}</span>
-                  {myPersonalSpend > 0 && (
-                    <span>
-                      {' '}• Personal: <span className="font-semibold text-purple-600 dark:text-purple-400">{formatMoney(myPersonalSpend, trip.currency)}</span>
-                    </span>
-                  )}{' '}
+                  Shared: <span className="font-semibold text-slate-800 dark:text-slate-200">{formatMoney(totalGroupSpend, trip.currency)}</span>{' '}
                   • {visibleExpenses.length} {visibleExpenses.length === 1 ? 'bill' : 'bills'}
                 </p>
               </div>
