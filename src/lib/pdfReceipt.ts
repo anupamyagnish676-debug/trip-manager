@@ -651,7 +651,6 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
   const margin = 20;
   const contentWidth = pageWidth - margin * 2;
 
-  const managerName = getTripManagerName(trip);
   const currency = trip.currency || 'INR';
 
   // All expenses that involve the user (either in splits, or paid by the user)
@@ -805,67 +804,14 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
   doc.text(formatSafePdfMoney(grandTotalCost, currency), pageWidth - margin - 6, y + 5.5, { align: 'right' });
   y += 14;
 
-  // ── Signature & Authentication Block (Mandatory) ──
-  if (y < 210) {
-    y = Math.max(y, 210);
-  }
-
+  // ── Minimal Footer ──
   doc.setDrawColor(226, 232, 240);
-  doc.line(margin, y, pageWidth - margin, y);
-  y += 7;
-
-  const sigBoxWidth = 78;
-  const sigBoxHeight = 34;
-  doc.setDrawColor(148, 163, 184);
-  doc.roundedRect(margin, y, sigBoxWidth, sigBoxHeight, 2, 2, 'S');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text('ISSUED & AUTHENTICATED BY', margin + 5, y + 7);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(15, 23, 42);
-  doc.text(managerName, margin + 5, y + 15);
+  doc.line(margin, Math.min(274, y + 4), pageWidth - margin, Math.min(274, y + 4));
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.setTextColor(71, 85, 105);
-  doc.text('Designated Finance Manager', margin + 5, y + 21);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Trip Ledger Verified & Authenticated ✓', margin + 5, y + 28);
-
-  // Digital stamp (Outline only)
-  const stampX = pageWidth - margin - sigBoxWidth;
-  doc.setDrawColor(100, 116, 139);
-  doc.roundedRect(stampX, y, sigBoxWidth, sigBoxHeight, 2, 2, 'S');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('OFFICIAL MEMBER STATEMENT', stampX + 5, y + 7);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(71, 85, 105);
-  doc.text(`Statement ID: ${statementNumber}`, stampX + 5, y + 14);
-  doc.text(`Generated: ${new Date().toLocaleString()}`, stampX + 5, y + 20);
-  doc.text(`Status: AUTHENTICATED & BALANCED`, stampX + 5, y + 26);
-
-  // Footer
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.setTextColor(148, 163, 184);
-  doc.text(
-    'This is an official computer-generated statement from the Trip Finance Portal. Certifies member expense participation.',
-    pageWidth / 2,
-    280,
-    { align: 'center' }
-  );
+  doc.setTextColor(100, 116, 139);
+  doc.text('Generated using TripSplit UPI', pageWidth / 2, Math.min(282, y + 12), { align: 'center' });
 
   return doc;
 }
