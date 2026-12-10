@@ -868,6 +868,7 @@ export default function TripFinancePortal() {
               setEditingExpense(null);
               setIsAddExpenseOpen(true);
             }}
+            onDeleteExpense={handleDeleteExpense}
           />
         )}
 

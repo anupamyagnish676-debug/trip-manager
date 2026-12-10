@@ -19,6 +19,7 @@ import {
   Check,
   Clock,
   RotateCcw,
+  Trash2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Member, Trip, SettlementTransfer } from '@/types';
@@ -35,6 +36,7 @@ interface MemberViewProps {
   onOpenAddExpense?: () => void;
   onUpdateMemberUpi?: (newUpi: string) => void;
   onOpenChangePassword?: () => void;
+  onDeleteExpense?: (expenseId: string) => void;
 }
 
 export function MemberView({
@@ -45,6 +47,7 @@ export function MemberView({
   onOpenAddExpense,
   onUpdateMemberUpi,
   onOpenChangePassword,
+  onDeleteExpense,
 }: MemberViewProps) {
   const [showHistory, setShowHistory] = useState(true);
   const [filterType, setFilterType] = useState<'all' | 'group' | 'personal'>('all');
@@ -647,17 +650,30 @@ export function MemberView({
                         : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-bold text-slate-900 dark:text-white text-sm">{exp.title}</p>
-                        {isPersonal ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800 flex items-center gap-1">
-                            <span>👤</span> Personal Expense
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                            👥 Group Shared
-                          </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap min-w-0">
+                          <p className="font-bold text-slate-900 dark:text-white text-sm">{exp.title}</p>
+                          {isPersonal ? (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800 flex items-center gap-1">
+                              <span>👤</span> Personal Expense
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                              👥 Group Shared
+                            </span>
+                          )}
+                        </div>
+                        {isPersonal && onDeleteExpense && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteExpense(exp.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-950/50 transition-colors shrink-0 touch-manipulation"
+                            title="Delete personal expense"
+                            aria-label="Delete personal expense"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         )}
                       </div>
                       <p className="text-[11px] text-slate-400 mt-1">
