@@ -116,9 +116,9 @@ export async function POST(req: NextRequest) {
     const splitsHtml = (splits || [])
       .map(
         (s) => `
-        <tr style="border-bottom: 1px solid #f1f5f9;">
-          <td style="padding: 10px 12px; font-weight: 600; color: #1e293b;">${s.name}</td>
-          <td style="padding: 10px 12px; text-align: right; font-weight: 700; color: #0f172a;">
+        <tr>
+          <td style="padding: 4px 0; color: #111827; font-size: 12px;">${s.name}</td>
+          <td style="padding: 4px 0; text-align: right; font-weight: 700; color: #111827; font-size: 12px;">
             ${fmtCurrency(s.amount)}
           </td>
         </tr>
@@ -142,25 +142,24 @@ export async function POST(req: NextRequest) {
 
       if (totalDue > 0.01) {
         const dueFormatted = fmtCurrency(totalDue);
-        const payeeDetails = payees
-          .map((p) => `Pay <strong>${fmtCurrency(p.amount)}</strong> to <strong>${p.toName}</strong>`)
-          .join(' &bull; ');
+        const payeeRows = payees
+          .map(
+            (p) =>
+              `<div style="font-size: 11px; color: #374151; margin-top: 3px;">PAY ${fmtCurrency(p.amount)} -> ${p.toName.toUpperCase()}</div>`
+          )
+          .join('');
 
         return {
           subjectSuffix: ` — Pending Dues: ${dueFormatted}`,
           html: `
-            <div style="margin-top: 18px; padding: 14px 16px; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px; text-align: center;">
-              <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #9f1239;">
-                ⏰ Payment Reminder (${firstName})
+            <div style="margin: 14px 0; padding: 10px 12px; border: 1px dashed #111827; background: #fafafa; text-align: center;">
+              <div style="font-size: 10px; font-weight: 700; letter-spacing: 1px; color: #4b5563;">
+                ** PAYMENT REMINDER (${firstName.toUpperCase()}) **
               </div>
-              <div style="font-size: 20px; font-weight: 900; color: #be123c; margin-top: 4px;">
-                Total Pending Dues: ${dueFormatted}
+              <div style="font-size: 16px; font-weight: 900; color: #111827; margin-top: 4px;">
+                TOTAL PENDING DUES: ${dueFormatted}
               </div>
-              ${
-                payeeDetails
-                  ? `<p style="margin: 6px 0 0 0; font-size: 12px; color: #475569;">${payeeDetails}</p>`
-                  : ''
-              }
+              ${payeeRows}
             </div>
           `,
         };
@@ -170,13 +169,13 @@ export async function POST(req: NextRequest) {
       return {
         subjectSuffix: '',
         html: `
-          <div style="margin-top: 18px; padding: 12px 16px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; text-align: center;">
-            <div style="font-size: 14px; font-weight: 800; color: #065f46;">
-              Total Pending Dues: ${fmtCurrency(0)}
+          <div style="margin: 14px 0; padding: 10px 12px; border: 1px dashed #9ca3af; background: #fafafa; text-align: center;">
+            <div style="font-size: 13px; font-weight: 800; color: #111827;">
+              TOTAL PENDING DUES: ${fmtCurrency(0)}
             </div>
-            <p style="margin: 4px 0 0 0; font-size: 12px; color: #047857;">
-              ${owedToYou ? `Hi ${firstName}, you have no pending dues (others owe you ${owedToYou}).` : `Hi ${firstName}, your trip balance is completely settled.`}
-            </p>
+            <div style="font-size: 11px; color: #4b5563; margin-top: 3px;">
+              ${owedToYou ? `${firstName.toUpperCase()}: NO DUES (OWED ${owedToYou})` : `${firstName.toUpperCase()}: ALL SETTLED`}
+            </div>
           </div>
         `,
       };
@@ -189,78 +188,88 @@ export async function POST(req: NextRequest) {
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
     </head>
-    <body style="margin: 0; padding: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #0f172a;">
-      <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
-        
-        <!-- Header -->
-        <div style="background: linear-gradient(135deg, #059669 0%, #0d9488 100%); padding: 24px 28px; text-align: center; color: #ffffff;">
-          <h1 style="margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.5px;">✈️ ${tripName}</h1>
-          <p style="margin: 4px 0 0 0; font-size: 13px; color: #d1fae5;">📍 ${destination} • Expense Notification</p>
+    <body style="margin: 0; padding: 24px 12px; font-family: 'Courier New', Courier, monospace; background-color: #e5e7eb; color: #111827;">
+      <div style="max-width: 380px; margin: 0 auto; background: #ffffff; border: 1px solid #d1d5db; padding: 22px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+
+        <!-- Thermal Receipt Header -->
+        <div style="text-align: center; border-bottom: 1px dashed #9ca3af; padding-bottom: 12px;">
+          <div style="font-size: 11px; letter-spacing: 2px; color: #6b7280; margin-bottom: 4px;">TRIPSPLIT UPI RECEIPT</div>
+          <div style="font-size: 17px; font-weight: 900; color: #111827; text-transform: uppercase;">${tripName}</div>
+          <div style="font-size: 11px; color: #4b5563; margin-top: 2px;">${destination}</div>
         </div>
 
-        <!-- Bill Details Card -->
-        <div style="padding: 24px 28px;">
-          <div style="text-align: center; padding-bottom: 20px; border-bottom: 1px dashed #cbd5e1;">
-            <span style="display: inline-block; padding: 4px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: ${isResend ? '#eff6ff' : '#ecfdf5'}; color: ${isResend ? '#1d4ed8' : '#047857'}; border-radius: 999px; margin-bottom: 8px;">
-              ${isResend ? '🔄 Resent Bill Statement' : isPersonal ? '👤 Personal Bill' : '🍽️ Group Bill Added'}
-            </span>
-            <h2 style="margin: 0; font-size: 26px; font-weight: 900; color: #0f172a;">${billTitle}</h2>
-            <div style="font-size: 32px; font-weight: 900; color: #059669; margin-top: 8px;">
-              ${formattedAmount}
-            </div>
-            <p style="margin: 6px 0 0 0; font-size: 13px; color: #64748b;">
-              Paid by <strong>${paidByName}</strong> on ${formattedDate}
-            </p>
-            ${notes ? `<p style="margin: 8px 0 0 0; font-size: 12px; font-style: italic; color: #475569; background: #f8fafc; padding: 8px; border-radius: 8px;">"${notes}"</p>` : ''}
-          </div>
+        <!-- Bill Metadata -->
+        <table style="width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px;">
+          <tr>
+            <td style="padding: 2px 0; color: #6b7280;">BILL</td>
+            <td style="padding: 2px 0; text-align: right; font-weight: 700; color: #111827;">${billTitle}</td>
+          </tr>
+          <tr>
+            <td style="padding: 2px 0; color: #6b7280;">DATE</td>
+            <td style="padding: 2px 0; text-align: right; color: #111827;">${formattedDate}</td>
+          </tr>
+          <tr>
+            <td style="padding: 2px 0; color: #6b7280;">PAID BY</td>
+            <td style="padding: 2px 0; text-align: right; font-weight: 700; color: #111827;">${paidByName}</td>
+          </tr>
+          <tr>
+            <td style="padding: 2px 0; color: #6b7280;">TYPE</td>
+            <td style="padding: 2px 0; text-align: right; color: #111827;">${isResend ? 'RESENT COPY' : isPersonal ? 'PERSONAL' : 'GROUP SPLIT'}</td>
+          </tr>
+        </table>
+        ${notes ? `<div style="margin-top: 6px; font-size: 11px; color: #4b5563;">NOTE: "${notes}"</div>` : ''}
 
-          ${personalCalloutHtml}
-
-          <!-- Split Breakdown -->
-          ${
-            !isPersonal && splits && splits.length > 0
-              ? `
-            <div style="margin-top: 20px;">
-              <h3 style="margin: 0 0 12px 0; font-size: 13px; font-weight: 700; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px;">
-                Split Breakdown (${splits.length} Members)
-              </h3>
-              <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
-                ${splitsHtml}
-              </table>
-            </div>
-          `
-              : ''
-          }
-
-          ${
-            pdfBase64
-              ? `
-            <div style="margin-top: 20px; padding: 12px 16px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; text-align: center;">
-              <span style="font-size: 13px; font-weight: 700; color: #065f46;">
-                📎 Official PDF Invoice & Split Voucher Attached (${pdfFileName || 'Invoice.pdf'})
-              </span>
-              <p style="margin: 4px 0 0 0; font-size: 11px; color: #047857;">
-                Download the attached PDF directly from this email for legal & accounts records.
-              </p>
-            </div>
-          `
-              : ''
-          }
-
-          <!-- Call to Action -->
-          <div style="margin-top: 28px; text-align: center;">
-            <a href="${portalUrl || 'https://trip-manager.vercel.app'}" style="display: inline-block; background: #059669; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 28px; border-radius: 12px; box-shadow: 0 4px 10px rgba(5, 150, 105, 0.25);">
-              Open Trip Portal →
-            </a>
-            <p style="margin: 12px 0 0 0; font-size: 11px; color: #94a3b8;">
-              Log in to view complete statements, PDF receipts, and settle dues.
-            </p>
-          </div>
+        <!-- Total Amount -->
+        <div style="margin-top: 12px; padding: 10px 0; border-top: 1px dashed #9ca3af; border-bottom: 1px dashed #9ca3af;">
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+              <td style="font-size: 13px; font-weight: 800; color: #111827;">TOTAL BILL</td>
+              <td style="text-align: right; font-size: 18px; font-weight: 900; color: #111827;">${formattedAmount}</td>
+            </tr>
+          </table>
         </div>
 
-        <!-- Footer -->
-        <div style="background: #f8fafc; padding: 16px 28px; text-align: center; border-top: 1px solid #f1f5f9; font-size: 11px; color: #94a3b8;">
-          ${tripName} • TripSplit UPI Automated Finance System
+        <!-- Split Breakdown -->
+        ${
+          !isPersonal && splits && splits.length > 0
+            ? `
+          <div style="margin-top: 12px; padding-bottom: 10px; border-bottom: 1px dashed #9ca3af;">
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 4px;">
+              <tr>
+                <td style="font-size: 11px; font-weight: 700; color: #6b7280;">MEMBER (${splits.length})</td>
+                <td style="font-size: 11px; font-weight: 700; color: #6b7280; text-align: right;">SHARE</td>
+              </tr>
+            </table>
+            <table style="width: 100%; border-collapse: collapse;">
+              ${splitsHtml}
+            </table>
+          </div>
+        `
+            : ''
+        }
+
+        ${personalCalloutHtml}
+
+        ${
+          pdfBase64
+            ? `
+          <div style="margin-top: 10px; font-size: 11px; text-align: center; color: #4b5563;">
+            [PDF ATTACHED: ${pdfFileName || 'Invoice.pdf'}]
+          </div>
+        `
+            : ''
+        }
+
+        <!-- Portal Link -->
+        <div style="margin-top: 16px; text-align: center;">
+          <a href="${portalUrl || 'https://trip-manager.vercel.app'}" style="display: inline-block; border: 1px solid #111827; color: #111827; background: #ffffff; text-decoration: none; font-weight: 800; font-size: 12px; padding: 8px 18px; letter-spacing: 0.5px;">
+            OPEN TRIP PORTAL &rarr;
+          </a>
+        </div>
+
+        <!-- Receipt Footer -->
+        <div style="margin-top: 16px; padding-top: 10px; border-top: 1px dashed #9ca3af; text-align: center; font-size: 10px; color: #6b7280;">
+          *** THANK YOU • TRIPSPLIT UPI ***
         </div>
       </div>
     </body>
