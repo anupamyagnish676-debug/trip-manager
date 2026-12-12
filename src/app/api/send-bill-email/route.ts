@@ -181,20 +181,6 @@ export async function POST(req: NextRequest) {
       };
     };
 
-    const buildZigzagRow = (direction: 'top' | 'bottom') => {
-      const borderProp =
-        direction === 'top'
-          ? 'border-bottom: 8px solid #ffffff;'
-          : 'border-top: 8px solid #ffffff;';
-      const teeth = Array.from({ length: 19 })
-        .map(
-          () =>
-            `<td style="width: 20px; height: 8px; padding: 0; line-height: 0; font-size: 0;"><div style="width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; ${borderProp}"></div></td>`
-        )
-        .join('');
-      return `<table role="presentation" style="width: 100%; max-width: 380px; margin: 0 auto; border-collapse: collapse; table-layout: fixed;"><tr>${teeth}</tr></table>`;
-    };
-
     const buildHtml = (personalCalloutHtml: string) => `
     <!DOCTYPE html>
     <html>
@@ -203,9 +189,7 @@ export async function POST(req: NextRequest) {
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
     </head>
     <body style="margin: 0; padding: 24px 12px; font-family: 'Courier New', Courier, monospace; background-color: #e5e7eb; color: #111827;">
-      <div style="max-width: 380px; margin: 0 auto;">
-        ${buildZigzagRow('top')}
-        <div style="background: #ffffff; border-left: 1px solid #d1d5db; border-right: 1px solid #d1d5db; padding: 18px 20px 18px 20px;">
+      <div style="max-width: 380px; margin: 0 auto; background: #ffffff; border: 1px solid #d1d5db; padding: 22px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
 
         <!-- Thermal Receipt Header -->
         <div style="text-align: center; border-bottom: 1px dashed #9ca3af; padding-bottom: 12px;">
@@ -287,8 +271,6 @@ export async function POST(req: NextRequest) {
         <div style="margin-top: 16px; padding-top: 10px; border-top: 1px dashed #9ca3af; text-align: center; font-size: 10px; color: #6b7280;">
           *** THANK YOU • TRIPSPLIT UPI ***
         </div>
-        </div>
-        ${buildZigzagRow('bottom')}
       </div>
     </body>
     </html>
