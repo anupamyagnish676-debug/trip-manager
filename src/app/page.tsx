@@ -326,34 +326,58 @@ export default function TripFinancePortal() {
   // Personal expenses are shown only in each member's Overview (MemberView) & Personal Statement PDF.
   const visibleExpenses = trip.expenses.filter((exp) => !isExpensePersonal(exp));
 
-  // ── Email Dispatch Helper for Bills (Sent to all members) ──
-  const sendBillNotificationEmail = async (exp: Expense, isResend = false): Promise<boolean> => {
+  // ── Email Dispatch Helper for Bills (Sent to all members with personalized share & balance) ──
+  const sendBillNotificationEmail = async (
+    exp: Expense,
+    isResend = false,
+    tripOverride?: Trip
+  ): Promise<boolean> => {
     try {
+      const activeTrip = tripOverride || trip;
       const paidByName =
         exp.paidBy === 'POT'
           ? 'Trip Pot (Common Pool)'
-          : trip.members.find((m) => m.id === exp.paidBy)?.name || 'Trip Member';
+          : activeTrip.members.find((m) => m.id === exp.paidBy)?.name || 'Trip Member';
 
       // Collect all configured member emails
-      const memberEmails = trip.members
+      const memberEmails = activeTrip.members
         .map((m) => m.email?.trim())
         .filter((em): em is string => Boolean(em && em.includes('@')));
 
       const uniqueRecipients = Array.from(new Set(memberEmails));
 
-      const splitsWithNames = (exp.splits || []).map((s) => ({
-        name: trip.members.find((m) => m.id === s.memberId)?.name || 'Member',
-        amount: s.amount,
-      }));
+      const splitsWithNames = (exp.splits || []).map((s) => {
+        const member = activeTrip.members.find((m) => m.id === s.memberId);
+        return {
+          name: member?.name || 'Member',
+          email: member?.email?.trim(),
+          amount: s.amount,
+        };
+      });
+
+      const balances = calculateMemberBalances(activeTrip);
+      const memberSummaries = activeTrip.members
+        .filter((m) => Boolean(m.email?.trim() && m.email.includes('@')))
+        .map((m) => {
+          const shareOnBill = (exp.splits || []).find((s) => s.memberId === m.id)?.amount || 0;
+          const bal = balances.find((b) => b.member.id === m.id);
+          return {
+            name: m.name,
+            email: m.email!.trim(),
+            shareOnBill,
+            isPayer: exp.paidBy === m.id,
+            netBalance: bal?.netBalance ?? 0,
+          };
+        });
 
       // Generate the official PDF Invoice & Split Voucher to attach with the email
       let pdfBase64: string | undefined;
       let pdfFileName: string | undefined;
       try {
-        const doc = generateExpenseInvoicePdf(trip, exp, currentMember || undefined);
+        const doc = generateExpenseInvoicePdf(activeTrip, exp, currentMember || undefined);
         const dataUri = doc.output('datauristring');
         pdfBase64 = dataUri.includes('base64,') ? dataUri.split('base64,')[1] : dataUri;
-        const invoiceNumber = `INV-${(trip.inviteCode || 'TRIP').toUpperCase()}-${exp.id.slice(-6).toUpperCase()}`;
+        const invoiceNumber = `INV-${(activeTrip.inviteCode || 'TRIP').toUpperCase()}-${exp.id.slice(-6).toUpperCase()}`;
         const cleanTitle = exp.title.replace(/[^a-zA-Z0-9]/g, '_');
         pdfFileName = `${invoiceNumber}_${cleanTitle}.pdf`;
       } catch (pdfErr) {
@@ -363,7 +387,7 @@ export default function TripFinancePortal() {
       const isPersonal = isExpensePersonal(exp);
       // Personal bills are strictly private: only email the person who logged it as their private invoice. Never broadcast to others!
       const targetRecipients = isPersonal
-        ? trip.members
+        ? activeTrip.members
             .filter((m) => m.id === exp.paidBy)
             .map((m) => m.email?.trim())
             .filter((em): em is string => Boolean(em && em.includes('@')))
@@ -373,18 +397,19 @@ export default function TripFinancePortal() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          tripName: trip.name,
-          destination: trip.destination,
+          tripName: activeTrip.name,
+          destination: activeTrip.destination,
           billTitle: exp.title,
           category: exp.category,
           amount: exp.amount,
-          currency: trip.currency || 'INR',
+          currency: activeTrip.currency || 'INR',
           paidByName,
           paidAt: exp.paidAt,
           notes: exp.notes,
           isPersonal,
           recipients: targetRecipients,
           splits: splitsWithNames,
+          memberSummaries: isPersonal ? undefined : memberSummaries,
           portalUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
           isResend,
           pdfBase64,
@@ -436,7 +461,7 @@ export default function TripFinancePortal() {
     if (hasSupabase) await insertExpenseToSupabase(newExp);
 
     // Auto-dispatch email notification to all members when ANYONE enters a bill
-    sendBillNotificationEmail(newExp, false).catch((err) =>
+    sendBillNotificationEmail(newExp, false, updated).catch((err) =>
       console.warn('Auto bill email dispatch error:', err)
     );
   };

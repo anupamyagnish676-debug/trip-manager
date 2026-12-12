@@ -7,6 +7,14 @@ interface SplitRecipient {
   amount: number;
 }
 
+interface MemberEmailSummary {
+  name: string;
+  email: string;
+  shareOnBill: number;
+  isPayer: boolean;
+  netBalance: number;
+}
+
 interface BillEmailPayload {
   tripName: string;
   destination: string;
@@ -20,6 +28,7 @@ interface BillEmailPayload {
   isPersonal?: boolean;
   recipients: string[];
   splits: SplitRecipient[];
+  memberSummaries?: MemberEmailSummary[];
   portalUrl?: string;
   isResend?: boolean;
   pdfBase64?: string;
@@ -33,7 +42,6 @@ export async function POST(req: NextRequest) {
       tripName,
       destination,
       billTitle,
-      category,
       amount,
       currency = 'INR',
       paidByName,
@@ -42,6 +50,7 @@ export async function POST(req: NextRequest) {
       isPersonal,
       recipients,
       splits,
+      memberSummaries,
       portalUrl,
       isResend = false,
       pdfBase64,
@@ -86,7 +95,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const formattedAmount = `${currency === 'INR' ? '₹' : currency + ' '}${amount.toLocaleString('en-IN')}`;
+    const fmtCurrency = (val: number) =>
+      `${currency === 'INR' ? '₹' : currency + ' '}${Math.abs(val).toLocaleString('en-IN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      })}`;
+
+    const formattedAmount = fmtCurrency(amount);
     const formattedDate = new Date(paidAt).toLocaleDateString('en-IN', {
       day: 'numeric',
       month: 'short',
@@ -99,14 +114,79 @@ export async function POST(req: NextRequest) {
         <tr style="border-bottom: 1px solid #f1f5f9;">
           <td style="padding: 10px 12px; font-weight: 600; color: #1e293b;">${s.name}</td>
           <td style="padding: 10px 12px; text-align: right; font-weight: 700; color: #0f172a;">
-            ${currency === 'INR' ? '₹' : currency + ' '}${s.amount.toLocaleString('en-IN')}
+            ${fmtCurrency(s.amount)}
           </td>
         </tr>
       `
       )
       .join('');
 
-    const htmlContent = `
+    const summaryByEmail = new Map<string, MemberEmailSummary>();
+    (memberSummaries || []).forEach((ms) => {
+      if (ms.email) summaryByEmail.set(ms.email.trim().toLowerCase(), ms);
+    });
+
+    const buildPersonalCallout = (recipientEmail: string): { html: string; subjectSuffix: string } => {
+      if (isPersonal) return { html: '', subjectSuffix: '' };
+      const summary = summaryByEmail.get(recipientEmail.trim().toLowerCase());
+      if (!summary) return { html: '', subjectSuffix: '' };
+
+      const shareFormatted = fmtCurrency(summary.shareOnBill);
+      let headline = '';
+      let subline = '';
+      let boxBg = '#f8fafc';
+      let boxBorder = '#cbd5e1';
+      let accentColor = '#0f172a';
+      let subjectSuffix = '';
+
+      if (summary.isPayer) {
+        const owedBack = Math.max(0, amount - summary.shareOnBill);
+        headline = `Hi ${summary.name.split(' ')[0]}, you paid ${formattedAmount}`;
+        subline =
+          owedBack > 0.01
+            ? `Your share is ${shareFormatted} • ${fmtCurrency(owedBack)} owed back to you from this bill`
+            : `Your share is ${shareFormatted}`;
+        boxBg = '#ecfdf5';
+        boxBorder = '#a7f3d0';
+        accentColor = '#065f46';
+      } else if (summary.shareOnBill > 0.01) {
+        headline = `Your Share to Pay: ${shareFormatted}`;
+        subline = `Hi ${summary.name.split(' ')[0]}, this is your split for this bill (paid by ${paidByName})`;
+        boxBg = '#fff1f2';
+        boxBorder = '#fecdd3';
+        accentColor = '#be123c';
+        subjectSuffix = ` — Your Share: ${shareFormatted}`;
+      } else {
+        headline = `Not Included in This Bill (${fmtCurrency(0)})`;
+        subline = `Hi ${summary.name.split(' ')[0]}, you have nothing to pay for this expense`;
+      }
+
+      let balanceLine = 'Overall Trip Balance: Settled (₹0)';
+      if (summary.netBalance < -0.01) {
+        balanceLine = `Overall Trip Balance: You owe ${fmtCurrency(summary.netBalance)}`;
+      } else if (summary.netBalance > 0.01) {
+        balanceLine = `Overall Trip Balance: You are owed ${fmtCurrency(summary.netBalance)}`;
+      }
+
+      return {
+        subjectSuffix,
+        html: `
+          <div style="margin-top: 18px; padding: 14px 16px; background: ${boxBg}; border: 1px solid ${boxBorder}; border-radius: 12px; text-align: center;">
+            <div style="font-size: 16px; font-weight: 800; color: ${accentColor};">
+              ${headline}
+            </div>
+            <p style="margin: 4px 0 0 0; font-size: 12px; color: #475569;">
+              ${subline}
+            </p>
+            <p style="margin: 8px 0 0 0; padding-top: 8px; border-top: 1px dashed ${boxBorder}; font-size: 12px; font-weight: 700; color: #334155;">
+              ${balanceLine}
+            </p>
+          </div>
+        `,
+      };
+    };
+
+    const buildHtml = (personalCalloutHtml: string) => `
     <!DOCTYPE html>
     <html>
     <head>
@@ -137,6 +217,8 @@ export async function POST(req: NextRequest) {
             </p>
             ${notes ? `<p style="margin: 8px 0 0 0; font-size: 12px; font-style: italic; color: #475569; background: #f8fafc; padding: 8px; border-radius: 8px;">"${notes}"</p>` : ''}
           </div>
+
+          ${personalCalloutHtml}
 
           <!-- Split Breakdown -->
           ${
@@ -182,7 +264,7 @@ export async function POST(req: NextRequest) {
 
         <!-- Footer -->
         <div style="background: #f8fafc; padding: 16px 28px; text-align: center; border-top: 1px solid #f1f5f9; font-size: 11px; color: #94a3b8;">
-          Odisha Ghumming Trip Manager • Automated Trip Finance System
+          ${tripName} • TripSplit UPI Automated Finance System
         </div>
       </div>
     </body>
@@ -202,18 +284,36 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const info = await transporter.sendMail({
-      from: `"Trip Manager - ${tripName}" <${gmailUser}>`,
-      to: validRecipients.join(', '),
-      subject: `${subjectPrefix} ${billTitle} (${formattedAmount})`,
-      html: htmlContent,
-      attachments,
+    const uniqueValidRecipients = Array.from(new Set(validRecipients.map((e) => e.trim())));
+    const results = await Promise.allSettled(
+      uniqueValidRecipients.map((recipientEmail) => {
+        const { html: personalCalloutHtml, subjectSuffix } = buildPersonalCallout(recipientEmail);
+        return transporter.sendMail({
+          from: `"Trip Manager - ${tripName}" <${gmailUser}>`,
+          to: recipientEmail,
+          subject: `${subjectPrefix} ${billTitle} (${formattedAmount})${subjectSuffix}`,
+          html: buildHtml(personalCalloutHtml),
+          attachments,
+        });
+      })
+    );
+
+    const sentTo: string[] = [];
+    results.forEach((r, idx) => {
+      if (r.status === 'fulfilled') {
+        sentTo.push(uniqueValidRecipients[idx]);
+      } else {
+        console.warn(`Failed to send bill email to ${uniqueValidRecipients[idx]}:`, r.reason);
+      }
     });
+
+    if (sentTo.length === 0) {
+      throw new Error('Failed to deliver bill email to any recipient.');
+    }
 
     return NextResponse.json({
       success: true,
-      messageId: info.messageId,
-      sentTo: validRecipients,
+      sentTo,
     });
   } catch (error: any) {
     console.error('Failed to send bill email:', error);
