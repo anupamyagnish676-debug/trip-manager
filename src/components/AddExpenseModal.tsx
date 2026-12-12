@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, Users, Edit3, User } from 'lucide-react';
 import { Member, Category, Expense, ExpenseSplit, SplitType } from '@/types';
 import { formatMoney, getCurrencySymbol } from '@/lib/currency';
-import { isExpensePersonal } from '@/lib/calculations';
+import { isExpensePersonal, splitAmountEqually } from '@/lib/calculations';
 
 interface AddExpenseModalProps {
   isOpen: boolean;
@@ -123,6 +123,7 @@ export function AddExpenseModal({
     e.preventDefault();
     if (totalAmount <= 0 || !title.trim()) return;
 
+    const expenseId = expenseToEdit ? expenseToEdit.id : `exp-${Date.now()}`;
     let splits: ExpenseSplit[] = [];
     let splitType: SplitType = 'equal';
 
@@ -131,11 +132,13 @@ export function AddExpenseModal({
       const beneficiaryId = currentMember?.id || paidBy;
       splits = [{ memberId: beneficiaryId, amount: totalAmount, isPersonal: true }];
     } else if (splitMode === 'all') {
-      const perHead = Math.round((totalAmount / members.length) * 100) / 100;
-      splits = members.map((m) => ({ memberId: m.id, amount: perHead }));
+      splits = splitAmountEqually(
+        totalAmount,
+        members.map((m) => m.id),
+        expenseId
+      );
     } else if (splitMode === 'subset') {
-      const perHead = Math.round((totalAmount / selectedMemberIds.length) * 100) / 100;
-      splits = selectedMemberIds.map((id) => ({ memberId: id, amount: perHead }));
+      splits = splitAmountEqually(totalAmount, selectedMemberIds, expenseId);
     } else {
       splitType = 'exact';
       splits = members
@@ -147,7 +150,7 @@ export function AddExpenseModal({
     }
 
     const finalExpense: Expense = {
-      id: expenseToEdit ? expenseToEdit.id : `exp-${Date.now()}`,
+      id: expenseId,
       tripId: tripId || 'trip_default',
       title: title.trim(),
       amount: totalAmount,
