@@ -7,11 +7,16 @@ interface SplitRecipient {
   amount: number;
 }
 
+interface PendingPayee {
+  toName: string;
+  amount: number;
+}
+
 interface MemberEmailSummary {
   name: string;
   email: string;
-  shareOnBill: number;
-  isPayer: boolean;
+  totalPendingDue: number;
+  pendingPayees?: PendingPayee[];
   netBalance: number;
 }
 
@@ -131,55 +136,46 @@ export async function POST(req: NextRequest) {
       const summary = summaryByEmail.get(recipientEmail.trim().toLowerCase());
       if (!summary) return { html: '', subjectSuffix: '' };
 
-      const shareFormatted = fmtCurrency(summary.shareOnBill);
-      let headline = '';
-      let subline = '';
-      let boxBg = '#f8fafc';
-      let boxBorder = '#cbd5e1';
-      let accentColor = '#0f172a';
-      let subjectSuffix = '';
+      const firstName = summary.name.split(' ')[0];
+      const totalDue = summary.totalPendingDue || 0;
+      const payees = summary.pendingPayees || [];
 
-      if (summary.isPayer) {
-        const owedBack = Math.max(0, amount - summary.shareOnBill);
-        headline = `Hi ${summary.name.split(' ')[0]}, you paid ${formattedAmount}`;
-        subline =
-          owedBack > 0.01
-            ? `Your share is ${shareFormatted} • ${fmtCurrency(owedBack)} owed back to you from this bill`
-            : `Your share is ${shareFormatted}`;
-        boxBg = '#ecfdf5';
-        boxBorder = '#a7f3d0';
-        accentColor = '#065f46';
-      } else if (summary.shareOnBill > 0.01) {
-        headline = `Your Share to Pay: ${shareFormatted}`;
-        subline = `Hi ${summary.name.split(' ')[0]}, this is your split for this bill (paid by ${paidByName})`;
-        boxBg = '#fff1f2';
-        boxBorder = '#fecdd3';
-        accentColor = '#be123c';
-        subjectSuffix = ` — Your Share: ${shareFormatted}`;
-      } else {
-        headline = `Not Included in This Bill (${fmtCurrency(0)})`;
-        subline = `Hi ${summary.name.split(' ')[0]}, you have nothing to pay for this expense`;
-      }
+      if (totalDue > 0.01) {
+        const dueFormatted = fmtCurrency(totalDue);
+        const payeeDetails = payees
+          .map((p) => `Pay <strong>${fmtCurrency(p.amount)}</strong> to <strong>${p.toName}</strong>`)
+          .join(' &bull; ');
 
-      let balanceLine = 'Overall Trip Balance: Settled (₹0)';
-      if (summary.netBalance < -0.01) {
-        balanceLine = `Overall Trip Balance: You owe ${fmtCurrency(summary.netBalance)}`;
-      } else if (summary.netBalance > 0.01) {
-        balanceLine = `Overall Trip Balance: You are owed ${fmtCurrency(summary.netBalance)}`;
-      }
-
-      return {
-        subjectSuffix,
-        html: `
-          <div style="margin-top: 18px; padding: 14px 16px; background: ${boxBg}; border: 1px solid ${boxBorder}; border-radius: 12px; text-align: center;">
-            <div style="font-size: 16px; font-weight: 800; color: ${accentColor};">
-              ${headline}
+        return {
+          subjectSuffix: ` — Pending Dues: ${dueFormatted}`,
+          html: `
+            <div style="margin-top: 18px; padding: 14px 16px; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px; text-align: center;">
+              <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #9f1239;">
+                ⏰ Payment Reminder (${firstName})
+              </div>
+              <div style="font-size: 20px; font-weight: 900; color: #be123c; margin-top: 4px;">
+                Total Pending Dues: ${dueFormatted}
+              </div>
+              ${
+                payeeDetails
+                  ? `<p style="margin: 6px 0 0 0; font-size: 12px; color: #475569;">${payeeDetails}</p>`
+                  : ''
+              }
             </div>
-            <p style="margin: 4px 0 0 0; font-size: 12px; color: #475569;">
-              ${subline}
-            </p>
-            <p style="margin: 8px 0 0 0; padding-top: 8px; border-top: 1px dashed ${boxBorder}; font-size: 12px; font-weight: 700; color: #334155;">
-              ${balanceLine}
+          `,
+        };
+      }
+
+      const owedToYou = summary.netBalance > 0.01 ? fmtCurrency(summary.netBalance) : null;
+      return {
+        subjectSuffix: '',
+        html: `
+          <div style="margin-top: 18px; padding: 12px 16px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; text-align: center;">
+            <div style="font-size: 14px; font-weight: 800; color: #065f46;">
+              Total Pending Dues: ${fmtCurrency(0)}
+            </div>
+            <p style="margin: 4px 0 0 0; font-size: 12px; color: #047857;">
+              ${owedToYou ? `Hi ${firstName}, you have no pending dues (others owe you ${owedToYou}).` : `Hi ${firstName}, your trip balance is completely settled.`}
             </p>
           </div>
         `,

@@ -22,7 +22,7 @@ import { ChangePasswordModal } from '@/components/ChangePasswordModal';
 import { LoginScreen } from '@/components/LoginScreen';
 import { MemberView } from '@/components/MemberView';
 import { TripHubTab } from '@/components/TripHubTab';
-import { calculateMemberBalances, isExpensePersonal } from '@/lib/calculations';
+import { calculateMemberBalances, simplifyDebts, isExpensePersonal } from '@/lib/calculations';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { getSession, saveSession, clearSession } from '@/lib/session';
 import { downloadExpenseInvoice, downloadOverallTripReport, generateExpenseInvoicePdf } from '@/lib/pdfReceipt';
@@ -356,16 +356,23 @@ export default function TripFinancePortal() {
       });
 
       const balances = calculateMemberBalances(activeTrip);
+      const pendingTransfers = simplifyDebts(balances);
       const memberSummaries = activeTrip.members
         .filter((m) => Boolean(m.email?.trim() && m.email.includes('@')))
         .map((m) => {
-          const shareOnBill = (exp.splits || []).find((s) => s.memberId === m.id)?.amount || 0;
           const bal = balances.find((b) => b.member.id === m.id);
+          const myPending = pendingTransfers
+            .filter((t) => t.fromMemberId === m.id)
+            .map((t) => ({
+              toName: activeTrip.members.find((mem) => mem.id === t.toMemberId)?.name || 'Member',
+              amount: t.amount,
+            }));
+          const totalPendingDue = Math.round(myPending.reduce((sum, p) => sum + p.amount, 0) * 100) / 100;
           return {
             name: m.name,
             email: m.email!.trim(),
-            shareOnBill,
-            isPayer: exp.paidBy === m.id,
+            totalPendingDue,
+            pendingPayees: myPending,
             netBalance: bal?.netBalance ?? 0,
           };
         });
