@@ -52,10 +52,13 @@ export function AddExpenseModal({
     members.map((m) => m.id)
   );
   const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({});
+  const makeDefaultShares = () =>
+    Object.fromEntries(members.map((m) => [m.id, 1])) as Record<string, number>;
+
   const [lineItems, setLineItems] = useState<
-    { id: string; name: string; price: string; memberIds: string[] }[]
+    { id: string; name: string; price: string; shares: Record<string, number> }[]
   >([
-    { id: 'item-1', name: '', price: '', memberIds: members.map((m) => m.id) },
+    { id: 'item-1', name: '', price: '', shares: makeDefaultShares() },
   ]);
   const [notes, setNotes] = useState('');
 
@@ -94,7 +97,7 @@ export function AddExpenseModal({
       setSelectedMemberIds(members.map((m) => m.id));
       setCustomAmounts({});
       setLineItems([
-        { id: `item-${Date.now()}`, name: '', price: '', memberIds: members.map((m) => m.id) },
+        { id: `item-${Date.now()}`, name: '', price: '', shares: makeDefaultShares() },
       ]);
       setNotes('');
     }
@@ -118,9 +121,17 @@ export function AddExpenseModal({
     const memberTotals = new Map<string, number>();
     lineItems.forEach((item) => {
       const price = parseFloat(item.price) || 0;
-      if (price <= 0 || item.memberIds.length === 0) return;
-      const itemSplits = splitAmountEqually(price, item.memberIds, `${seed}-${item.id}`);
-      itemSplits.forEach((s) => {
+      const activeShares = Object.entries(item.shares).filter(([, qty]) => qty > 0);
+      const totalUnits = activeShares.reduce((s, [, qty]) => s + qty, 0);
+      if (price <= 0 || totalUnits <= 0) return;
+
+      // Expand into unit slots so splitAmountEqually rotates any leftover paisa fairly
+      const unitSlots: string[] = [];
+      activeShares.forEach(([memberId, qty]) => {
+        for (let k = 0; k < qty; k++) unitSlots.push(memberId);
+      });
+      const unitSplits = splitAmountEqually(price, unitSlots, `${seed}-${item.id}`);
+      unitSplits.forEach((s) => {
         memberTotals.set(s.memberId, (memberTotals.get(s.memberId) || 0) + s.amount);
       });
     });
@@ -156,7 +167,7 @@ export function AddExpenseModal({
   const handleAddLineItem = () => {
     setLineItems((prev) => [
       ...prev,
-      { id: `item-${Date.now()}-${prev.length}`, name: '', price: '', memberIds: members.map((m) => m.id) },
+      { id: `item-${Date.now()}-${prev.length}`, name: '', price: '', shares: makeDefaultShares() },
     ]);
   };
 
@@ -164,16 +175,15 @@ export function AddExpenseModal({
     setLineItems((prev) => (prev.length > 1 ? prev.filter((i) => i.id !== itemId) : prev));
   };
 
-  const toggleLineItemMember = (itemId: string, memberId: string) => {
+  const adjustLineItemShare = (itemId: string, memberId: string, delta: number) => {
     setLineItems((prev) =>
       prev.map((item) => {
         if (item.id !== itemId) return item;
-        const exists = item.memberIds.includes(memberId);
+        const current = item.shares[memberId] || 0;
+        const next = Math.max(0, current + delta);
         return {
           ...item,
-          memberIds: exists
-            ? item.memberIds.filter((id) => id !== memberId)
-            : [...item.memberIds, memberId],
+          shares: { ...item.shares, [memberId]: next },
         };
       })
     );
@@ -219,9 +229,10 @@ export function AddExpenseModal({
     } else if (splitMode === 'subset') {
       splits = splitAmountEqually(effectiveTotal, selectedMemberIds, expenseId);
     } else if (splitMode === 'items') {
-      const invalidItem = lineItems.find(
-        (item) => (parseFloat(item.price) || 0) > 0 && item.memberIds.length === 0
-      );
+      const invalidItem = lineItems.find((item) => {
+        const totalUnits = Object.values(item.shares).reduce((s, q) => s + q, 0);
+        return (parseFloat(item.price) || 0) > 0 && totalUnits <= 0;
+      });
       if (invalidItem) {
         alert(`Select at least 1 friend for "${invalidItem.name || 'this item'}".`);
         return;
@@ -547,10 +558,10 @@ export function AddExpenseModal({
                     <div className="space-y-2 max-h-60 overflow-y-auto pr-0.5">
                       {lineItems.map((item, idx) => {
                         const priceVal = parseFloat(item.price) || 0;
-                        const perPerson =
-                          priceVal > 0 && item.memberIds.length > 0
-                            ? priceVal / item.memberIds.length
-                            : 0;
+                        const activeCount = Object.values(item.shares).filter((q) => q > 0).length;
+                        const totalUnits = Object.values(item.shares).reduce((s, q) => s + q, 0);
+                        const perUnit =
+                          priceVal > 0 && totalUnits > 0 ? priceVal / totalUnits : 0;
                         return (
                           <div
                             key={item.id}
@@ -567,7 +578,7 @@ export function AddExpenseModal({
                                     )
                                   )
                                 }
-                                placeholder={`Item #${idx + 1} (e.g. Chicken)`}
+                                placeholder={`Item #${idx + 1} (e.g. Chicken / Roti)`}
                                 className="flex-1 min-w-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-sm sm:text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                               />
                               <div className="flex items-center gap-1 shrink-0">
@@ -603,8 +614,8 @@ export function AddExpenseModal({
 
                             <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
                               <span>
-                                Shared by ({item.memberIds.length})
-                                {perPerson > 0 && ` • ${formatMoney(perPerson, currency)} each`}
+                                Shared by {activeCount} ({totalUnits} {totalUnits === 1 ? 'share' : 'shares'})
+                                {perUnit > 0 && ` • ${formatMoney(perUnit, currency)}/share`}
                               </span>
                               <button
                                 type="button"
@@ -614,10 +625,10 @@ export function AddExpenseModal({
                                       x.id === item.id
                                         ? {
                                             ...x,
-                                            memberIds:
-                                              x.memberIds.length === members.length
-                                                ? []
-                                                : members.map((m) => m.id),
+                                            shares:
+                                              activeCount === members.length
+                                                ? {}
+                                                : makeDefaultShares(),
                                           }
                                         : x
                                     )
@@ -625,23 +636,46 @@ export function AddExpenseModal({
                                 }
                                 className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
                               >
-                                {item.memberIds.length === members.length ? 'Clear' : 'All'}
+                                {activeCount === members.length ? 'Clear' : 'All (×1)'}
                               </button>
                             </div>
 
                             <div className="flex flex-wrap gap-1.5">
                               {members.map((m) => {
-                                const active = item.memberIds.includes(m.id);
-                                return (
+                                const qty = item.shares[m.id] || 0;
+                                const active = qty > 0;
+                                return active ? (
+                                  <div
+                                    key={m.id}
+                                    className="inline-flex items-center rounded-lg bg-emerald-600 text-white border border-emerald-600 text-[11px] font-semibold overflow-hidden"
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => adjustLineItemShare(item.id, m.id, -1)}
+                                      className="px-1.5 py-1 hover:bg-emerald-700 touch-manipulation"
+                                      title="Decrease quantity"
+                                    >
+                                      −
+                                    </button>
+                                    <span className="px-1.5 py-1">
+                                      {m.name.split(' ')[0]}
+                                      {qty > 1 ? ` ×${qty}` : ''}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => adjustLineItemShare(item.id, m.id, 1)}
+                                      className="px-1.5 py-1 hover:bg-emerald-700 touch-manipulation"
+                                      title="Increase quantity (e.g. 2 rotis vs 4 rotis)"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                ) : (
                                   <button
                                     key={m.id}
                                     type="button"
-                                    onClick={() => toggleLineItemMember(item.id, m.id)}
-                                    className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition-colors touch-manipulation ${
-                                      active
-                                        ? 'bg-emerald-600 text-white border-emerald-600'
-                                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-                                    }`}
+                                    onClick={() => adjustLineItemShare(item.id, m.id, 1)}
+                                    className="px-2 py-1 rounded-lg text-[11px] font-semibold border bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 touch-manipulation"
                                   >
                                     {m.name.split(' ')[0]}
                                   </button>
