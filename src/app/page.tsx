@@ -526,22 +526,42 @@ export default function TripFinancePortal() {
     setIsOnline(navigator.onLine);
     setPendingSyncCount(getPendingExpenses(trip.id).length);
 
+    let swRegistration: ServiceWorkerRegistration | null = null;
+    const hadController = Boolean('serviceWorker' in navigator && navigator.serviceWorker.controller);
+    let reloadedForSw = false;
+
+    const handleControllerChange = () => {
+      if (hadController && !reloadedForSw) {
+        reloadedForSw = true;
+        window.location.reload();
+      }
+    };
+
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch((err) =>
-        console.warn('Service worker registration skipped:', err)
-      );
+      navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+      navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .then((reg) => {
+          swRegistration = reg;
+          reg.update().catch(() => {});
+        })
+        .catch((err) => console.warn('Service worker registration skipped:', err));
     }
 
     const handleOnline = () => {
       setIsOnline(true);
       syncOfflineQueue();
+      swRegistration?.update().catch(() => {});
     };
     const handleOffline = () => setIsOnline(false);
     const handleResume = () => {
       const onlineNow = navigator.onLine;
       setIsOnline(onlineNow);
-      if (onlineNow && getPendingExpenses(trip.id).length > 0) {
-        syncOfflineQueue();
+      if (onlineNow) {
+        swRegistration?.update().catch(() => {});
+        if (getPendingExpenses(trip.id).length > 0) {
+          syncOfflineQueue();
+        }
       }
     };
     const handleVisibility = () => {
@@ -555,6 +575,9 @@ export default function TripFinancePortal() {
     window.addEventListener('focus', handleResume);
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+      }
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('focus', handleResume);

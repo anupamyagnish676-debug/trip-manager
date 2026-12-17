@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tripsplit-pwa-v1';
+const CACHE_NAME = 'tripsplit-pwa-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
