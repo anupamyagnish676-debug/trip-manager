@@ -671,7 +671,7 @@ export default function TripFinancePortal() {
   return (
     <div className="min-h-screen ambient-glow-bg text-slate-900 dark:text-slate-100 transition-colors flex flex-col font-sans">
       {/* ── TOP NAVBAR ── */}
-      <header className="sticky top-0 z-30 glass-panel border-b border-slate-200/70 dark:border-slate-800/70 shadow-xs">
+      <header className="relative z-30 glass-panel border-b border-slate-200/70 dark:border-slate-800/70 shadow-xs">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-3 py-2.5 sm:px-6 sm:py-3">
           {/* Brand & Trip Info */}
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
