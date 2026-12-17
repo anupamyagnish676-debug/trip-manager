@@ -60,6 +60,7 @@ export function AddExpenseModal({
   >([
     { id: 'item-1', name: '', price: '', shares: makeDefaultShares() },
   ]);
+  const [gstPercent, setGstPercent] = useState<string>('');
   const [notes, setNotes] = useState('');
 
   const currSym = getCurrencySymbol(currency);
@@ -99,6 +100,7 @@ export function AddExpenseModal({
       setLineItems([
         { id: `item-${Date.now()}`, name: '', price: '', shares: makeDefaultShares() },
       ]);
+      setGstPercent('');
       setNotes('');
     }
   }, [expenseToEdit, isOpen, members, currentMember]);
@@ -116,6 +118,18 @@ export function AddExpenseModal({
   const itemsSubtotal = Math.round(
     lineItems.reduce((sum, item) => sum + (parseFloat(item.price) || 0), 0) * 100
   ) / 100;
+
+  const gstRate = Math.max(0, parseFloat(gstPercent) || 0);
+  const itemsWithGst = Math.round(itemsSubtotal * (1 + gstRate / 100) * 100) / 100;
+
+  const applyGstPercent = (pctStr: string) => {
+    setGstPercent(pctStr);
+    const pct = Math.max(0, parseFloat(pctStr) || 0);
+    if (itemsSubtotal > 0) {
+      const nextTotal = Math.round(itemsSubtotal * (1 + pct / 100) * 100) / 100;
+      setAmount(nextTotal.toString());
+    }
+  };
 
   const computeItemizedSplits = (seed: string, targetTotal: number): ExpenseSplit[] => {
     const memberTotals = new Map<string, number>();
@@ -161,7 +175,7 @@ export function AddExpenseModal({
 
   const itemizedPreviewSplits =
     splitMode === 'items' && itemsSubtotal > 0
-      ? computeItemizedSplits('preview', totalAmount > 0 ? totalAmount : itemsSubtotal)
+      ? computeItemizedSplits('preview', totalAmount > 0 ? totalAmount : itemsWithGst)
       : [];
 
   const handleAddLineItem = () => {
@@ -209,7 +223,7 @@ export function AddExpenseModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const effectiveTotal =
-      !isPersonal && splitMode === 'items' && totalAmount <= 0 ? itemsSubtotal : totalAmount;
+      !isPersonal && splitMode === 'items' && totalAmount <= 0 ? itemsWithGst : totalAmount;
     if (effectiveTotal <= 0 || !title.trim()) return;
 
     const expenseId = expenseToEdit ? expenseToEdit.id : `exp-${Date.now()}`;
@@ -550,10 +564,10 @@ export function AddExpenseModal({
                       {itemsSubtotal > 0 && totalAmount <= 0 ? (
                         <button
                           type="button"
-                          onClick={() => setAmount(itemsSubtotal.toString())}
+                          onClick={() => setAmount(itemsWithGst.toString())}
                           className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline"
                         >
-                          Use as Bill Total ({formatMoney(itemsSubtotal, currency)})
+                          Use as Bill Total ({formatMoney(itemsWithGst, currency)})
                         </button>
                       ) : itemsSubtotal > 0 && totalAmount > 0 ? (
                         <span
@@ -572,6 +586,45 @@ export function AddExpenseModal({
                             : `-${formatMoney(itemsSubtotal - totalAmount, currency)} discount scaled`}
                         </span>
                       ) : null}
+                    </div>
+
+                    {/* Optional GST % Row */}
+                    <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/50 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 flex-wrap">
+                      <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        GST / Tax %
+                      </span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {['0', '5', '12', '18'].map((pct) => {
+                          const isSelected = (gstPercent || '0') === pct;
+                          return (
+                            <button
+                              key={pct}
+                              type="button"
+                              onClick={() => applyGstPercent(pct === '0' ? '' : pct)}
+                              className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition-colors touch-manipulation ${
+                                isSelected
+                                  ? 'bg-emerald-600 text-white border-emerald-600'
+                                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                              }`}
+                            >
+                              {pct}%
+                            </button>
+                          );
+                        })}
+                        <div className="flex items-center gap-0.5">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="any"
+                            value={gstPercent}
+                            onChange={(e) => applyGstPercent(e.target.value)}
+                            placeholder="0"
+                            className="w-12 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1.5 py-1 text-right text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          />
+                          <span className="text-[11px] text-slate-400 font-semibold">%</span>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="space-y-2 max-h-60 overflow-y-auto pr-0.5">
@@ -721,7 +774,7 @@ export function AddExpenseModal({
                             Calculated Per-Friend Share
                           </p>
                           <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                            Total: {formatMoney(totalAmount > 0 ? totalAmount : itemsSubtotal, currency)}
+                            Total: {formatMoney(totalAmount > 0 ? totalAmount : itemsWithGst, currency)}
                           </span>
                         </div>
                         <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
