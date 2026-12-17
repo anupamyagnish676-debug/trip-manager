@@ -554,7 +554,10 @@ export function AddExpenseModal({
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2 text-[11px] bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex-wrap">
                       <span className="text-slate-600 dark:text-slate-300">
-                        Items Total: <strong className="text-slate-900 dark:text-white">{formatMoney(itemsSubtotal, currency)}</strong>
+                        Items: <strong className="text-slate-900 dark:text-white">{formatMoney(itemsSubtotal, currency)}</strong>
+                        {gstRate > 0 && itemsSubtotal > 0 && (
+                          <span> + {gstRate}% GST = <strong className="text-slate-900 dark:text-white">{formatMoney(itemsWithGst, currency)}</strong></span>
+                        )}
                         {totalAmount > 0 && (
                           <span>
                             {' '}• Bill: <strong className="text-slate-900 dark:text-white">{formatMoney(totalAmount, currency)}</strong>
@@ -572,18 +575,20 @@ export function AddExpenseModal({
                       ) : itemsSubtotal > 0 && totalAmount > 0 ? (
                         <span
                           className={`font-bold ${
-                            Math.abs(totalAmount - itemsSubtotal) < 0.01
+                            Math.abs(totalAmount - itemsWithGst) < 0.01
                               ? 'text-emerald-600 dark:text-emerald-400'
-                              : totalAmount > itemsSubtotal
+                              : totalAmount > itemsWithGst
                               ? 'text-amber-600 dark:text-amber-400'
                               : 'text-sky-600 dark:text-sky-400'
                           }`}
                         >
-                          {Math.abs(totalAmount - itemsSubtotal) < 0.01
-                            ? 'Matched'
-                            : totalAmount > itemsSubtotal
-                            ? `+${formatMoney(totalAmount - itemsSubtotal, currency)} extra scaled`
-                            : `-${formatMoney(itemsSubtotal - totalAmount, currency)} discount scaled`}
+                          {Math.abs(totalAmount - itemsWithGst) < 0.01
+                            ? gstRate > 0
+                              ? `Matched (incl. ${gstRate}% GST)`
+                              : 'Matched'
+                            : totalAmount > itemsWithGst
+                            ? `+${formatMoney(totalAmount - itemsWithGst, currency)} extra scaled`
+                            : `-${formatMoney(itemsWithGst - totalAmount, currency)} discount scaled`}
                         </span>
                       ) : null}
                     </div>
