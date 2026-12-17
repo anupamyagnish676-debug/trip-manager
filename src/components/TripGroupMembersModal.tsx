@@ -260,7 +260,7 @@ export function TripGroupMembersModal({
   const copyCredentials = (member: Member) => {
     const appUrl =
       typeof window !== 'undefined' ? `${window.location.origin}?trip=${trip.id}` : 'https://trip-manager.vercel.app';
-    const text = `✈️ *${trip.name} Portal Invite*\nHey ${member.name}, you are in our trip group!\n\n🌐 Portal Link: ${appUrl}\n🔑 Trip Code: *${trip.inviteCode || trip.id}*\n👤 Your Login ID: *${member.loginId}*\n🔑 Your Password: *${member.password}*\n${member.upiId ? `💳 Receiving UPI: ${member.upiId}\n` : ''}\nTap the link to sign in, check pending dues, and split bills!`;
+    const text = `✈️ *${trip.name} Portal Invite*\nHey ${member.name}, you are in our trip group!\n\n🌐 Portal Link: ${appUrl}\n🔑 Trip Code: *${trip.inviteCode || trip.id}*\n\nTap the link, select your name, and sign in with your own Login ID & Password to check pending dues and split bills!`;
 
     navigator.clipboard.writeText(text);
     setCopiedId(member.id);
@@ -271,15 +271,12 @@ export function TripGroupMembersModal({
     const appUrl =
       typeof window !== 'undefined' ? `${window.location.origin}?trip=${trip.id}` : 'https://trip-manager.vercel.app';
     const lines = [
-      `✈️ *${trip.name} Portal - Team Invites*`,
-      `Destination: ${trip.destination}`,
+      `✈️ *${trip.name} Portal - Group Invite*`,
+      `📍 Destination: ${trip.destination}`,
       `🌐 Portal Link: ${appUrl}`,
       `🔑 Trip Code: *${trip.inviteCode || trip.id}*`,
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `👤 Member Logins:`,
-      ...members.map((m) => `• *${m.name}*: ID: \`${m.loginId}\` | Password: \`${m.password}\``),
-      `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-      `Tap the link above, pick your profile, and enter your password to sign in!`,
+      ``,
+      `Tap the link above, choose your profile, and enter your personal credentials to sign in!`,
     ];
     navigator.clipboard.writeText(lines.join('\n'));
     setCopiedId('all');
@@ -743,21 +740,27 @@ export function TripGroupMembersModal({
                           )}
                         </div>
 
-                        {/* Bottom row: Credentials strip + Actions */}
+                        {/* Bottom row: Credentials strip (self/manager only) + Actions */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                          <div className="inline-flex items-center gap-2 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/60 px-2.5 py-1.5 text-[11px] font-mono text-slate-600 dark:text-slate-300 self-start sm:self-auto">
-                            <KeyRound className="h-3 w-3 text-slate-400 shrink-0" />
-                            <span>
-                              ID: <strong className="text-slate-900 dark:text-white">{member.loginId}</strong>
+                          {canViewPassword ? (
+                            <div className="inline-flex items-center gap-2 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/60 px-2.5 py-1.5 text-[11px] font-mono text-slate-600 dark:text-slate-300 self-start sm:self-auto">
+                              <KeyRound className="h-3 w-3 text-slate-400 shrink-0" />
+                              <span>
+                                ID: <strong className="text-slate-900 dark:text-white">{member.loginId}</strong>
+                              </span>
+                              <span className="text-slate-300 dark:text-slate-600">|</span>
+                              <span>
+                                Pass:{' '}
+                                <strong className="text-slate-900 dark:text-white">
+                                  {member.password}
+                                </strong>
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">
+                              Private login credentials hidden
                             </span>
-                            <span className="text-slate-300 dark:text-slate-600">|</span>
-                            <span>
-                              Pass:{' '}
-                              <strong className="text-slate-900 dark:text-white">
-                                {canViewPassword ? member.password : '••••••••'}
-                              </strong>
-                            </span>
-                          </div>
+                          )}
 
                           <div className="flex items-center gap-2">
                             {canEdit && (
@@ -779,7 +782,7 @@ export function TripGroupMembersModal({
                                   ? 'bg-emerald-600 text-white border-emerald-600'
                                   : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
                               }`}
-                              title="Copy WhatsApp invite with Login ID & Password"
+                              title="Copy safe WhatsApp invite link (without Login ID or Password)"
                             >
                               {isCopied ? (
                                 <Check className="h-3.5 w-3.5" />
