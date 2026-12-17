@@ -4,8 +4,7 @@
   "description": "Group travel finance, UPI settlements, and offline-ready itinerary & bills.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#020617",
-  "theme_color": "#059669",
+  "background_color": "#06090e",
   "orientation": "portrait-primary",
   "icons": [
     {
