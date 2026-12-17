@@ -1490,8 +1490,13 @@ export function generateTripItineraryPdf(trip: Trip, itineraryDays: ItineraryDay
   const totalActivities = sortedDays.reduce((sum, d) => sum + (d.activities?.length || 0), 0);
   const generatedTimestamp = new Date().toLocaleString();
 
+  const dayDates = sortedDays.map((d) => d.date?.trim()).filter((d): d is string => Boolean(d));
   const tripDates =
-    trip.startDate && trip.endDate
+    dayDates.length >= 2
+      ? `${dayDates[0]} to ${dayDates[dayDates.length - 1]}`
+      : dayDates.length === 1
+      ? dayDates[0]
+      : trip.startDate && trip.endDate
       ? `${trip.startDate} to ${trip.endDate}`
       : trip.startDate || trip.endDate || 'Dates not specified';
 
