@@ -7,7 +7,7 @@ import {
   RotateCcw, Database, Cloud, CloudOff, Settings, LogOut, Shield,
   Briefcase, Bell, ChevronDown, Menu, X, Compass, Edit2, User,
   TrendingUp, FileText, KeyRound, ExternalLink, Download,
-  Mail, Loader2, Check,
+  Mail, Loader2, Check, WifiOff, RefreshCw,
 } from 'lucide-react';
 import { Trip, Expense, PaymentCapture, SettlementTransfer, Category, Member, AppSession } from '@/types';
 import { INITIAL_TRIP } from '@/lib/mockData';
@@ -34,6 +34,12 @@ import {
   fetchLatestTripFromSupabase, deleteTripFromSupabase, wipeAllDatabaseAndStorage,
   findTripByCodeOrId,
 } from '@/lib/tripService';
+import {
+  enqueuePendingExpense,
+  getPendingExpenses,
+  mergeTripWithPendingExpenses,
+  flushPendingExpenses,
+} from '@/lib/offlineSync';
 
 const CATEGORY_ICONS: Record<Category, string> = {
   food: '🍽️', stay: '🏨', travel: '🚕', fuel: '⛽',
@@ -61,6 +67,9 @@ export default function TripFinancePortal() {
     payeeUpi: string; payeeName: string; amount?: number; note?: string;
   } | null>(null);
   const [copiedTripCode, setCopiedTripCode] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [isSyncingOffline, setIsSyncingOffline] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const hasSupabase = isSupabaseConfigured();
@@ -191,7 +200,7 @@ export default function TripFinancePortal() {
     };
   };
 
-  // ── Load trip data ──
+  // ── Load trip data (with offline cache fallback & pending-bill preservation) ──
   const loadTripData = useCallback(async (targetTripId?: string) => {
     try { localStorage.removeItem('trip_split_data_v2'); } catch {}
 
@@ -204,69 +213,94 @@ export default function TripFinancePortal() {
       reqId = localStorage.getItem('active_trip_id') || undefined;
     }
 
-    if (hasSupabase) {
-      setIsCloudSyncing(true);
-      let cloudTrip = reqId ? await fetchTripFromSupabase(reqId) : null;
-      if (!cloudTrip && reqId) {
-        cloudTrip = await findTripByCodeOrId(reqId);
-      }
-      if (!cloudTrip) {
-        // Look for the latest trip in Supabase
-        cloudTrip = await fetchLatestTripFromSupabase();
-      }
-
-      if (cloudTrip) {
-        const normalized = normalizeFinanceLead(cloudTrip);
-
-        // Safeguard: Preserve hotelBookings and faqs from local cache if cloud returned empty
-        try {
-          const localSaved =
-            localStorage.getItem(`trip_portal_${normalized.id}`) ||
-            localStorage.getItem('trip_portal_clean_v1');
-          if (localSaved) {
-            const parsed = JSON.parse(localSaved);
-            if ((!normalized.hotelBookings || normalized.hotelBookings.length === 0) && parsed.hotelBookings?.length > 0) {
-              normalized.hotelBookings = parsed.hotelBookings;
-            }
-            if ((!normalized.faqs || normalized.faqs.length === 0) && parsed.faqs?.length > 0) {
-              normalized.faqs = parsed.faqs;
-            }
-          }
-        } catch {}
-
-        setTrip(normalized);
-        const curSession = getSession();
-        if (curSession && !normalized.members.some((m) => m.id === curSession.memberId)) {
-          clearSession();
-          setSession(null);
+    const loadCachedTrip = (fallbackId?: string): boolean => {
+      try {
+        const cachedRaw =
+          (fallbackId ? localStorage.getItem(`trip_portal_${fallbackId}`) : null) ||
+          localStorage.getItem('trip_portal_clean_v1');
+        if (cachedRaw) {
+          const cached = mergeTripWithPendingExpenses(normalizeFinanceLead(JSON.parse(cachedRaw)));
+          setTrip(cached);
+          setPendingSyncCount(getPendingExpenses(cached.id).length);
+          return true;
         }
-        try {
-          const cleanForStorage = sanitizeForLocalStorage(normalized);
-          localStorage.setItem('active_trip_id', normalized.id);
-          localStorage.setItem(`trip_portal_${normalized.id}`, JSON.stringify(cleanForStorage));
-          localStorage.setItem('trip_portal_clean_v1', JSON.stringify(cleanForStorage));
-        } catch {}
-      } else {
-        // No trips in cloud! Do not re-upload stale deleted trips
-        try {
-          if (reqId) localStorage.removeItem(`trip_portal_${reqId}`);
-          localStorage.removeItem('active_trip_id');
-          localStorage.removeItem('trip_portal_clean_v1');
-          clearSession();
-        } catch {}
-        setSession(null);
-        setTrip(INITIAL_TRIP);
+      } catch (e) {
+        console.warn('Cached trip load warning:', e);
+      }
+      return false;
+    };
+
+    const onlineNow = typeof navigator === 'undefined' ? true : navigator.onLine;
+
+    if (hasSupabase && onlineNow) {
+      setIsCloudSyncing(true);
+      try {
+        // Flush any queued offline bills BEFORE overwriting local state from Supabase
+        await flushPendingExpenses(reqId);
+
+        let cloudTrip = reqId ? await fetchTripFromSupabase(reqId) : null;
+        if (!cloudTrip && reqId) {
+          cloudTrip = await findTripByCodeOrId(reqId);
+        }
+        if (!cloudTrip) {
+          cloudTrip = await fetchLatestTripFromSupabase();
+        }
+
+        if (cloudTrip) {
+          let normalized = normalizeFinanceLead(cloudTrip);
+
+          // Safeguard: Preserve hotelBookings and faqs from local cache if cloud returned empty
+          try {
+            const localSaved =
+              localStorage.getItem(`trip_portal_${normalized.id}`) ||
+              localStorage.getItem('trip_portal_clean_v1');
+            if (localSaved) {
+              const parsed = JSON.parse(localSaved);
+              if ((!normalized.hotelBookings || normalized.hotelBookings.length === 0) && parsed.hotelBookings?.length > 0) {
+                normalized.hotelBookings = parsed.hotelBookings;
+              }
+              if ((!normalized.faqs || normalized.faqs.length === 0) && parsed.faqs?.length > 0) {
+                normalized.faqs = parsed.faqs;
+              }
+            }
+          } catch {}
+
+          normalized = mergeTripWithPendingExpenses(normalized);
+          setTrip(normalized);
+          setPendingSyncCount(getPendingExpenses(normalized.id).length);
+
+          const curSession = getSession();
+          if (curSession && !normalized.members.some((m) => m.id === curSession.memberId)) {
+            clearSession();
+            setSession(null);
+          }
+          try {
+            const cleanForStorage = sanitizeForLocalStorage(normalized);
+            localStorage.setItem('active_trip_id', normalized.id);
+            localStorage.setItem(`trip_portal_${normalized.id}`, JSON.stringify(cleanForStorage));
+            localStorage.setItem('trip_portal_clean_v1', JSON.stringify(cleanForStorage));
+          } catch {}
+        } else if (!loadCachedTrip(reqId)) {
+          try {
+            if (reqId) localStorage.removeItem(`trip_portal_${reqId}`);
+            localStorage.removeItem('active_trip_id');
+            localStorage.removeItem('trip_portal_clean_v1');
+            clearSession();
+          } catch {}
+          setSession(null);
+          setTrip(INITIAL_TRIP);
+        }
+      } catch (err) {
+        console.warn('Cloud fetch failed, falling back to offline cache:', err);
+        if (!loadCachedTrip(reqId)) {
+          setTrip(normalizeFinanceLead(INITIAL_TRIP));
+        }
       }
       setIsCloudSyncing(false);
     } else {
-      try {
-        const tripId = reqId || INITIAL_TRIP.id;
-        const saved =
-          localStorage.getItem(`trip_portal_${tripId}`) ||
-          localStorage.getItem('trip_portal_clean_v1');
-        if (saved) setTrip(normalizeFinanceLead(JSON.parse(saved)));
-        else setTrip(normalizeFinanceLead(INITIAL_TRIP));
-      } catch (e) { console.error(e); }
+      if (!loadCachedTrip(reqId)) {
+        setTrip(normalizeFinanceLead(INITIAL_TRIP));
+      }
     }
     setIsInitialLoading(false);
   }, [hasSupabase]);
@@ -462,18 +496,86 @@ export default function TripFinancePortal() {
   };
 
   // ── Handlers ──
-  const handleAddExpense = async (newExp: Expense) => {
-    const updated = { ...trip, expenses: [newExp, ...trip.expenses] };
-    saveTripState(updated);
-    if (hasSupabase) await insertExpenseToSupabase(newExp);
+  const syncOfflineQueue = useCallback(async () => {
+    if (!hasSupabase || typeof navigator === 'undefined' || !navigator.onLine) return;
+    const pendingBefore = getPendingExpenses(trip.id);
+    if (pendingBefore.length === 0) {
+      setPendingSyncCount(0);
+      return;
+    }
 
-    // Auto-dispatch email notification to all members when ANYONE enters a bill
-    sendBillNotificationEmail(newExp, false, updated).catch((err) =>
-      console.warn('Auto bill email dispatch error:', err)
-    );
+    setIsSyncingOffline(true);
+    try {
+      const { synced, remaining } = await flushPendingExpenses(trip.id, (exp) => {
+        sendBillNotificationEmail(exp, false, trip).catch((err) =>
+          console.warn('Synced offline bill email warning:', err)
+        );
+      });
+      setPendingSyncCount(remaining);
+      if (synced.length > 0) {
+        await loadTripData(trip.id);
+      }
+    } finally {
+      setIsSyncingOffline(false);
+    }
+  }, [hasSupabase, trip, loadTripData]);
+
+  // Register PWA Service Worker & online/offline listeners
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setIsOnline(navigator.onLine);
+    setPendingSyncCount(getPendingExpenses(trip.id).length);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch((err) =>
+        console.warn('Service worker registration skipped:', err)
+      );
+    }
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      syncOfflineQueue();
+    };
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [trip.id, syncOfflineQueue]);
+
+  const handleAddExpense = async (newExp: Expense) => {
+    const expWithTrip = { ...newExp, tripId: trip.id };
+    const updated = { ...trip, expenses: [expWithTrip, ...trip.expenses] };
+    saveTripState(updated);
+
+    const onlineNow = typeof navigator === 'undefined' ? true : navigator.onLine;
+    if (hasSupabase && onlineNow) {
+      try {
+        const ok = await insertExpenseToSupabase(expWithTrip);
+        if (ok) {
+          sendBillNotificationEmail(expWithTrip, false, updated).catch((err) =>
+            console.warn('Auto bill email dispatch error:', err)
+          );
+          return;
+        }
+      } catch (err) {
+        console.warn('Online expense insert failed, queueing offline:', err);
+      }
+    }
+
+    // Offline or network failure: persist in localStorage queue until back online
+    enqueuePendingExpense(trip.id, expWithTrip);
+    setPendingSyncCount(getPendingExpenses(trip.id).length);
   };
 
   const handleUpdateExpense = async (updatedExp: Expense) => {
+    if (hasSupabase && typeof navigator !== 'undefined' && !navigator.onLine) {
+      alert('You are offline. Please reconnect to edit existing bills so group balances stay in sync.');
+      return;
+    }
     const isOwnPersonal =
       isExpensePersonal(updatedExp) &&
       (updatedExp.paidBy === currentMember?.id ||
@@ -493,6 +595,10 @@ export default function TripFinancePortal() {
   };
 
   const handleDeleteExpense = async (id: string) => {
+    if (hasSupabase && typeof navigator !== 'undefined' && !navigator.onLine) {
+      alert('You are offline. Please reconnect to delete bills so group balances stay in sync.');
+      return;
+    }
     const target = trip.expenses.find((e) => e.id === id);
     const isOwnPersonal = Boolean(
       target &&
@@ -517,6 +623,10 @@ export default function TripFinancePortal() {
   };
 
   const handleUpdateSettlement = async (updatedSettlements: SettlementTransfer[]) => {
+    if (hasSupabase && typeof navigator !== 'undefined' && !navigator.onLine) {
+      alert('You are offline. Please reconnect to confirm or undo settlements so everyone stays in sync.');
+      return;
+    }
     const updated = { ...trip, settlements: updatedSettlements };
     saveTripState(updated);
     if (hasSupabase) {
@@ -885,6 +995,40 @@ export default function TripFinancePortal() {
         onTouchEnd={handleMainTouchEnd}
         className="mx-auto max-w-6xl w-full overflow-x-clip px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-28 sm:pb-8 animate-fadeIn"
       >
+        {/* ── OFFLINE / PENDING SYNC BANNER ── */}
+        {(!isOnline || pendingSyncCount > 0) && (
+          <div
+            className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs ${
+              !isOnline
+                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                : 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {!isOnline ? (
+                <WifiOff className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              ) : (
+                <RefreshCw className={`h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0 ${isSyncingOffline ? 'animate-spin' : ''}`} />
+              )}
+              <span className="font-semibold">
+                {!isOnline
+                  ? `Offline Mode — Viewing cached trip.${pendingSyncCount > 0 ? ` ${pendingSyncCount} bill(s) saved on device & will auto-sync when online.` : ' New bills will save locally & auto-sync when online.'}`
+                  : `${pendingSyncCount} offline bill(s) waiting to sync to cloud`}
+              </span>
+            </div>
+            {isOnline && pendingSyncCount > 0 && (
+              <button
+                type="button"
+                onClick={syncOfflineQueue}
+                disabled={isSyncingOffline}
+                className="self-start sm:self-auto rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-3 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50 shrink-0"
+              >
+                {isSyncingOffline ? 'Syncing...' : 'Sync Now'}
+              </button>
+            )}
+          </div>
+        )}
+
         {/* ── TAB 1: MY OVERVIEW & DUES ── */}
         {activeTab === 'my_view' && (currentMember || trip.members[0]) && (
           <MemberView

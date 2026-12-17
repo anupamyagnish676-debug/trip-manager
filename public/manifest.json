@@ -1,0 +1,17 @@
+{
+  "name": "TripSplit UPI",
+  "short_name": "TripSplit",
+  "description": "Group travel finance, UPI settlements, and offline-ready itinerary & bills.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#059669",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/globe.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

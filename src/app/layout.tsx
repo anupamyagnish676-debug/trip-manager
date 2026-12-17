@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   title: "TripSplit UPI • Vacation Finance & Auto QR Payment Tracker",
   description:
     "Automatic UPI payment capture, central kitty management, group expense splitting, and minimum-cash-flow debt simplification for vacation trips.",
+  manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
