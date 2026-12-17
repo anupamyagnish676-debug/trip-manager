@@ -540,19 +540,38 @@ export function AddExpenseModal({
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2 text-[11px] bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex-wrap">
                       <span className="text-slate-600 dark:text-slate-300">
-                        Items Subtotal: <strong className="text-slate-900 dark:text-white">{formatMoney(itemsSubtotal, currency)}</strong>
+                        Items Total: <strong className="text-slate-900 dark:text-white">{formatMoney(itemsSubtotal, currency)}</strong>
+                        {totalAmount > 0 && (
+                          <span>
+                            {' '}• Bill: <strong className="text-slate-900 dark:text-white">{formatMoney(totalAmount, currency)}</strong>
+                          </span>
+                        )}
                       </span>
-                      {itemsSubtotal > 0 && Math.abs(totalAmount - itemsSubtotal) > 0.01 && (
+                      {itemsSubtotal > 0 && totalAmount <= 0 ? (
                         <button
                           type="button"
                           onClick={() => setAmount(itemsSubtotal.toString())}
                           className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline"
                         >
-                          {totalAmount <= 0
-                            ? `Set Bill = ${formatMoney(itemsSubtotal, currency)}`
-                            : `GST/Discount scaled to ${formatMoney(totalAmount, currency)}`}
+                          Use as Bill Total ({formatMoney(itemsSubtotal, currency)})
                         </button>
-                      )}
+                      ) : itemsSubtotal > 0 && totalAmount > 0 ? (
+                        <span
+                          className={`font-bold ${
+                            Math.abs(totalAmount - itemsSubtotal) < 0.01
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : totalAmount > itemsSubtotal
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-sky-600 dark:text-sky-400'
+                          }`}
+                        >
+                          {Math.abs(totalAmount - itemsSubtotal) < 0.01
+                            ? 'Matched'
+                            : totalAmount > itemsSubtotal
+                            ? `+${formatMoney(totalAmount - itemsSubtotal, currency)} extra scaled`
+                            : `-${formatMoney(itemsSubtotal - totalAmount, currency)} discount scaled`}
+                        </span>
+                      ) : null}
                     </div>
 
                     <div className="space-y-2 max-h-60 overflow-y-auto pr-0.5">
@@ -697,9 +716,14 @@ export function AddExpenseModal({
 
                     {itemizedPreviewSplits.length > 0 && (
                       <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 p-2.5 space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          Calculated Per-Friend Share
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Calculated Per-Friend Share
+                          </p>
+                          <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                            Total: {formatMoney(totalAmount > 0 ? totalAmount : itemsSubtotal, currency)}
+                          </span>
+                        </div>
                         <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
                           {itemizedPreviewSplits.map((s) => {
                             const name =
