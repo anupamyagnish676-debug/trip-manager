@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { X, Plus, Users, Edit3, User } from 'lucide-react';
+import { X, Plus, Users, Edit3, User, Trash2 } from 'lucide-react';
 import { Member, Category, Expense, ExpenseSplit, SplitType } from '@/types';
 import { formatMoney, getCurrencySymbol } from '@/lib/currency';
 import { isExpensePersonal, splitAmountEqually } from '@/lib/calculations';
@@ -47,11 +47,16 @@ export function AddExpenseModal({
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<Category>('food');
   const [paidBy, setPaidBy] = useState<string>(currentMember?.id || members[0]?.id || '');
-  const [splitMode, setSplitMode] = useState<'all' | 'subset' | 'custom'>('all');
+  const [splitMode, setSplitMode] = useState<'all' | 'subset' | 'custom' | 'items'>('all');
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>(
     members.map((m) => m.id)
   );
   const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({});
+  const [lineItems, setLineItems] = useState<
+    { id: string; name: string; price: string; memberIds: string[] }[]
+  >([
+    { id: 'item-1', name: '', price: '', memberIds: members.map((m) => m.id) },
+  ]);
   const [notes, setNotes] = useState('');
 
   const currSym = getCurrencySymbol(currency);
@@ -88,6 +93,9 @@ export function AddExpenseModal({
       setSplitMode('all');
       setSelectedMemberIds(members.map((m) => m.id));
       setCustomAmounts({});
+      setLineItems([
+        { id: `item-${Date.now()}`, name: '', price: '', memberIds: members.map((m) => m.id) },
+      ]);
       setNotes('');
     }
   }, [expenseToEdit, isOpen, members, currentMember]);
@@ -101,6 +109,75 @@ export function AddExpenseModal({
     0
   );
   const remainingToAllocate = Math.round((totalAmount - allocatedTotal) * 100) / 100;
+
+  const itemsSubtotal = Math.round(
+    lineItems.reduce((sum, item) => sum + (parseFloat(item.price) || 0), 0) * 100
+  ) / 100;
+
+  const computeItemizedSplits = (seed: string, targetTotal: number): ExpenseSplit[] => {
+    const memberTotals = new Map<string, number>();
+    lineItems.forEach((item) => {
+      const price = parseFloat(item.price) || 0;
+      if (price <= 0 || item.memberIds.length === 0) return;
+      const itemSplits = splitAmountEqually(price, item.memberIds, `${seed}-${item.id}`);
+      itemSplits.forEach((s) => {
+        memberTotals.set(s.memberId, (memberTotals.get(s.memberId) || 0) + s.amount);
+      });
+    });
+
+    const entries = Array.from(memberTotals.entries()).filter(([, amt]) => amt > 0);
+    if (entries.length === 0 || itemsSubtotal <= 0) return [];
+
+    // Scale proportionally to match targetTotal (handles GST / service charge / discounts)
+    const targetPaise = Math.round(targetTotal * 100);
+    const rawPaise = entries.map(([memberId, amt]) => {
+      const exact = (amt / itemsSubtotal) * targetPaise;
+      const floored = Math.floor(exact);
+      return { memberId, floored, frac: exact - floored };
+    });
+
+    let remainder = targetPaise - rawPaise.reduce((s, r) => s + r.floored, 0);
+    const sortedByFrac = [...rawPaise].sort((a, b) => b.frac - a.frac);
+    for (let i = 0; i < sortedByFrac.length && remainder > 0; i++) {
+      sortedByFrac[i].floored += 1;
+      remainder -= 1;
+    }
+
+    return rawPaise
+      .filter((r) => r.floored > 0)
+      .map((r) => ({ memberId: r.memberId, amount: r.floored / 100 }));
+  };
+
+  const itemizedPreviewSplits =
+    splitMode === 'items' && itemsSubtotal > 0
+      ? computeItemizedSplits('preview', totalAmount > 0 ? totalAmount : itemsSubtotal)
+      : [];
+
+  const handleAddLineItem = () => {
+    setLineItems((prev) => [
+      ...prev,
+      { id: `item-${Date.now()}-${prev.length}`, name: '', price: '', memberIds: members.map((m) => m.id) },
+    ]);
+  };
+
+  const handleRemoveLineItem = (itemId: string) => {
+    setLineItems((prev) => (prev.length > 1 ? prev.filter((i) => i.id !== itemId) : prev));
+  };
+
+  const toggleLineItemMember = (itemId: string, memberId: string) => {
+    setLineItems((prev) =>
+      prev.map((item) => {
+        if (item.id !== itemId) return item;
+        const exists = item.memberIds.includes(memberId);
+        return {
+          ...item,
+          memberIds: exists
+            ? item.memberIds.filter((id) => id !== memberId)
+            : [...item.memberIds, memberId],
+        };
+      })
+    );
+  };
 
   const toggleMemberSelection = (id: string) => {
     if (selectedMemberIds.includes(id)) {
@@ -121,7 +198,9 @@ export function AddExpenseModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (totalAmount <= 0 || !title.trim()) return;
+    const effectiveTotal =
+      !isPersonal && splitMode === 'items' && totalAmount <= 0 ? itemsSubtotal : totalAmount;
+    if (effectiveTotal <= 0 || !title.trim()) return;
 
     const expenseId = expenseToEdit ? expenseToEdit.id : `exp-${Date.now()}`;
     let splits: ExpenseSplit[] = [];
@@ -130,15 +209,29 @@ export function AddExpenseModal({
     if (isPersonal) {
       splitType = 'exact';
       const beneficiaryId = currentMember?.id || paidBy;
-      splits = [{ memberId: beneficiaryId, amount: totalAmount, isPersonal: true }];
+      splits = [{ memberId: beneficiaryId, amount: effectiveTotal, isPersonal: true }];
     } else if (splitMode === 'all') {
       splits = splitAmountEqually(
-        totalAmount,
+        effectiveTotal,
         members.map((m) => m.id),
         expenseId
       );
     } else if (splitMode === 'subset') {
-      splits = splitAmountEqually(totalAmount, selectedMemberIds, expenseId);
+      splits = splitAmountEqually(effectiveTotal, selectedMemberIds, expenseId);
+    } else if (splitMode === 'items') {
+      const invalidItem = lineItems.find(
+        (item) => (parseFloat(item.price) || 0) > 0 && item.memberIds.length === 0
+      );
+      if (invalidItem) {
+        alert(`Select at least 1 friend for "${invalidItem.name || 'this item'}".`);
+        return;
+      }
+      if (itemsSubtotal <= 0) {
+        alert('Please enter prices for your line items.');
+        return;
+      }
+      splitType = 'exact';
+      splits = computeItemizedSplits(expenseId, effectiveTotal);
     } else {
       splitType = 'exact';
       splits = members
@@ -153,7 +246,7 @@ export function AddExpenseModal({
       id: expenseId,
       tripId: tripId || 'trip_default',
       title: title.trim(),
-      amount: totalAmount,
+      amount: effectiveTotal,
       category,
       paidBy,
       paidAt: expenseToEdit ? expenseToEdit.paidAt : new Date().toISOString(),
@@ -340,11 +433,11 @@ export function AddExpenseModal({
                   <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                     How to Split?
                   </label>
-                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       onClick={() => setSplitMode('all')}
-                      className={`rounded-xl py-2.5 px-2 text-xs font-semibold border transition-all text-center touch-manipulation min-h-[42px] ${
+                      className={`rounded-xl py-2.5 px-2 text-xs font-semibold border transition-all text-center touch-manipulation min-h-[40px] ${
                         splitMode === 'all'
                           ? 'border-emerald-600 bg-emerald-600 text-white'
                           : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
@@ -355,7 +448,7 @@ export function AddExpenseModal({
                     <button
                       type="button"
                       onClick={() => setSplitMode('subset')}
-                      className={`rounded-xl py-2.5 px-2 text-xs font-semibold border transition-all text-center touch-manipulation min-h-[42px] ${
+                      className={`rounded-xl py-2.5 px-2 text-xs font-semibold border transition-all text-center touch-manipulation min-h-[40px] ${
                         splitMode === 'subset'
                           ? 'border-emerald-600 bg-emerald-600 text-white'
                           : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
@@ -365,8 +458,19 @@ export function AddExpenseModal({
                     </button>
                     <button
                       type="button"
+                      onClick={() => setSplitMode('items')}
+                      className={`rounded-xl py-2.5 px-2 text-xs font-semibold border transition-all text-center touch-manipulation min-h-[40px] ${
+                        splitMode === 'items'
+                          ? 'border-emerald-600 bg-emerald-600 text-white'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      By Items
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setSplitMode('custom')}
-                      className={`rounded-xl py-2.5 px-2 text-xs font-semibold border transition-all text-center touch-manipulation min-h-[42px] ${
+                      className={`rounded-xl py-2.5 px-2 text-xs font-semibold border transition-all text-center touch-manipulation min-h-[40px] ${
                         splitMode === 'custom'
                           ? 'border-emerald-600 bg-emerald-600 text-white'
                           : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
@@ -416,6 +520,163 @@ export function AddExpenseModal({
                     {selectedMemberIds.length > 0 && totalAmount > 0 && (
                       <div className="pt-1 text-right text-xs font-bold text-emerald-600 dark:text-emerald-400">
                         {formatMoney(totalAmount / selectedMemberIds.length, currency)} / person
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {splitMode === 'items' && (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 text-[11px] bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex-wrap">
+                      <span className="text-slate-600 dark:text-slate-300">
+                        Items Subtotal: <strong className="text-slate-900 dark:text-white">{formatMoney(itemsSubtotal, currency)}</strong>
+                      </span>
+                      {itemsSubtotal > 0 && Math.abs(totalAmount - itemsSubtotal) > 0.01 && (
+                        <button
+                          type="button"
+                          onClick={() => setAmount(itemsSubtotal.toString())}
+                          className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline"
+                        >
+                          {totalAmount <= 0
+                            ? `Set Bill = ${formatMoney(itemsSubtotal, currency)}`
+                            : `GST/Discount scaled to ${formatMoney(totalAmount, currency)}`}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-2 max-h-60 overflow-y-auto pr-0.5">
+                      {lineItems.map((item, idx) => {
+                        const priceVal = parseFloat(item.price) || 0;
+                        const perPerson =
+                          priceVal > 0 && item.memberIds.length > 0
+                            ? priceVal / item.memberIds.length
+                            : 0;
+                        return (
+                          <div
+                            key={item.id}
+                            className="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5 bg-white dark:bg-slate-900/70 space-y-2"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                value={item.name}
+                                onChange={(e) =>
+                                  setLineItems((prev) =>
+                                    prev.map((x) =>
+                                      x.id === item.id ? { ...x, name: e.target.value } : x
+                                    )
+                                  )
+                                }
+                                placeholder={`Item #${idx + 1} (e.g. Chicken)`}
+                                className="flex-1 min-w-0 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-sm sm:text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                              />
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="text-xs text-slate-400">{currSym}</span>
+                                <input
+                                  type="number"
+                                  inputMode="decimal"
+                                  min="0"
+                                  step="any"
+                                  value={item.price}
+                                  onChange={(e) =>
+                                    setLineItems((prev) =>
+                                      prev.map((x) =>
+                                        x.id === item.id ? { ...x, price: e.target.value } : x
+                                      )
+                                    )
+                                  }
+                                  placeholder="0"
+                                  className="w-20 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-right text-sm sm:text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                />
+                              </div>
+                              {lineItems.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveLineItem(item.id)}
+                                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 shrink-0"
+                                  title="Remove item"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                              <span>
+                                Shared by ({item.memberIds.length})
+                                {perPerson > 0 && ` • ${formatMoney(perPerson, currency)} each`}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLineItems((prev) =>
+                                    prev.map((x) =>
+                                      x.id === item.id
+                                        ? {
+                                            ...x,
+                                            memberIds:
+                                              x.memberIds.length === members.length
+                                                ? []
+                                                : members.map((m) => m.id),
+                                          }
+                                        : x
+                                    )
+                                  )
+                                }
+                                className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                              >
+                                {item.memberIds.length === members.length ? 'Clear' : 'All'}
+                              </button>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {members.map((m) => {
+                                const active = item.memberIds.includes(m.id);
+                                return (
+                                  <button
+                                    key={m.id}
+                                    type="button"
+                                    onClick={() => toggleLineItemMember(item.id, m.id)}
+                                    className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition-colors touch-manipulation ${
+                                      active
+                                        ? 'bg-emerald-600 text-white border-emerald-600'
+                                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                                    }`}
+                                  >
+                                    {m.name.split(' ')[0]}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAddLineItem}
+                      className="w-full py-2 rounded-xl border border-dashed border-emerald-400 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition-colors"
+                    >
+                      + Add Another Item
+                    </button>
+
+                    {itemizedPreviewSplits.length > 0 && (
+                      <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 p-2.5 space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          Calculated Per-Friend Share
+                        </p>
+                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
+                          {itemizedPreviewSplits.map((s) => {
+                            const name =
+                              members.find((m) => m.id === s.memberId)?.name.split(' ')[0] || 'Member';
+                            return (
+                              <span key={s.memberId} className="text-slate-700 dark:text-slate-200">
+                                {name}: <strong>{formatMoney(s.amount, currency)}</strong>
+                              </span>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -486,7 +747,7 @@ export function AddExpenseModal({
           <div className="px-4 sm:px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
             <button
               type="submit"
-              disabled={totalAmount <= 0 || !title.trim()}
+              disabled={(totalAmount <= 0 && !( !isPersonal && splitMode === 'items' && itemsSubtotal > 0 )) || !title.trim()}
               className={`w-full flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white shadow-md disabled:opacity-50 transition-all active:scale-98 min-h-[48px] touch-manipulation ${
                 isPersonal
                   ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-600/20'
