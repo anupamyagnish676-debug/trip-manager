@@ -537,14 +537,37 @@ export default function TripFinancePortal() {
       syncOfflineQueue();
     };
     const handleOffline = () => setIsOnline(false);
+    const handleResume = () => {
+      const onlineNow = navigator.onLine;
+      setIsOnline(onlineNow);
+      if (onlineNow && getPendingExpenses(trip.id).length > 0) {
+        syncOfflineQueue();
+      }
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        handleResume();
+      }
+    };
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('focus', handleResume);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('focus', handleResume);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [trip.id, syncOfflineQueue]);
+
+  // Automatically sync whenever device is online and queued offline bills exist
+  useEffect(() => {
+    if (isOnline && pendingSyncCount > 0 && !isSyncingOffline) {
+      syncOfflineQueue();
+    }
+  }, [isOnline, pendingSyncCount, isSyncingOffline, syncOfflineQueue]);
 
   const handleAddExpense = async (newExp: Expense) => {
     const expWithTrip = { ...newExp, tripId: trip.id };
@@ -1013,19 +1036,9 @@ export default function TripFinancePortal() {
               <span className="font-semibold">
                 {!isOnline
                   ? `Offline Mode — Viewing cached trip.${pendingSyncCount > 0 ? ` ${pendingSyncCount} bill(s) saved on device & will auto-sync when online.` : ' New bills will save locally & auto-sync when online.'}`
-                  : `${pendingSyncCount} offline bill(s) waiting to sync to cloud`}
+                  : `Network restored — syncing ${pendingSyncCount} offline bill(s) automatically...`}
               </span>
             </div>
-            {isOnline && pendingSyncCount > 0 && (
-              <button
-                type="button"
-                onClick={syncOfflineQueue}
-                disabled={isSyncingOffline}
-                className="self-start sm:self-auto rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-3 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50 shrink-0"
-              >
-                {isSyncingOffline ? 'Syncing...' : 'Sync Now'}
-              </button>
-            )}
           </div>
         )}
 
