@@ -14,7 +14,11 @@ import {
   TripFaqItem,
 } from '@/types';
 import { getDefaultAwards } from '@/lib/defaultHubData';
-import { downloadTripAwardCertificate, getTripAwardCertificateBase64 } from '@/lib/pdfReceipt';
+import {
+  downloadTripAwardCertificate,
+  getTripAwardCertificateBase64,
+  downloadTripItineraryPdf,
+} from '@/lib/pdfReceipt';
 import {
   Calendar,
   Car,
@@ -1148,16 +1152,28 @@ export function TripHubTab({
                 </button>
               </div>
 
-              {/* Clean Drawer Trigger Button */}
-              <button
-                type="button"
-                onClick={() => setIsItineraryDrawerOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs shrink-0 touch-manipulation min-h-[38px]"
-                title="Open Itinerary Actions Drawer"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                <span>Actions</span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => downloadTripItineraryPdf(trip, itineraryDays)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs shrink-0 touch-manipulation min-h-[38px]"
+                  title="Download all itinerary days as PDF"
+                >
+                  <Download className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="hidden sm:inline">PDF</span>
+                </button>
+
+                {/* Clean Drawer Trigger Button */}
+                <button
+                  type="button"
+                  onClick={() => setIsItineraryDrawerOpen(true)}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-2xs shrink-0 touch-manipulation min-h-[38px]"
+                  title="Open Itinerary Actions Drawer"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                  <span>Actions</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -1200,6 +1216,13 @@ export function TripHubTab({
                 description: 'Live forecast & sunset times',
                 icon: <CloudSun className="h-4 w-4 text-sky-500" />,
                 onClick: () => setShowWeather((prev) => !prev),
+              },
+              {
+                id: 'download-itinerary-pdf',
+                label: 'Download Full Itinerary PDF',
+                description: 'Export all trip days in one printable PDF',
+                icon: <Download className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />,
+                onClick: () => downloadTripItineraryPdf(trip, itineraryDays),
               },
               {
                 id: 'email-itinerary',

@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import { Member, Trip, Expense } from '@/types';
+import { Member, Trip, Expense, ItineraryDay } from '@/types';
 import {
   isExpensePersonal,
   calculateMemberBalances,
@@ -1469,5 +1469,236 @@ export function getTripAwardCertificateBase64(
   const base64 = dataUri.split(',')[1] || '';
 
   return { base64, fileName };
+}
+
+/**
+ * Generates an eco-print, properly formatted multi-day Trip Itinerary PDF
+ * containing all days, timings, locations, status, and notes.
+ */
+export function generateTripItineraryPdf(trip: Trip, itineraryDays: ItineraryDay[]): jsPDF {
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 18;
+  const contentWidth = pageWidth - margin * 2;
+  const sortedDays = [...(itineraryDays || [])].sort((a, b) => a.dayNumber - b.dayNumber);
+  const totalActivities = sortedDays.reduce((sum, d) => sum + (d.activities?.length || 0), 0);
+  const generatedTimestamp = new Date().toLocaleString();
+
+  const tripDates =
+    trip.startDate && trip.endDate
+      ? `${trip.startDate} to ${trip.endDate}`
+      : trip.startDate || trip.endDate || 'Dates not specified';
+
+  let pageNum = 1;
+  const drawFooter = () => {
+    doc.setDrawColor(226, 232, 240);
+    doc.line(margin, pageHeight - 16, pageWidth - margin, pageHeight - 16);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      `Generated using TripSplit UPI  •  Page ${pageNum}`,
+      pageWidth / 2,
+      pageHeight - 10,
+      { align: 'center' }
+    );
+  };
+
+  let y = 14;
+  const ensureSpace = (neededHeight: number) => {
+    if (y + neededHeight > pageHeight - 22) {
+      drawFooter();
+      doc.addPage();
+      pageNum += 1;
+      y = 18;
+    }
+  };
+
+  // ── 1. Eco-Print Header ──
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(15, 23, 42);
+  doc.text('TRIP ITINERARY SCHEDULE', margin, y);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`${trip.name}  •  ${trip.destination}`, margin, y + 6);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`${sortedDays.length} Day(s) • ${totalActivities} Stop(s)`, pageWidth - margin, y, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`Generated: ${generatedTimestamp}`, pageWidth - margin, y + 6, { align: 'right' });
+
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.6);
+  doc.line(margin, y + 11, pageWidth - margin, y + 11);
+  doc.setLineWidth(0.2);
+
+  y += 17;
+
+  // ── 2. Trip Overview Box (Outline only) ──
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(margin, y, contentWidth, 16, 2, 2, 'S');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text('DESTINATION', margin + 5, y + 5.5);
+  doc.text('TRIP DATES', margin + 62, y + 5.5);
+  doc.text('DURATION', margin + 125, y + 5.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(15, 23, 42);
+  doc.text((trip.destination || 'N/A').slice(0, 26), margin + 5, y + 11.5);
+  doc.text(tripDates.slice(0, 28), margin + 62, y + 11.5);
+  doc.text(`${sortedDays.length} Days / ${totalActivities} Activities`, margin + 125, y + 11.5);
+
+  y += 23;
+
+  // ── 3. Day-by-Day Schedule ──
+  const timeColW = 24;
+  const activityColW = 94;
+  const notesColW = contentWidth - timeColW - activityColW;
+
+  sortedDays.forEach((day) => {
+    ensureSpace(26);
+
+    // Day Header Box (Outline only)
+    doc.setDrawColor(15, 23, 42);
+    doc.setLineWidth(0.45);
+    doc.roundedRect(margin, y, contentWidth, 10, 1.5, 1.5, 'S');
+    doc.setLineWidth(0.2);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`DAY ${day.dayNumber}: ${(day.title || 'Planned Schedule').slice(0, 52)}`, margin + 4, y + 6.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(71, 85, 105);
+    doc.text(day.date || '', pageWidth - margin - 4, y + 6.5, { align: 'right' });
+
+    y += 12;
+
+    const activities = day.activities || [];
+    if (activities.length === 0) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text('No activities scheduled for this day.', margin + 4, y + 4.5);
+      y += 11;
+      return;
+    }
+
+    // Column Headers
+    const drawDayTableHeader = () => {
+      doc.setDrawColor(148, 163, 184);
+      doc.line(margin, y, pageWidth - margin, y);
+      doc.line(margin, y + 6.5, pageWidth - margin, y + 6.5);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text('TIME', margin + 3, y + 4.5);
+      doc.text('ACTIVITY & LOCATION', margin + timeColW + 2, y + 4.5);
+      doc.text('STATUS / NOTES', margin + timeColW + activityColW + 2, y + 4.5);
+      y += 6.5;
+    };
+
+    drawDayTableHeader();
+
+    activities.forEach((act) => {
+      const titleLines = doc.splitTextToSize(act.title || 'Activity', activityColW - 6);
+      const locLines = act.location
+        ? doc.splitTextToSize(`Location: ${act.location}`, activityColW - 6)
+        : [];
+      const leadName = act.leadMemberId
+        ? trip.members.find((m) => m.id === act.leadMemberId)?.name
+        : undefined;
+      const statusLabel =
+        act.status === 'completed'
+          ? 'Completed'
+          : act.status === 'in_progress'
+            ? 'In Progress'
+            : 'Upcoming';
+      const rightMetaParts = [
+        statusLabel,
+        ...(leadName ? [`Lead: ${leadName}`] : []),
+        ...(act.notes ? [act.notes] : []),
+      ];
+      const rightLines = doc.splitTextToSize(rightMetaParts.join(' • '), notesColW - 5);
+
+      const maxLines = Math.max(1, titleLines.length + locLines.length, rightLines.length);
+      const rowHeight = Math.max(8.5, maxLines * 4.2 + 4);
+
+      if (y + rowHeight > pageHeight - 22) {
+        drawFooter();
+        doc.addPage();
+        pageNum += 1;
+        y = 18;
+        drawDayTableHeader();
+      }
+
+      doc.setDrawColor(226, 232, 240);
+      doc.line(margin, y + rowHeight, pageWidth - margin, y + rowHeight);
+
+      // Time
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(15, 23, 42);
+      doc.text((act.time || 'TBD').slice(0, 11), margin + 3, y + 5.2);
+
+      // Activity title + location
+      let lineY = y + 5.2;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(titleLines, margin + timeColW + 2, lineY);
+      lineY += titleLines.length * 4.2;
+
+      if (locLines.length > 0) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(71, 85, 105);
+        doc.text(locLines, margin + timeColW + 2, lineY);
+      }
+
+      // Status & Notes
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(rightLines, margin + timeColW + activityColW + 2, y + 5.2);
+
+      y += rowHeight;
+    });
+
+    y += 7;
+  });
+
+  drawFooter();
+  return doc;
+}
+
+/**
+ * Trigger download of full multi-day Trip Itinerary PDF
+ */
+export function downloadTripItineraryPdf(trip: Trip, itineraryDays: ItineraryDay[]) {
+  const doc = generateTripItineraryPdf(trip, itineraryDays);
+  const cleanTripName = trip.name.replace(/[^a-zA-Z0-9]/g, '_');
+  doc.save(`Itinerary_${cleanTripName}.pdf`);
 }
 
