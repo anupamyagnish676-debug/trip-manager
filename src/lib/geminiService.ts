@@ -122,6 +122,8 @@ export async function getGeminiTripWrapped(options: {
     balances: { memberName: string; netBalance: number; totalPaid: number }[];
   };
   tripContext?: TripWrappedContext;
+  storyStyle?: string;
+  variationSeed?: number;
 }): Promise<TripWrappedResponse> {
   const response = await postToGeminiApi({
     action: 'trip_wrapped',

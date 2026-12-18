@@ -37,6 +37,7 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
   const [storyError, setStoryError] = useState<string | null>(null);
   const [storyMode, setStoryMode] = useState<'gemini' | 'standard'>('gemini');
   const [isWrappedDrawerOpen, setIsWrappedDrawerOpen] = useState(false);
+  const [storyGenerationCount, setStoryGenerationCount] = useState(0);
 
   // ── Group-Only Financial Calculations (exclude personal solo bills) ──
   const groupExpenses = trip.expenses.filter((e) => !isExpensePersonal(e));
@@ -295,12 +296,24 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
         : null,
     };
 
+    const storyStyles = [
+      'Cinematic Travel Documentary — evocative, vivid, and heartfelt',
+      'Witty Friends Sitcom Memoir — playful banter, inside jokes, and high energy',
+      'Warm Nostalgic Road-Journal — poetic, reflective, and rich in detail',
+      'High-Energy Spotify Wrapped Hype — punchy, dramatic, and celebratory',
+    ];
+    const nextGenCount = storyGenerationCount + 1;
+    setStoryGenerationCount(nextGenCount);
+    const chosenStyle = storyStyles[(nextGenCount - 1) % storyStyles.length];
+
     try {
       const story = await getGeminiTripWrapped({
         tripName: trip.name,
         destination: trip.destination,
         financialSummary,
         tripContext,
+        storyStyle: chosenStyle,
+        variationSeed: Date.now(),
       });
       setGeminiStory(story);
       setStoryMode('gemini');

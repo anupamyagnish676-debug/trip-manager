@@ -3,6 +3,8 @@ import { fetchTripFromSupabase } from '@/lib/tripService';
 import { syncTripToRagIndex } from '@/lib/rag/indexer';
 import { retrieveModernRagContext } from '@/lib/rag/retriever';
 
+export const maxDuration = 60;
+
 interface GeminiRequestPayload {
   action: 'generate_itinerary' | 'what_next' | 'hidden_gems' | 'trip_wrapped' | 'chat' | 'trip_faq';
   tripId?: string;
@@ -27,6 +29,8 @@ interface GeminiRequestPayload {
   };
   chatMessages?: { role: 'user' | 'model'; content: string }[];
   question?: string;
+  storyStyle?: string;
+  variationSeed?: number;
   tripContext?: {
     tripName: string;
     destination: string;
@@ -318,7 +322,7 @@ async function callGeminiApi(
         prompt,
         systemInstruction,
         responseJson,
-        12000
+        22000
       );
     } catch (e: any) {
       if (e instanceof GeminiFatalError) {
@@ -331,9 +335,9 @@ async function callGeminiApi(
 
   // 2. Direct Fast-Path: Active production Flash models
   const fastPriorityModels: ModelEndpoint[] = [
-    { version: 'v1beta', model: 'gemini-3.8-flash' },
     { version: 'v1beta', model: 'gemini-2.5-flash' },
     { version: 'v1', model: 'gemini-2.5-flash' },
+    { version: 'v1beta', model: 'gemini-2.0-flash' },
   ];
 
   let lastError: any = null;
@@ -345,7 +349,7 @@ async function callGeminiApi(
         prompt,
         systemInstruction,
         responseJson,
-        12000
+        22000
       );
       cachedWorkingEndpoint = candidate;
       return result;
@@ -940,6 +944,8 @@ Return valid JSON matching:
       const tripContext: any = body.tripContext || {};
       const tripName = body.tripName || 'Our Trip';
       const destination = body.destination || 'India';
+      const storyStyle = body.storyStyle || 'Cinematic Travel Memoir';
+      const variationSeed = body.variationSeed || Date.now();
 
       const hasExpenses = Boolean(summary && Array.isArray(summary.expenses) && summary.expenses.length > 0);
       const hasItinerary = Boolean(Array.isArray(tripContext.itinerary) && tripContext.itinerary.length > 0);
@@ -1018,6 +1024,7 @@ Return valid JSON matching:
 }`;
 
       const prompt = `Analyze this complete trip: "${tripName}" in ${destination}.
+Storytelling Style / Tone: ${storyStyle} (Variation #${variationSeed} — create a fresh, unique vibeTitle, catchphrase, and chapter titles!).
 Trip Dates: ${tripContext.startDate || 'N/A'} to ${tripContext.endDate || 'N/A'} (${tripContext.durationDays || 'N/A'} days).
 Members & Specialties: ${JSON.stringify(tripContext.members || (summary?.balances || []).map((b: any) => ({ name: b.memberName })))}.
 
