@@ -772,9 +772,10 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(15, 23, 42);
-    doc.text('#', margin + 4, y + 5.5);
-    doc.text('BILL TITLE & CATEGORY', margin + 14, y + 5.5);
-    doc.text('PAID BY', margin + 82, y + 5.5);
+    doc.text('#', margin + 3, y + 5.5);
+    doc.text('DATE', margin + 11, y + 5.5);
+    doc.text('BILL TITLE & CATEGORY', margin + 31, y + 5.5);
+    doc.text('PAID BY', margin + 84, y + 5.5);
     doc.text('TOTAL BILL', margin + 114, y + 5.5);
     doc.text('MY SHARE', pageWidth - margin - 4, y + 5.5, { align: 'right' });
     y += 8;
@@ -788,6 +789,14 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
     const mySplit = exp.splits.find((s) => s.memberId === currentMember.id);
     const isPayer = exp.paidBy === currentMember.id;
     const myShareAmount = isPersonal ? exp.amount : (mySplit?.amount || 0);
+
+    const parsedDate = exp.paidAt ? new Date(exp.paidAt) : null;
+    const dateText =
+      parsedDate && !isNaN(parsedDate.getTime())
+        ? parsedDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' })
+        : exp.paidAt
+          ? String(exp.paidAt).slice(0, 10)
+          : '-';
 
     const rowHeight = 7.5;
     const isLast = idx === myExpenses.length - 1;
@@ -807,12 +816,13 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
     doc.setFontSize(8);
     doc.setTextColor(15, 23, 42);
 
-    doc.text(String(idx + 1), margin + 4, y + 5);
+    doc.text(String(idx + 1), margin + 3, y + 5);
+    doc.text(dateText, margin + 11, y + 5);
     const titleText = isPersonal ? `[Personal] ${exp.title}` : exp.title;
-    doc.text(titleText.slice(0, 32), margin + 14, y + 5);
+    doc.text(titleText.slice(0, 26), margin + 31, y + 5);
 
     const paidByText = isPersonal ? 'You (Private)' : (isPayer ? 'You' : payer.name);
-    doc.text(paidByText.slice(0, 15), margin + 82, y + 5);
+    doc.text(paidByText.slice(0, 13), margin + 84, y + 5);
     doc.text(formatSafePdfMoney(exp.amount, currency), margin + 114, y + 5);
 
     doc.setFont('helvetica', 'bold');
