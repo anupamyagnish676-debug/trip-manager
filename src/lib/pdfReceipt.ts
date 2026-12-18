@@ -648,8 +648,24 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
   });
 
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 20;
   const contentWidth = pageWidth - margin * 2;
+
+  let pageNum = 1;
+  const drawFooter = () => {
+    doc.setDrawColor(226, 232, 240);
+    doc.line(margin, pageHeight - 16, pageWidth - margin, pageHeight - 16);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      `Generated using TripSplit UPI  •  Page ${pageNum}`,
+      pageWidth / 2,
+      pageHeight - 10,
+      { align: 'center' }
+    );
+  };
 
   const currency = trip.currency || 'INR';
 
@@ -748,20 +764,24 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
   doc.text(`MY EXPENSE PARTICIPATION (${myExpenses.length} BILLS)`, margin, y);
 
   y += 4;
-  doc.setDrawColor(15, 23, 42);
-  doc.line(margin, y, pageWidth - margin, y);
-  doc.line(margin, y + 8, pageWidth - margin, y + 8);
+  const drawStatementHeader = () => {
+    doc.setDrawColor(15, 23, 42);
+    doc.line(margin, y, pageWidth - margin, y);
+    doc.line(margin, y + 8, pageWidth - margin, y + 8);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('#', margin + 4, y + 5.5);
-  doc.text('BILL TITLE & CATEGORY', margin + 14, y + 5.5);
-  doc.text('PAID BY', margin + 85, y + 5.5);
-  doc.text('TOTAL BILL', margin + 120, y + 5.5);
-  doc.text('MY SHARE', pageWidth - margin - 6, y + 5.5, { align: 'right' });
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text('#', margin + 4, y + 5.5);
+    doc.text('BILL TITLE & CATEGORY', margin + 14, y + 5.5);
+    doc.text('PAID BY', margin + 82, y + 5.5);
+    doc.text('TOTAL BILL', margin + 114, y + 5.5);
+    doc.text('MY SHARE', pageWidth - margin - 4, y + 5.5, { align: 'right' });
+    y += 8;
+  };
 
-  y += 8;
+  drawStatementHeader();
+
   myExpenses.forEach((exp, idx) => {
     const isPersonal = isExpensePersonal(exp);
     const payer = trip.members.find((m) => m.id === exp.paidBy) || { name: 'Friend' };
@@ -770,6 +790,16 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
     const myShareAmount = isPersonal ? exp.amount : (mySplit?.amount || 0);
 
     const rowHeight = 7.5;
+    const isLast = idx === myExpenses.length - 1;
+    const needed = isLast ? rowHeight + 14 : rowHeight;
+    if (y + needed > pageHeight - 22) {
+      drawFooter();
+      doc.addPage();
+      pageNum += 1;
+      y = 18;
+      drawStatementHeader();
+    }
+
     doc.setDrawColor(226, 232, 240);
     doc.line(margin, y + rowHeight, pageWidth - margin, y + rowHeight);
 
@@ -779,15 +809,15 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
 
     doc.text(String(idx + 1), margin + 4, y + 5);
     const titleText = isPersonal ? `[Personal] ${exp.title}` : exp.title;
-    doc.text(titleText, margin + 14, y + 5);
+    doc.text(titleText.slice(0, 32), margin + 14, y + 5);
 
     const paidByText = isPersonal ? 'You (Private)' : (isPayer ? 'You' : payer.name);
-    doc.text(paidByText, margin + 85, y + 5);
-    doc.text(formatSafePdfMoney(exp.amount, currency), margin + 120, y + 5);
+    doc.text(paidByText.slice(0, 15), margin + 82, y + 5);
+    doc.text(formatSafePdfMoney(exp.amount, currency), margin + 114, y + 5);
 
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 23, 42);
-    doc.text(formatSafePdfMoney(myShareAmount, currency), pageWidth - margin - 6, y + 5, { align: 'right' });
+    doc.text(formatSafePdfMoney(myShareAmount, currency), pageWidth - margin - 4, y + 5, { align: 'right' });
 
     y += rowHeight;
   });
@@ -801,17 +831,9 @@ export function generateMemberStatementPdf(trip: Trip, currentMember: Member): j
   doc.setTextColor(15, 23, 42);
   doc.text('GRAND TOTAL OUT-OF-POCKET (GROUP + PERSONAL)', margin + 14, y + 5.5);
   doc.setTextColor(15, 23, 42);
-  doc.text(formatSafePdfMoney(grandTotalCost, currency), pageWidth - margin - 6, y + 5.5, { align: 'right' });
-  y += 14;
+  doc.text(formatSafePdfMoney(grandTotalCost, currency), pageWidth - margin - 4, y + 5.5, { align: 'right' });
 
-  // ── Minimal Footer ──
-  doc.setDrawColor(226, 232, 240);
-  doc.line(margin, Math.min(274, y + 4), pageWidth - margin, Math.min(274, y + 4));
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(100, 116, 139);
-  doc.text('Generated using TripSplit UPI', pageWidth / 2, Math.min(282, y + 12), { align: 'center' });
+  drawFooter();
 
   return doc;
 }
