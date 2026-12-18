@@ -49,56 +49,6 @@ export async function generateGeminiItinerary(options: {
   return response.data;
 }
 
-export interface WhatNextAlternative {
-  title: string;
-  location: string;
-  distanceEstimate: string;
-  whyItWorksNow: string;
-  insiderTip: string;
-}
-
-export interface WhatNextResponse {
-  situationAdvice: string;
-  alternatives: WhatNextAlternative[];
-}
-
-export async function getGeminiWhatNext(options: {
-  destination: string;
-  currentSpot: string;
-  weatherInfo?: string;
-  reason?: string;
-}): Promise<WhatNextResponse> {
-  const response = await postToGeminiApi({
-    action: 'what_next',
-    ...options,
-  });
-  return response.data;
-}
-
-export interface HiddenGemItem {
-  name: string;
-  category: 'dhaba' | 'sunset' | 'food' | 'scenic' | string;
-  location: string;
-  mustTryOrHighlight: string;
-  insiderTip: string;
-}
-
-export interface HiddenGemsResponse {
-  category: string;
-  gems: HiddenGemItem[];
-}
-
-export async function getGeminiHiddenGems(options: {
-  destination: string;
-  preferences?: string;
-}): Promise<HiddenGemsResponse> {
-  const response = await postToGeminiApi({
-    action: 'hidden_gems',
-    ...options,
-  });
-  return response.data;
-}
-
 export interface TripWrappedResponse {
   vibeTitle: string;
   catchphrase: string;
@@ -117,6 +67,48 @@ export interface TripWrappedResponse {
   }[];
 }
 
+export interface TripWrappedContext {
+  startDate?: string;
+  endDate?: string;
+  durationDays?: number;
+  members?: { name: string; role: string; specialty?: string }[];
+  itinerary?: {
+    dayNumber: number;
+    date: string;
+    title: string;
+    activities: { time: string; title: string; location: string; status: string; notes?: string }[];
+  }[];
+  commute?: {
+    tickets: {
+      mode: string;
+      title: string;
+      from: string;
+      to: string;
+      departureTime: string;
+      arrivalTime?: string;
+      seatsOrBerths?: string;
+    }[];
+    cab?: {
+      vehicleModel: string;
+      driverName: string;
+      pickupLocation: string;
+      pickupTime: string;
+      notes?: string;
+    } | null;
+  };
+  stays?: {
+    hotelName: string;
+    location?: string;
+    checkInDate: string;
+    checkOutDate: string;
+    roomType?: string;
+    paidStatus?: string;
+  }[];
+  votedAwards?: { title: string; winnerName: string; votes: number }[];
+  peakDay?: { label: string; date: string; total: number; count: number } | null;
+  biggestBill?: { title: string; amount: number; category: string; paidBy: string } | null;
+}
+
 export async function getGeminiTripWrapped(options: {
   tripName: string;
   destination: string;
@@ -124,27 +116,17 @@ export async function getGeminiTripWrapped(options: {
     totalSpend: number;
     currency: string;
     expenseCount: number;
-    expenses: { title: string; amount: number; category: string; paidBy: string; date?: string }[];
+    expenses: { title: string; amount: number; category: string; paidBy: string; date?: string; notes?: string }[];
     topCategories: { category: string; amount: number; pct: number }[];
     balances: { memberName: string; netBalance: number; totalPaid: number }[];
   };
+  tripContext?: TripWrappedContext;
 }): Promise<TripWrappedResponse> {
   const response = await postToGeminiApi({
     action: 'trip_wrapped',
     ...options,
   });
   return response.data;
-}
-
-export async function chatWithGeminiGuide(options: {
-  destination: string;
-  customPrompt: string;
-}): Promise<string> {
-  const response = await postToGeminiApi({
-    action: 'chat',
-    ...options,
-  });
-  return response.text;
 }
 
 export interface TripFaqContextPayload {

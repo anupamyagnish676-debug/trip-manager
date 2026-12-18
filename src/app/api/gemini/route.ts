@@ -571,57 +571,134 @@ function generateFallbackItinerary(destination: string, dayNum: number, userProm
   };
 }
 
-function generateFallbackTripWrapped(summary: any, tripName: string, destination: string) {
-  const total = summary.totalSpend || 0;
-  const count = summary.expenseCount || 0;
-  const cur = summary.currency || 'INR';
-  const topCat = summary.topCategories?.[0]?.category || 'food';
-  const memberCount = summary.balances?.length || 7;
+function generateFallbackTripWrapped(summary: any, tripName: string, destination: string, tripContext?: any) {
+  const total = summary?.totalSpend || 0;
+  const count = summary?.expenseCount || 0;
+  const cur = summary?.currency || 'INR';
+  const topCat = summary?.topCategories?.[0]?.category || 'food';
+  const topCatPct = summary?.topCategories?.[0]?.pct || 0;
+  const memberCount = tripContext?.members?.length || summary?.balances?.length || 1;
   const avgShare = memberCount > 0 ? Math.round(total / memberCount) : 0;
 
+  const itinerary = Array.isArray(tripContext?.itinerary) ? tripContext.itinerary : [];
+  const tickets = Array.isArray(tripContext?.commute?.tickets) ? tripContext.commute.tickets : [];
+  const cab = tripContext?.commute?.cab || null;
+  const stays = Array.isArray(tripContext?.stays) ? tripContext.stays : [];
+  const peakDay = tripContext?.peakDay || null;
+  const biggestBill = tripContext?.biggestBill || null;
+  const votedAwards = Array.isArray(tripContext?.votedAwards) ? tripContext.votedAwards : [];
+
+  const totalActivities = itinerary.reduce((acc: number, d: any) => acc + (d.activities?.length || 0), 0);
+  const dayTitles = itinerary.map((d: any) => `Day ${d.dayNumber}: ${d.title}`).slice(0, 4).join(' → ');
+  const commuteParts: string[] = [];
+  if (tickets.length > 0) {
+    commuteParts.push(tickets.map((t: any) => `${t.mode.toUpperCase()} (${t.title}: ${t.from} to ${t.to})`).slice(0, 3).join(', '));
+  }
+  if (cab?.vehicleModel) {
+    commuteParts.push(`${cab.vehicleModel}${cab.driverName ? ` with ${cab.driverName}` : ''}`);
+  }
+  const stayNames = stays.map((s: any) => `${s.hotelName}${s.location ? ` (${s.location})` : ''}`).join(', ');
+
+  const chapter1Story = itinerary.length > 0
+    ? `Across ${itinerary.length} packed days in ${destination}${tripContext?.startDate ? ` (${tripContext.startDate} to ${tripContext.endDate || ''})` : ''}, the ${memberCount}-member crew of "${tripName}" checked off ${totalActivities} planned stops — ${dayTitles}. Every day brought a new chapter of exploration, shared laughs, and unforgettable local sights.`
+    : `Across this epic ${destination} journey, the ${memberCount}-member crew of "${tripName}" turned every mile into a story. From morning departures to late-night recaps, the group stayed united through every single stop.`;
+
+  const chapter2Story =
+    commuteParts.length > 0 || stays.length > 0
+      ? `Getting there and settling in was half the adventure! ${commuteParts.length > 0 ? `The crew rolled through ${commuteParts.join(' and ')}. ` : ''}${stays.length > 0 ? `Home base was ${stayNames}, giving everyone the perfect spot to recharge between outings.` : 'Every transit leg kept the energy high and the playlist louder.'}`
+      : `Every transit leg, highway pitstop, and check-in ran smoothly as the crew navigated ${destination} together, turning ordinary travel hours into the best memories of the trip.`;
+
+  const chapter3Story = count > 0
+    ? `On the group ledger, the crew logged ${count} shared bills totaling ${cur} ${total.toLocaleString('en-IN')}. ${topCat.toUpperCase()} led the charts at ${topCatPct}% of group spend. ${peakDay ? `${peakDay.label} was the peak spending day (${cur} ${Math.round(peakDay.total).toLocaleString('en-IN')} across ${peakDay.count} bills). ` : ''}${biggestBill ? `The biggest group bill was "${biggestBill.title}" (${cur} ${Math.round(biggestBill.amount).toLocaleString('en-IN')}), fronted by ${biggestBill.paidBy}.` : ''}`
+    : `The group kept things light on the ledger while maximizing every moment together in ${destination}.`;
+
+  const chapter4Story = `The true hallmark of this crew: transparent, drama-free sharing! No matter who had cash handy or swiped at a counter, every group bill was tracked clearly${votedAwards.length > 0 ? ` and celebrated with group-voted awards like ${votedAwards.slice(0, 2).map((a: any) => `"${a.title}" (${a.winnerName})`).join(' & ')}` : ''}. Zero financial judgement, zero awkwardness — just pure friendship.`;
+
+  const memberList = tripContext?.members?.length
+    ? tripContext.members
+    : (summary?.balances || []).map((b: any) => ({ name: b.memberName }));
+
+  const personalityAwards = [
+    { title: 'The Master Route Navigator', reason: `Kept the crew on track across ${destination} with sharp timing and route instincts.` },
+    { title: 'The Feast & Dhaba Connoisseur', reason: 'Ensured the crew never missed the best local food, chai halts, and group dinners.' },
+    { title: 'The Aux Cable & Playlist DJ', reason: 'Kept the energy electric through every transit leg and late-night hangout.' },
+    { title: 'The Golden Hour Photographer', reason: 'Captured the candid moments, group portraits, and scenic highlights.' },
+    { title: 'The Logistics & Check-In Pro', reason: 'Made sure tickets, stays, and group schedules stayed effortless for everyone.' },
+    { title: 'The Trip Vibe Philosopher', reason: 'Brought endless stories, humor, and chill energy to every stop.' },
+    { title: 'The Early Bird Scout', reason: 'First one ready for sunrise plans and morning departures.' },
+    { title: 'The Chill Co-Pilot Legend', reason: 'Kept spirits high and everyone smiling from start to finish.' },
+    { title: 'The Equal Split Champion', reason: 'Stood for fair shares, transparent bills, and hassle-free brotherhood.' },
+  ];
+
+  const specialtyAwards: Record<string, { title: string; reason: string }> = {
+    transport: { title: 'The Transit & Route Captain', reason: 'Steered the commute logistics, tickets, and smooth transfers for the whole crew.' },
+    stay: { title: 'The Stay & Comfort Curator', reason: 'Handled hotel check-ins, room setups, and made sure everyone rested well.' },
+    food: { title: 'The Official Feast Director', reason: 'Curated the best local eats, dhabas, and group dining tables.' },
+    activities: { title: 'The Adventure & Plan Architect', reason: 'Kept the itinerary buzzing with must-visit spots and group activities.' },
+    photos: { title: 'The Memory & Reel Director', reason: 'Captured the iconic frames and candid moments that defined the trip.' },
+  };
+
   return {
-    vibeTitle: `${destination} Highway Legends Expedition`,
-    catchphrase: `A legendary mountain roadtrip where ${memberCount} friends shared ${count} bills equally with zero drama!`,
+    vibeTitle: `${destination} Crew Chronicles`,
+    catchphrase: `${memberCount} friends, ${itinerary.length > 0 ? `${itinerary.length} days, ` : ''}${count} group bills — zero drama and lifelong memories in ${destination}!`,
     totalSpendFormatted: `${cur} ${total.toLocaleString('en-IN')}`,
     chapters: [
       {
         chapterNumber: 1,
-        title: 'The Great Mountain Adventure',
-        icon: '🏔️',
-        story: `Across this epic ${destination} journey, the crew invested a grand total of ${cur} ${total.toLocaleString('en-IN')} across ${count} adventures. Dominating the trip was ${topCat.toUpperCase()}, fueling our journeys through winding ghats, misty peaks, and scenic halts. Every rupee was an investment in unforgettable memories.`,
-        statBadges: [`${cur} ${total.toLocaleString('en-IN')} Total Group Spend`, `${count} Bills Logged`, `Top Category: ${topCat}`],
+        title: 'The Itinerary & Trail',
+        icon: '🗺️',
+        story: chapter1Story,
+        statBadges: [
+          itinerary.length > 0 ? `${itinerary.length} Itinerary Days` : `${destination} Expedition`,
+          totalActivities > 0 ? `${totalActivities} Planned Activities` : `${memberCount} Travelers`,
+        ],
       },
       {
         chapterNumber: 2,
-        title: 'Peak Feast & Highway Milestones',
-        icon: '⚡',
-        story: `From steaming cups of roadside tea and hot parathas to authentic local dhabas, the group lived large. The team stayed united through every single pitstop, keeping spirits high across every kilometer of the journey!`,
-        statBadges: [`Avg ${cur} ${avgShare.toLocaleString('en-IN')} per friend`, `Peak Vibe: Highway Dhabas & Viewpoints`],
+        title: 'Wheels, Rails & Stays',
+        icon: '🚆',
+        story: chapter2Story,
+        statBadges: [
+          tickets.length > 0 ? `${tickets.length} Transit Tickets` : cab?.vehicleModel ? cab.vehicleModel : 'Group Commute',
+          stays.length > 0 ? `${stays.length} Stay${stays.length > 1 ? 's' : ''} Booked` : 'Crew Basecamp',
+        ],
       },
       {
         chapterNumber: 3,
+        title: 'Group Bills & Peak Moments',
+        icon: '⚡',
+        story: chapter3Story,
+        statBadges: [
+          `${cur} ${total.toLocaleString('en-IN')} Group Spend`,
+          `${count} Group Bills Logged`,
+          `Top: ${topCat.toUpperCase()} (${topCatPct}%)`,
+        ],
+      },
+      {
+        chapterNumber: 4,
         title: 'The Equal Split Fellowship',
         icon: '🤝',
-        story: `The true hallmark of this friendship: 100% EQUAL SHARES! No matter who had cash at hand or swiped at a stall, every friend chipped in equally at the end. Zero financial judgement, zero awkwardness, only pure brotherhood.`,
-        statBadges: ['100% Equal Split Homies', 'Zero Financial Judgement', 'Lifelong Memories'],
+        story: chapter4Story,
+        statBadges: [
+          `Avg ${cur} ${avgShare.toLocaleString('en-IN')} / friend`,
+          'Group Bills Only',
+          'Zero Financial Judgement',
+        ],
       },
     ],
-    memberSuperlatives: (summary.balances || []).map((b: any, idx: number) => {
-      // 100% PERSONALITY AND TRAVEL ROLE BASED — NEVER JUDGE ON MONEY!
-      const personalityAwards = [
-        { title: 'The Master Route Navigator', reason: 'Masterminded the scenic shortcuts, curve warnings, and mountain viewpoints.' },
-        { title: 'The Dhaba & Food Connoisseur', reason: 'Ensured the crew tasted the most delicious local feasts, fresh fry, and authentic dishes.' },
-        { title: 'The Aux Cable & Playlist DJ', reason: 'Kept the car sound system pumping with roadtrip anthems through every mountain turn.' },
-        { title: 'The Golden Hour Photographer', reason: 'Captured the most cinematic group portraits, mist reels, and scenic sunsets.' },
-        { title: 'The Highway Snack Auditor', reason: 'Kept the group fueled with biscuits, chips, and refreshing chai halts.' },
-        { title: 'The Mountain Philosopher', reason: 'Shared legendary roadtrip stories, deep talks, and endless laughs at every stop.' },
-        { title: 'The Early Bird Viewpoint Scout', reason: 'First to spot the sea of clouds and inspire the crew to reach the summit.' },
-        { title: 'The Chill Co-Pilot Legend', reason: 'Always kept the driver company with great energy, alertness, and endless jokes.' },
-        { title: 'The Equal Split Champion', reason: 'Stands tall for 100% equal brotherhood, fair shares, and hassle-free adventures.' },
-      ];
-      const match = personalityAwards[idx % personalityAwards.length];
+    memberSuperlatives: memberList.map((m: any, idx: number) => {
+      const voted = votedAwards.find((a: any) => a.winnerName === m.name);
+      if (voted) {
+        return {
+          memberName: m.name,
+          awardTitle: voted.title,
+          reason: `Voted by the crew (${voted.votes} vote${voted.votes > 1 ? 's' : ''}) as the standout legend of ${tripName}!`,
+        };
+      }
+      const specMatch = m.specialty && m.specialty !== 'none' ? specialtyAwards[m.specialty] : null;
+      const match = specMatch || personalityAwards[idx % personalityAwards.length];
       return {
-        memberName: b.memberName,
+        memberName: m.name,
         awardTitle: match.title,
         reason: match.reason,
       };
@@ -851,73 +928,109 @@ Return valid JSON matching:
     // ── 4. END-OF-TRIP "TRIP WRAPPED" STORYTELLER ──
     if (action === 'trip_wrapped') {
       const summary = body.financialSummary;
+      const tripContext: any = body.tripContext || {};
       const tripName = body.tripName || 'Our Trip';
-      const destination = body.destination || 'Koraput, Odisha';
+      const destination = body.destination || 'India';
 
-      if (!summary || !summary.expenses || summary.expenses.length === 0) {
+      const hasExpenses = Boolean(summary && Array.isArray(summary.expenses) && summary.expenses.length > 0);
+      const hasItinerary = Boolean(Array.isArray(tripContext.itinerary) && tripContext.itinerary.length > 0);
+
+      if (!hasExpenses && !hasItinerary) {
         return NextResponse.json(
           {
             error: 'NO_EXPENSES',
-            message: 'No expenses found to generate Trip Wrapped story.',
+            message: 'Log at least one group bill or itinerary day to generate the Trip Wrapped story.',
           },
           { status: 400 }
         );
       }
 
-      const systemInstruction = `You are the witty, observant, warm group storyteller for a Spotify Wrapped style roadtrip recap for ${destination}.
+      const systemInstruction = `You are the witty, observant, warm group storyteller for a Spotify Wrapped style trip recap for "${tripName}" (${destination}).
+
+YOUR MISSION — ANALYZE THE ENTIRE TRIP HOLISTICALLY:
+Weave together ALL real trip data provided:
+1. ITINERARY & DESTINATIONS: Reference actual day titles, activities, timings, and places visited.
+2. COMMUTE & TRANSIT: Reference actual trains, flights, buses, PNR routes, stations, or cab/driver details if present.
+3. STAYS & HOTELS: Reference actual hotel names, locations, check-in/out dates, or room types if present.
+4. GROUP BILLS ONLY: Analyze ONLY the group bills provided (personal solo bills have already been excluded). Mention real bill titles, top categories, peak spending day, and biggest group bill.
+5. CREW ROLES & VOTED AWARDS: Reference member specialties (transport, stay, food, activities, photos) and any group-voted awards if present.
 
 STRICT MANDATORY POLICY — ZERO FINANCIAL JUDGEMENT:
-1. Every member of this group shares ALL trip costs 100% EQUALLY at the end!
+1. Group bills are shared fairly among the crew!
 2. Upfront card swipes or cash payments were purely logistical (whoever had cash or connectivity at the counter).
 3. NEVER judge, rank, shame, or mock any friend for how much money they spent, paid, or didn't pay upfront.
 4. DO NOT call anyone "cheap", "minimalist spender", "freeloader", "debtor", or praise anyone for having "more money".
-5. Every single member award ("memberSuperlatives") MUST be 100% focused on ROADTRIP PERSONALITY, TRAVEL HABITS, ENERGY, AND HUMOR (e.g., "The Master Route Navigator", "The Dhaba Connoisseur", "The Aux Cable DJ", "The Golden Hour Photographer", "The Highway Snack Auditor", "The Mountain Philosopher", "The Early Morning Scout", "The 100% Equal Split Champion").
-6. Chapter 3 MUST celebrate "The Equal Split Fellowship": highlighting that all friends share equally down to the rupee, celebrating lifelong brotherhood and zero money tension.
+5. Every single member award ("memberSuperlatives") MUST be 100% focused on TRIP PERSONALITY, TRAVEL SPECIALTY, ENERGY, AND HUMOR (incorporating voted awards or their trip specialty when available).
+6. Chapter 4 MUST celebrate "The Equal Split Fellowship": transparent group sharing, lifelong friendship, and zero money tension.
 
 Return valid JSON matching:
 {
-  "vibeTitle": "3-5 word clever theme for this group's roadtrip vibe (e.g. 'The Mountain Mist Highway Fellowship')",
-  "catchphrase": "Punchy 1-sentence recap of the trip's legendary memories & equal sharing",
-  "totalSpendFormatted": "Total formatted spend string",
+  "vibeTitle": "3-5 word clever theme tailored to this exact trip & destination",
+  "catchphrase": "Punchy 1-sentence recap referencing their real journey, commute/itinerary, and group spirit",
+  "totalSpendFormatted": "Total formatted group spend string",
   "chapters": [
     {
       "chapterNumber": 1,
-      "title": "The Roadtrip Chronicles & Vibe",
-      "icon": "🏔️",
-      "story": "2-3 paragraphs analyzing the journey, where the crew traveled, dominant categories (food, dhabas, fuel, scenic spots), and group spirit.",
-      "statBadges": ["Total spend investment", "Bills logged", "Top adventure category"]
+      "title": "The Itinerary & Trail",
+      "icon": "🗺️",
+      "story": "2-3 vivid paragraphs weaving together the trip dates, destinations, day-by-day itinerary highlights, and places explored.",
+      "statBadges": ["Duration / Days", "Activities or Places", "Destination Vibe"]
     },
     {
       "chapterNumber": 2,
-      "title": "Peak Feasts & Highway Milestones",
-      "icon": "⚡",
-      "story": "Story of the most memorable group feasts, biggest team activities, scenic road moments, and high spirits.",
-      "statBadges": ["Average equal share per friend", "Group milestone"]
+      "title": "Wheels, Rails & Stays",
+      "icon": "🚆",
+      "story": "Story of how the crew traveled (trains, flights, buses, cabs, road legs) and where they stayed (hotels/resorts/check-ins), turning logistics into memories.",
+      "statBadges": ["Commute highlight", "Stay highlight"]
     },
     {
       "chapterNumber": 3,
-      "title": "The Equal Split Fellowship & Brotherhood",
+      "title": "Group Bills, Feasts & Peak Moments",
+      "icon": "⚡",
+      "story": "Story analyzing the real group bills (excluding personal spends), dominant categories, peak spending day, biggest group bill, and memorable food/activity splurges.",
+      "statBadges": ["Total group spend", "Group bills count", "Top category & peak day"]
+    },
+    {
+      "chapterNumber": 4,
+      "title": "The Equal Split Fellowship",
       "icon": "🤝",
-      "story": "Warm, uplifting story celebrating 100% equal sharing between all friends, zero financial tension, and unforgettable roadtrip memories.",
-      "statBadges": ["100% Equal Split Homies", "Zero Judgement Zone", "Lifelong Friends"]
+      "story": "Warm, uplifting finale celebrating fair sharing, crew specialties/voted awards, zero financial tension, and unforgettable friendships.",
+      "statBadges": ["Group Bills Only", "Zero Judgement Zone", "Lifelong Crew"]
     }
   ],
   "memberSuperlatives": [
     {
       "memberName": "Name of member",
-      "awardTitle": "Affectionate personality award (e.g. 'The Master Route Navigator', 'The Golden Hour Photographer', 'The Dhaba Connoisseur')",
-      "reason": "Fun behavioral/roadtrip reason celebrating their energy, habits, or navigation (NEVER about money or upfront payments)"
+      "awardTitle": "Affectionate personality/specialty award",
+      "reason": "Fun behavioral/travel reason referencing their trip role, itinerary, commute, or vibe (NEVER about money or upfront payments)"
     }
   ]
 }`;
 
-      const prompt = `Analyze this group trip: "${tripName}" in ${destination}.
-Total Spend: ${summary.currency} ${summary.totalSpend} across ${summary.expenseCount} bills.
-Top Categories: ${JSON.stringify(summary.topCategories)}.
-All Members: ${(summary.balances || []).map((b: any) => b.memberName).join(', ')}.
-Sample Activities: ${JSON.stringify(summary.expenses.slice(0, 15))}.
+      const prompt = `Analyze this complete trip: "${tripName}" in ${destination}.
+Trip Dates: ${tripContext.startDate || 'N/A'} to ${tripContext.endDate || 'N/A'} (${tripContext.durationDays || 'N/A'} days).
+Members & Specialties: ${JSON.stringify(tripContext.members || (summary?.balances || []).map((b: any) => ({ name: b.memberName })))}.
 
-IMPORTANT REMINDER: All friends share 100% equally! Assign superlatives purely for travel personality, navigation, music, food love, and roadtrip vibes. Zero money-based awards!`;
+ITINERARY DAYS:
+${JSON.stringify(tripContext.itinerary || [])}
+
+COMMUTE (TICKETS & CAB):
+${JSON.stringify(tripContext.commute || {})}
+
+HOTEL STAYS:
+${JSON.stringify(tripContext.stays || [])}
+
+VOTED AWARDS:
+${JSON.stringify(tripContext.votedAwards || [])}
+
+GROUP FINANCIAL SUMMARY (PERSONAL BILLS EXCLUDED):
+Total Group Spend: ${summary?.currency || 'INR'} ${summary?.totalSpend || 0} across ${summary?.expenseCount || 0} group bills.
+Top Categories: ${JSON.stringify(summary?.topCategories || [])}.
+Peak Spending Day: ${JSON.stringify(tripContext.peakDay || null)}.
+Biggest Group Bill: ${JSON.stringify(tripContext.biggestBill || null)}.
+All Group Bills: ${JSON.stringify((summary?.expenses || []).slice(0, 80))}.
+
+IMPORTANT REMINDER: Use specific names of places, trains/cabs, hotels, and group bills from the data above. Assign superlatives purely for travel personality, specialty, navigation, music, food love, and trip vibes — ZERO money-based awards!`;
 
       if (apiKey) {
         try {
@@ -932,7 +1045,7 @@ IMPORTANT REMINDER: All friends share 100% equally! Assign superlatives purely f
       }
 
       // High-quality local storyteller fallback
-      const fallbackStory = generateFallbackTripWrapped(summary, tripName, destination);
+      const fallbackStory = generateFallbackTripWrapped(summary, tripName, destination, tripContext);
       return NextResponse.json({ success: true, data: fallbackStory, isFallback: true });
     }
 

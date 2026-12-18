@@ -3,30 +3,17 @@
 import React, { useState } from 'react';
 import { Trip } from '@/types';
 import { formatMoney } from '@/lib/currency';
-import { calculateMemberBalances } from '@/lib/calculations';
+import { calculateMemberBalances, isExpensePersonal } from '@/lib/calculations';
 import {
   Sparkles,
   Trophy,
-  Share2,
   Copy,
   Check,
   Download,
-  Calendar,
-  Users,
-  CreditCard,
-  Flame,
-  Award,
-  Heart,
-  Car,
-  Utensils,
-  Hotel,
   ChevronLeft,
   ChevronRight,
-  TrendingUp,
-  MessageCircle,
   Zap,
   Loader2,
-  RotateCcw,
   SlidersHorizontal,
 } from 'lucide-react';
 import jsPDF from 'jspdf';
@@ -51,14 +38,17 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
   const [storyMode, setStoryMode] = useState<'gemini' | 'standard'>('gemini');
   const [isWrappedDrawerOpen, setIsWrappedDrawerOpen] = useState(false);
 
-  // ── Financial Calculations ──
-  const totalSpend = trip.expenses.reduce((sum, e) => sum + e.amount, 0);
+  // ── Group-Only Financial Calculations (exclude personal solo bills) ──
+  const groupExpenses = trip.expenses.filter((e) => !isExpensePersonal(e));
+  const personalExpenseCount = trip.expenses.length - groupExpenses.length;
+
+  const totalSpend = groupExpenses.reduce((sum, e) => sum + e.amount, 0);
   const memberCount = trip.members.length || 1;
   const avgPerPerson = totalSpend / memberCount;
 
-  // 1. Spender Ranking
+  // 1. Spender Ranking (group bills only)
   const spendByMember: Record<string, number> = {};
-  trip.expenses.forEach((e) => {
+  groupExpenses.forEach((e) => {
     spendByMember[e.paidBy] = (spendByMember[e.paidBy] || 0) + e.amount;
   });
 
@@ -66,23 +56,18 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
     .map(([mId, amt]) => ({ member: trip.members.find((m) => m.id === mId) || trip.members[0], amount: amt }))
     .sort((a, b) => b.amount - a.amount);
 
-  const topSpender = sortedSpenders[0]?.member || trip.members[0];
-  const maxSpent = sortedSpenders[0]?.amount || 0;
-  const secondSpender = sortedSpenders[1]?.member || null;
-  const secondSpent = sortedSpenders[1]?.amount || 0;
-
-  // 2. Biggest Single Bill
-  let biggestBill = trip.expenses[0] || null;
-  trip.expenses.forEach((e) => {
+  // 2. Biggest Single Group Bill
+  let biggestBill = groupExpenses[0] || null;
+  groupExpenses.forEach((e) => {
     if (!biggestBill || e.amount > biggestBill.amount) {
       biggestBill = e;
     }
   });
   const biggestBillPayer = biggestBill ? trip.members.find((m) => m.id === biggestBill.paidBy) : null;
 
-  // 3. Category Dominance
+  // 3. Category Dominance (group bills only)
   const categoryTotals: Record<string, number> = {};
-  trip.expenses.forEach((e) => {
+  groupExpenses.forEach((e) => {
     categoryTotals[e.category] = (categoryTotals[e.category] || 0) + e.amount;
   });
 
@@ -96,9 +81,9 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
   });
   const topCatPct = totalSpend > 0 ? Math.round((topCatAmount / totalSpend) * 100) : 0;
 
-  // 4. Peak Spending Day
+  // 4. Peak Spending Day (group bills only)
   const spendByDate: Record<string, { total: number; count: number }> = {};
-  trip.expenses.forEach((e) => {
+  groupExpenses.forEach((e) => {
     const d = e.paidAt || 'Trip Days';
     if (!spendByDate[d]) spendByDate[d] = { total: 0, count: 0 };
     spendByDate[d].total += e.amount;
@@ -121,44 +106,81 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
     const start = new Date(trip.startDate).getTime();
     const current = new Date(peakDayDate).getTime();
     const dayDiff = Math.round((current - start) / (1000 * 60 * 60 * 24)) + 1;
-    if (dayDiff > 0 && dayDiff <= 10) {
+    if (dayDiff > 0 && dayDiff <= 30) {
       peakDayLabel = `Day ${dayDiff}`;
     } else {
       peakDayLabel = peakDayDate;
     }
   }
 
-  // 5. Standard Narrative Fallbacks
+  // 5. Itinerary, Commute & Stay Summaries
+  const itineraryDays = trip.itineraryDays || [];
+  const totalActivities = itineraryDays.reduce((sum, d) => sum + (d.activities?.length || 0), 0);
+  const completedActivities = itineraryDays.reduce(
+    (sum, d) => sum + (d.activities?.filter((a) => a.status === 'completed').length || 0),
+    0
+  );
+  const transportTickets = trip.transportTickets || [];
+  const hotelBookings = trip.hotelBookings || [];
+  const cab = trip.cabLogistics;
+
+  const durationDays =
+    trip.startDate && trip.endDate
+      ? Math.max(1, Math.round((new Date(trip.endDate).getTime() - new Date(trip.startDate).getTime()) / (1000 * 60 * 60 * 24)) + 1)
+      : itineraryDays.length || undefined;
+
+  // 6. Standard Narrative Fallbacks (Holistic: Itinerary + Commute + Group Bills + Crew)
   const categoryFriendlyNames: Record<string, string> = {
-    food: 'food, seafood & beachside dhabas',
-    travel: 'highway cabs, trains & commute',
+    food: 'food, seafood & local dhabas',
+    travel: 'trains, cabs & local commute',
     fuel: 'highway petrol, tolls & parking',
     stay: 'hotel check-ins & stays',
-    activities: 'temple tickets, boating & sports',
-    shopping: 'handicrafts, Khaja sweets & souvenirs',
-    other: 'miscellaneous group splurges',
+    activities: 'tickets, sightseeing & activities',
+    drinks: 'beverages & evening hangouts',
+    groceries: 'snacks, water & supplies',
+    misc: 'miscellaneous group splurges',
   };
 
+  const standardItineraryChapter = [
+    itineraryDays.length > 0
+      ? `🗺️ ${itineraryDays.length} planned days across ${trip.destination}: ${itineraryDays.slice(0, 3).map((d) => `Day ${d.dayNumber} (${d.title})`).join(' → ')}${itineraryDays.length > 3 ? ` + ${itineraryDays.length - 3} more` : ''}.`
+      : `🗺️ ${trip.name} explored ${trip.destination}${durationDays ? ` over ${durationDays} days` : ''} with ${memberCount} friends.`,
+    totalActivities > 0
+      ? `📍 ${totalActivities} itinerary stops scheduled${completedActivities > 0 ? ` (${completedActivities} already checked off!)` : ''}.`
+      : `📍 Every stop and detour added to the group's shared story.`,
+  ];
+
+  const standardCommuteChapter = [
+    transportTickets.length > 0
+      ? `🚆 Transit Legs: ${transportTickets.map((t) => `${t.mode.toUpperCase()} "${t.title}" (${t.departureStation} → ${t.arrivalStation})`).slice(0, 3).join(' • ')}.`
+      : cab?.vehicleModel
+        ? `🚗 Road Wheels: ${cab.vehicleModel}${cab.driverName ? ` driven by ${cab.driverName}` : ''} from ${cab.pickupLocation || trip.destination}.`
+        : `🚗 Seamless group commute connecting every destination on the map.`,
+    hotelBookings.length > 0
+      ? `🏨 Stays & Basecamp: ${hotelBookings.map((h) => `${h.hotelName}${h.location ? ` (${h.location})` : ''}`).join(', ')}.`
+      : `🏨 Cozy stays & basecamps kept the crew recharged for every morning plan.`,
+  ];
+
   const standardChapter1 = [
-    `📊 Your group spent ${topCatPct}% of the budget on ${categoryFriendlyNames[topCategory] || topCategory} alone!`,
+    `📊 Your group spent ${topCatPct}% of group funds on ${categoryFriendlyNames[topCategory] || topCategory} alone across ${groupExpenses.length} shared bills!`,
     peakDayTotal > 0
-      ? `🔥 ${peakDayLabel} was your peak spending day (${formatMoney(peakDayTotal, trip.currency)} across ${peakDayCount} activities).`
-      : `🔥 Spending remained steady across the entire vacation.`,
+      ? `🔥 ${peakDayLabel} was your peak spending day (${formatMoney(peakDayTotal, trip.currency)} across ${peakDayCount} group bills).`
+      : `🔥 Group spending remained steady across the entire trip.`,
     biggestBill
-      ? `💎 The biggest single check was "${biggestBill.title}" (${formatMoney(biggestBill.amount, trip.currency)}) fronted by ${biggestBillPayer?.name || 'the group'}.`
+      ? `💎 The biggest group bill was "${biggestBill.title}" (${formatMoney(biggestBill.amount, trip.currency)}) fronted by ${biggestBillPayer?.name || 'the group'}.`
       : `💎 Group bills were distributed evenly across small stops.`,
   ];
 
   const standardChapter2 = [
-    `🤝 100% Equal Split: All ${memberCount} friends share every expense equally down to the exact rupee!`,
-    `💳 Seamless UPI debt simplification eliminated all confusion into direct 1-tap settlements.`,
-    `✨ Zero financial judgement, 100% transparency, and lifelong roadtrip brotherhood!`,
+    `🤝 Group-Only Ledger: ${groupExpenses.length} shared bills tracked fairly across ${memberCount} friends${personalExpenseCount > 0 ? ` (${personalExpenseCount} private personal bills kept separate)` : ''}.`,
+    `💳 Seamless UPI debt simplification turned complex group splits into direct 1-tap settlements.`,
+    `✨ Zero financial judgement, 100% transparency, and lifelong travel brotherhood!`,
   ];
 
   // ── Action: Generate Real Story with Gemini ──
   const handleGenerateGeminiStory = async () => {
-    if (trip.expenses.length === 0) {
-      alert('Log at least one bill to generate the Trip Wrapped story!');
+    if (groupExpenses.length === 0 && itineraryDays.length === 0) {
+      alert('Log at least one group bill or itinerary day to generate the Trip Wrapped story!');
       return;
     }
 
@@ -169,19 +191,22 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
     const financialSummary = {
       totalSpend,
       currency: trip.currency || 'INR',
-      expenseCount: trip.expenses.length,
-      expenses: trip.expenses.map((e) => ({
+      expenseCount: groupExpenses.length,
+      expenses: groupExpenses.map((e) => ({
         title: e.title,
         amount: e.amount,
         category: e.category,
-        paidBy: trip.members.find((m) => m.id === e.paidBy)?.name || e.paidBy,
+        paidBy: e.paidBy === 'POT' ? 'Group Pot' : (trip.members.find((m) => m.id === e.paidBy)?.name || e.paidBy),
         date: e.paidAt,
+        notes: e.notes,
       })),
-      topCategories: Object.entries(categoryTotals).map(([cat, amt]) => ({
-        category: cat,
-        amount: amt,
-        pct: totalSpend > 0 ? Math.round((amt / totalSpend) * 100) : 0,
-      })),
+      topCategories: Object.entries(categoryTotals)
+        .sort((a, b) => b[1] - a[1])
+        .map(([cat, amt]) => ({
+          category: cat,
+          amount: amt,
+          pct: totalSpend > 0 ? Math.round((amt / totalSpend) * 100) : 0,
+        })),
       balances: balances.map((b) => ({
         memberName: b.member.name,
         netBalance: b.netBalance,
@@ -189,11 +214,86 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
       })),
     };
 
+    const votedAwards = (trip.awards || [])
+      .map((award) => {
+        const counts: Record<string, number> = {};
+        Object.values(award.votes || {}).forEach((candidateId) => {
+          counts[candidateId] = (counts[candidateId] || 0) + 1;
+        });
+        const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+        if (!top) return null;
+        const winner = trip.members.find((m) => m.id === top[0]);
+        return winner ? { title: award.title, winnerName: winner.name, votes: top[1] } : null;
+      })
+      .filter((x): x is { title: string; winnerName: string; votes: number } => Boolean(x));
+
+    const tripContext = {
+      startDate: trip.startDate,
+      endDate: trip.endDate,
+      durationDays,
+      members: trip.members.map((m) => ({
+        name: m.name,
+        role: m.role,
+        specialty: m.specialty,
+      })),
+      itinerary: itineraryDays.map((d) => ({
+        dayNumber: d.dayNumber,
+        date: d.date,
+        title: d.title,
+        activities: (d.activities || []).map((a) => ({
+          time: a.time,
+          title: a.title,
+          location: a.location,
+          status: a.status,
+          notes: a.notes,
+        })),
+      })),
+      commute: {
+        tickets: transportTickets.map((t) => ({
+          mode: t.mode,
+          title: t.title,
+          from: t.departureStation,
+          to: t.arrivalStation,
+          departureTime: t.departureTime,
+          arrivalTime: t.arrivalTime,
+          seatsOrBerths: t.seatsOrBerths,
+        })),
+        cab: cab?.vehicleModel
+          ? {
+              vehicleModel: cab.vehicleModel,
+              driverName: cab.driverName,
+              pickupLocation: cab.pickupLocation,
+              pickupTime: cab.pickupTime,
+              notes: cab.notes,
+            }
+          : null,
+      },
+      stays: hotelBookings.map((h) => ({
+        hotelName: h.hotelName,
+        location: h.location,
+        checkInDate: h.checkInDate,
+        checkOutDate: h.checkOutDate,
+        roomType: h.roomType,
+        paidStatus: h.paidStatus,
+      })),
+      votedAwards,
+      peakDay: peakDayTotal > 0 ? { label: peakDayLabel, date: peakDayDate, total: peakDayTotal, count: peakDayCount } : null,
+      biggestBill: biggestBill
+        ? {
+            title: biggestBill.title,
+            amount: biggestBill.amount,
+            category: biggestBill.category,
+            paidBy: biggestBill.paidBy === 'POT' ? 'Group Pot' : (biggestBillPayer?.name || 'Group'),
+          }
+        : null,
+    };
+
     try {
       const story = await getGeminiTripWrapped({
         tripName: trip.name,
         destination: trip.destination,
         financialSummary,
+        tripContext,
       });
       setGeminiStory(story);
       setStoryMode('gemini');
@@ -216,13 +316,25 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
         }))
       : [
           {
+            title: 'The Itinerary & Trail',
+            icon: '🗺️',
+            story: standardItineraryChapter.join('\n\n'),
+            badges: standardItineraryChapter,
+          },
+          {
+            title: 'Wheels, Rails & Stays',
+            icon: '🚆',
+            story: standardCommuteChapter.join('\n\n'),
+            badges: standardCommuteChapter,
+          },
+          {
             title: 'The Money Story',
             icon: '💸',
             story: standardChapter1.join('\n\n'),
             badges: standardChapter1,
           },
           {
-            title: 'The Crew & Banker Dynamics',
+            title: 'The Crew & Equal Split Fellowship',
             icon: '👑',
             story: standardChapter2.join('\n\n'),
             badges: standardChapter2,
@@ -254,7 +366,7 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
           (m) => `👑 *${m.memberName}*: "${m.awardTitle}" (${m.reason})`
         ),
         `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-        `💎 Total Spend: ${formatMoney(totalSpend, trip.currency)} across ${trip.expenses.length} bills`,
+        `💎 Total Group Spend: ${formatMoney(totalSpend, trip.currency)} across ${groupExpenses.length} group bills`,
         `Generated with Google Gemini AI & Trip Manager 🚀`,
       ];
     } else {
@@ -262,9 +374,13 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
         `✨ *${trip.name} - OFFICIAL TRIP WRAPPED 2026* ✨`,
         `📍 Destination: ${trip.destination}`,
         `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
-        `💎 *THE MONEY STORY*:`,
+        `🗺️ *ITINERARY & COMMUTE*:`,
+        ...standardItineraryChapter.map((m) => `• ${m}`),
+        ...standardCommuteChapter.map((m) => `• ${m}`),
+        `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
+        `💎 *THE MONEY STORY (GROUP BILLS)*:`,
         ...standardChapter1.map((m) => `• ${m}`),
-        `• *Total Spend*: ${formatMoney(totalSpend, trip.currency)} (Average: ${formatMoney(avgPerPerson, trip.currency)}/friend)`,
+        `• *Total Group Spend*: ${formatMoney(totalSpend, trip.currency)} (Average: ${formatMoney(avgPerPerson, trip.currency)}/friend)`,
         `━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
         `👥 *THE CREW DYNAMICS*:`,
         ...standardChapter2.map((c) => `• ${c}`),
@@ -334,7 +450,7 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
     doc.setFontSize(9.5);
     const vibeLabel = sanitizePdfText(geminiStory?.vibeTitle || 'Trip Story & Financial Summary');
     doc.text(sanitizePdfText(`Destination: ${trip.destination}  |  ${vibeLabel}`), margin, 27);
-    doc.text(`Generated: ${new Date().toLocaleDateString('en-IN')}  |  ${trip.members.length} Friends  |  ${trip.expenses.length} Bills`, margin, 34);
+    doc.text(`Generated: ${new Date().toLocaleDateString('en-IN')}  |  ${trip.members.length} Friends  |  ${groupExpenses.length} Group Bills`, margin, 34);
 
     y = 54;
 
@@ -409,7 +525,7 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
         y += storyLines.length * 4.8 + 4;
       });
     } else {
-      [...standardChapter1, ...standardChapter2].forEach((line) => {
+      [...standardItineraryChapter, ...standardCommuteChapter, ...standardChapter1, ...standardChapter2].forEach((line) => {
         const cleanLine = sanitizePdfText(line);
         if (!cleanLine) return;
         const wrapped = doc.splitTextToSize(`- ${cleanLine}`, contentWidth - 4);
@@ -498,7 +614,7 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Real Gemini narrative analyzing your bills, peak days, and payer habits into a Spotify Wrapped story
+            AI storyteller weaving your itinerary, commute, stays, and group bills into a Spotify Wrapped story
           </p>
         </div>
 
@@ -725,11 +841,11 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
       {/* 4 Big Summary Metric Tiles (Wholesome Equal Split - Zero Money Shaming) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="glass-card p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-1 shadow-xs">
-          <span className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 block">Total Spend</span>
+          <span className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 block">Total Group Spend</span>
           <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
             {formatMoney(totalSpend, trip.currency)}
           </div>
-          <span className="text-[10px] text-slate-500 block">All trip bills</span>
+          <span className="text-[10px] text-slate-500 block">Shared group bills</span>
         </div>
 
         <div className="glass-card p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-1 shadow-xs">
@@ -741,12 +857,12 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
         </div>
 
         <div className="glass-card p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-1 shadow-xs">
-          <span className="text-[10px] uppercase font-bold text-purple-600 dark:text-purple-400 block">Total Bills Logged</span>
+          <span className="text-[10px] uppercase font-bold text-purple-600 dark:text-purple-400 block">Group Bills Logged</span>
           <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
-            {trip.expenses.length} bills
+            {groupExpenses.length} bills
           </div>
           <span className="text-[10px] text-slate-500 block font-mono">
-            Across {memberCount} friends
+            {personalExpenseCount > 0 ? `${personalExpenseCount} personal excluded` : `Across ${memberCount} friends`}
           </span>
         </div>
 
