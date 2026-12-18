@@ -129,7 +129,7 @@ async function fetchGeminiWithEndpoint(
   prompt: string,
   systemInstruction?: string,
   responseJson: boolean = false,
-  timeoutMs: number = 8500
+  timeoutMs: number = 16000
 ): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/${endpoint.version}/models/${endpoint.model}:generateContent?key=${apiKey}`;
 
@@ -137,7 +137,7 @@ async function fetchGeminiWithEndpoint(
   const payload: any = {
     generationConfig: {
       temperature: 0.7,
-      maxOutputTokens: responseJson ? 2048 : 1024,
+      maxOutputTokens: responseJson ? 4096 : 1024,
     },
   };
 
@@ -638,8 +638,15 @@ function generateFallbackTripWrapped(summary: any, tripName: string, destination
     photos: { title: 'The Memory & Reel Director', reason: 'Captured the iconic frames and candid moments that defined the trip.' },
   };
 
+  const dynamicVibeTitle =
+    tickets.length > 0 && stays.length > 0
+      ? `${tripName}: Rails, Stays & Memories`
+      : itinerary.length > 0
+        ? `${tripName}: ${itinerary.length}-Day ${destination} Trail`
+        : `${tripName}: ${destination} Unwrapped`;
+
   return {
-    vibeTitle: `${destination} Crew Chronicles`,
+    vibeTitle: dynamicVibeTitle,
     catchphrase: `${memberCount} friends, ${itinerary.length > 0 ? `${itinerary.length} days, ` : ''}${count} group bills — zero drama and lifelong memories in ${destination}!`,
     totalSpendFormatted: `${cur} ${total.toLocaleString('en-IN')}`,
     chapters: [
@@ -1039,6 +1046,7 @@ IMPORTANT REMINDER: Use specific names of places, trains/cabs, hotels, and group
           if (parsed && Array.isArray(parsed.chapters) && parsed.chapters.length > 0) {
             return NextResponse.json({ success: true, data: parsed });
           }
+          console.warn('Gemini trip_wrapped returned unparseable JSON, falling back. Length:', result?.length);
         } catch (apiErr: any) {
           console.warn('Gemini trip_wrapped failed, using local smart generator:', apiErr.message);
         }

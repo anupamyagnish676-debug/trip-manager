@@ -683,9 +683,16 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
       {geminiStory && (
         <div className="p-4 rounded-3xl bg-gradient-to-r from-purple-900/60 via-indigo-900/60 to-rose-900/60 border border-purple-500/40 text-white flex items-center justify-between gap-3 flex-wrap shadow-lg">
           <div>
-            <span className="text-[10px] uppercase font-black tracking-widest text-amber-300">
-              OFFICIAL GROUP VIBE
-            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] uppercase font-black tracking-widest text-amber-300">
+                OFFICIAL GROUP VIBE
+              </span>
+              {geminiStory.isFallback && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                  Smart Offline Story
+                </span>
+              )}
+            </div>
             <h3 className="text-base sm:text-lg font-black mt-0.5">
               &quot;{geminiStory.vibeTitle}&quot;
             </h3>

@@ -53,6 +53,7 @@ export interface TripWrappedResponse {
   vibeTitle: string;
   catchphrase: string;
   totalSpendFormatted?: string;
+  isFallback?: boolean;
   chapters: {
     chapterNumber: number;
     title: string;
@@ -126,7 +127,10 @@ export async function getGeminiTripWrapped(options: {
     action: 'trip_wrapped',
     ...options,
   });
-  return response.data;
+  return {
+    ...response.data,
+    isFallback: Boolean(response.isFallback),
+  };
 }
 
 export interface TripFaqContextPayload {
