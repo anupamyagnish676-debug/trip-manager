@@ -101,9 +101,15 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
     }
   });
 
+  // 5. Itinerary, Commute & Stay Summaries
+  const itineraryDays = [...(trip.itineraryDays || [])].sort((a, b) => a.dayNumber - b.dayNumber);
+  const dayDates = itineraryDays.map((d) => d.date?.trim()).filter((d): d is string => Boolean(d));
+  const effectiveStartDate = dayDates.length > 0 ? dayDates[0] : trip.startDate;
+  const effectiveEndDate = dayDates.length > 0 ? dayDates[dayDates.length - 1] : trip.endDate;
+
   let peakDayLabel = 'Peak Day';
-  if (trip.startDate && peakDayDate) {
-    const start = new Date(trip.startDate).getTime();
+  if (effectiveStartDate && peakDayDate) {
+    const start = new Date(effectiveStartDate).getTime();
     const current = new Date(peakDayDate).getTime();
     const dayDiff = Math.round((current - start) / (1000 * 60 * 60 * 24)) + 1;
     if (dayDiff > 0 && dayDiff <= 30) {
@@ -113,8 +119,6 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
     }
   }
 
-  // 5. Itinerary, Commute & Stay Summaries
-  const itineraryDays = trip.itineraryDays || [];
   const totalActivities = itineraryDays.reduce((sum, d) => sum + (d.activities?.length || 0), 0);
   const completedActivities = itineraryDays.reduce(
     (sum, d) => sum + (d.activities?.filter((a) => a.status === 'completed').length || 0),
@@ -125,8 +129,8 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
   const cab = trip.cabLogistics;
 
   const durationDays =
-    trip.startDate && trip.endDate
-      ? Math.max(1, Math.round((new Date(trip.endDate).getTime() - new Date(trip.startDate).getTime()) / (1000 * 60 * 60 * 24)) + 1)
+    effectiveStartDate && effectiveEndDate
+      ? Math.max(1, Math.round((new Date(effectiveEndDate).getTime() - new Date(effectiveStartDate).getTime()) / (1000 * 60 * 60 * 24)) + 1)
       : itineraryDays.length || undefined;
 
   // 6. Standard Narrative Fallbacks (Holistic: Itinerary + Commute + Group Bills + Crew)
@@ -228,8 +232,8 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
       .filter((x): x is { title: string; winnerName: string; votes: number } => Boolean(x));
 
     const tripContext = {
-      startDate: trip.startDate,
-      endDate: trip.endDate,
+      startDate: effectiveStartDate,
+      endDate: effectiveEndDate,
       durationDays,
       members: trip.members.map((m) => ({
         name: m.name,
