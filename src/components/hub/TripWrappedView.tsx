@@ -154,14 +154,18 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
       : `📍 Every stop and detour added to the group's shared story.`,
   ];
 
+  const uniqueTicketModes = Array.from(new Set(transportTickets.map((t) => t.mode.toUpperCase())));
+  const firstTicket = transportTickets[0];
+  const lastTicket = transportTickets[transportTickets.length - 1];
+
   const standardCommuteChapter = [
     transportTickets.length > 0
-      ? `🚆 Transit Legs: ${transportTickets.map((t) => `${t.mode.toUpperCase()} "${t.title}" (${t.departureStation} → ${t.arrivalStation})`).slice(0, 3).join(' • ')}.`
+      ? `🚆 Transit Arc: ${transportTickets.length} ${uniqueTicketModes.join('/')} leg${transportTickets.length > 1 ? 's' : ''}${firstTicket ? ` (${firstTicket.departureStation} → ${lastTicket?.arrivalStation || firstTicket.arrivalStation})` : ''}.`
       : cab?.vehicleModel
         ? `🚗 Road Wheels: ${cab.vehicleModel}${cab.driverName ? ` driven by ${cab.driverName}` : ''} from ${cab.pickupLocation || trip.destination}.`
         : `🚗 Seamless group commute connecting every destination on the map.`,
     hotelBookings.length > 0
-      ? `🏨 Stays & Basecamp: ${hotelBookings.map((h) => `${h.hotelName}${h.location ? ` (${h.location})` : ''}`).join(', ')}.`
+      ? `🏨 Stays & Basecamp: ${hotelBookings.map((h) => `${h.hotelName}${h.location ? ` (${h.location})` : ''}`).slice(0, 3).join(', ')}.`
       : `🏨 Cozy stays & basecamps kept the crew recharged for every morning plan.`,
   ];
 
@@ -253,14 +257,13 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
         })),
       })),
       commute: {
-        tickets: transportTickets.map((t) => ({
+        tickets: transportTickets.slice(0, 4).map((t) => ({
           mode: t.mode,
           title: t.title,
           from: t.departureStation,
           to: t.arrivalStation,
           departureTime: t.departureTime,
           arrivalTime: t.arrivalTime,
-          seatsOrBerths: t.seatsOrBerths,
         })),
         cab: cab?.vehicleModel
           ? {

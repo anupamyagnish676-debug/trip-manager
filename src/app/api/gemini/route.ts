@@ -129,15 +129,15 @@ async function fetchGeminiWithEndpoint(
   prompt: string,
   systemInstruction?: string,
   responseJson: boolean = false,
-  timeoutMs: number = 16000
+  timeoutMs: number = 22000
 ): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/${endpoint.version}/models/${endpoint.model}:generateContent?key=${apiKey}`;
 
   let effectivePrompt = prompt;
   const payload: any = {
     generationConfig: {
-      temperature: 0.7,
-      maxOutputTokens: responseJson ? 4096 : 1024,
+      temperature: 0.85,
+      maxOutputTokens: responseJson ? 6144 : 1024,
     },
   };
 
@@ -590,29 +590,31 @@ function generateFallbackTripWrapped(summary: any, tripName: string, destination
 
   const totalActivities = itinerary.reduce((acc: number, d: any) => acc + (d.activities?.length || 0), 0);
   const dayTitles = itinerary.map((d: any) => `Day ${d.dayNumber}: ${d.title}`).slice(0, 4).join(' → ');
-  const commuteParts: string[] = [];
-  if (tickets.length > 0) {
-    commuteParts.push(tickets.map((t: any) => `${t.mode.toUpperCase()} (${t.title}: ${t.from} to ${t.to})`).slice(0, 3).join(', '));
-  }
-  if (cab?.vehicleModel) {
-    commuteParts.push(`${cab.vehicleModel}${cab.driverName ? ` with ${cab.driverName}` : ''}`);
-  }
-  const stayNames = stays.map((s: any) => `${s.hotelName}${s.location ? ` (${s.location})` : ''}`).join(', ');
+  const uniqueModes = Array.from(new Set(tickets.map((t: any) => String(t.mode || 'transit').toUpperCase())));
+  const firstLeg = tickets[0] ? `${tickets[0].from} to ${tickets[tickets.length - 1]?.to || tickets[0].to}` : '';
+  const commuteSummaryText =
+    tickets.length > 0
+      ? `${tickets.length} ${uniqueModes.join('/')} leg${tickets.length > 1 ? 's' : ''}${firstLeg ? ` (${firstLeg})` : ''}`
+      : '';
+  const cabSummaryText = cab?.vehicleModel
+    ? `${cab.vehicleModel}${cab.driverName ? ` with ${cab.driverName}` : ''}`
+    : '';
+  const stayNames = stays.map((s: any) => `${s.hotelName}${s.location ? ` in ${s.location}` : ''}`).slice(0, 3).join(', ');
 
   const chapter1Story = itinerary.length > 0
-    ? `Across ${itinerary.length} packed days in ${destination}${tripContext?.startDate ? ` (${tripContext.startDate} to ${tripContext.endDate || ''})` : ''}, the ${memberCount}-member crew of "${tripName}" checked off ${totalActivities} planned stops — ${dayTitles}. Every day brought a new chapter of exploration, shared laughs, and unforgettable local sights.`
-    : `Across this epic ${destination} journey, the ${memberCount}-member crew of "${tripName}" turned every mile into a story. From morning departures to late-night recaps, the group stayed united through every single stop.`;
+    ? `Every unforgettable trip begins with a group chat that somehow actually makes it out of the planning phase. Across ${itinerary.length} packed days in ${destination}${tripContext?.startDate ? ` (${tripContext.startDate} to ${tripContext.endDate || ''})` : ''}, the ${memberCount}-member crew of "${tripName}" turned plans into pure core memories.\n\nFrom ${dayTitles}, the crew checked off ${totalActivities} planned stops — trading morning alarms for scenic viewpoints, spontaneous detours, and non-stop banter. Each day had its own rhythm, blending must-see landmarks with unscripted moments that only happen when the whole squad is together.`
+    : `Every unforgettable trip begins with a group chat that somehow actually makes it out of the planning phase. Across this epic ${destination} journey, the ${memberCount}-member crew of "${tripName}" turned every mile into a story.\n\nFrom early departures to late-night recaps, the group stayed united through every single stop — trading routine schedules for spontaneous detours, endless laughs, and memories that will outlast every photo album.`;
 
   const chapter2Story =
-    commuteParts.length > 0 || stays.length > 0
-      ? `Getting there and settling in was half the adventure! ${commuteParts.length > 0 ? `The crew rolled through ${commuteParts.join(' and ')}. ` : ''}${stays.length > 0 ? `Home base was ${stayNames}, giving everyone the perfect spot to recharge between outings.` : 'Every transit leg kept the energy high and the playlist louder.'}`
-      : `Every transit leg, highway pitstop, and check-in ran smoothly as the crew navigated ${destination} together, turning ordinary travel hours into the best memories of the trip.`;
+    commuteSummaryText || cabSummaryText || stays.length > 0
+      ? `Half the magic of a group trip happens between destinations — the window-seat playlists, shared snacks, and sleepy conversations while the miles roll by. ${commuteSummaryText ? `The crew navigated ${commuteSummaryText} like seasoned travelers, turning transit hours into rolling hangout sessions. ` : ''}${cabSummaryText ? `On the road, ${cabSummaryText} kept the squad moving smoothly from spot to spot. ` : ''}\n\n${stays.length > 0 ? `At the end of long days, ${stayNames} became the crew's basecamp — where bags were dropped, stories were replayed, and everyone recharged for the next morning's adventure.` : 'Every stop along the way felt like home simply because the whole crew was in it together.'}`
+      : `Half the magic of a group trip happens between destinations — the window-seat playlists, shared snacks, and sleepy conversations while the miles roll by.\n\nEvery transit leg and check-in ran smoothly as the crew navigated ${destination} together, turning ordinary travel hours into the best stories of the trip.`;
 
   const chapter3Story = count > 0
-    ? `On the group ledger, the crew logged ${count} shared bills totaling ${cur} ${total.toLocaleString('en-IN')}. ${topCat.toUpperCase()} led the charts at ${topCatPct}% of group spend. ${peakDay ? `${peakDay.label} was the peak spending day (${cur} ${Math.round(peakDay.total).toLocaleString('en-IN')} across ${peakDay.count} bills). ` : ''}${biggestBill ? `The biggest group bill was "${biggestBill.title}" (${cur} ${Math.round(biggestBill.amount).toLocaleString('en-IN')}), fronted by ${biggestBill.paidBy}.` : ''}`
-    : `The group kept things light on the ledger while maximizing every moment together in ${destination}.`;
+    ? `Of course, no legendary trip runs on vibes alone — it runs on good food, timely pitstops, and shared group moments. On the group ledger, the crew logged ${count} shared bills totaling ${cur} ${total.toLocaleString('en-IN')}, with ${topCat.toUpperCase()} leading the way at ${topCatPct}% of group spend.\n\n${peakDay ? `${peakDay.label} stood out as the undisputed peak day (${cur} ${Math.round(peakDay.total).toLocaleString('en-IN')} across ${peakDay.count} bills), proving the crew never held back when a moment was worth it. ` : ''}${biggestBill ? `The single biggest group splurge was "${biggestBill.title}" (${cur} ${Math.round(biggestBill.amount).toLocaleString('en-IN')}), smoothly covered upfront by ${biggestBill.paidBy} while the rest of the squad kept the momentum going.` : ''}`
+    : `The group kept things light on the ledger while maximizing every moment together in ${destination}, proving the best memories don't need a heavy receipt.`;
 
-  const chapter4Story = `The true hallmark of this crew: transparent, drama-free sharing! No matter who had cash handy or swiped at a counter, every group bill was tracked clearly${votedAwards.length > 0 ? ` and celebrated with group-voted awards like ${votedAwards.slice(0, 2).map((a: any) => `"${a.title}" (${a.winnerName})`).join(' & ')}` : ''}. Zero financial judgement, zero awkwardness — just pure friendship.`;
+  const chapter4Story = `What truly separates a good trip from a legendary one isn't the destination — it's how the crew handles the small stuff. Throughout "${tripName}", every shared bill was tracked transparently with zero awkwardness and zero financial judgement.\n\nNo matter who tapped their card at a counter or paid cash at a stall, everyone stayed on the same page${votedAwards.length > 0 ? `, even crowning crew legends like ${votedAwards.slice(0, 2).map((a: any) => `"${a.title}" (${a.winnerName})`).join(' and ')}` : ''}. Just pure friendship, fair shares, and a trip story worth retelling for years.`;
 
   const memberList = tripContext?.members?.length
     ? tripContext.members
@@ -952,56 +954,57 @@ Return valid JSON matching:
         );
       }
 
-      const systemInstruction = `You are the witty, observant, warm group storyteller for a Spotify Wrapped style trip recap for "${tripName}" (${destination}).
+      const systemInstruction = `You are a brilliant, witty, cinematic travel storyteller crafting an elongated Spotify-Wrapped-style trip memoir for "${tripName}" (${destination}).
 
-YOUR MISSION — ANALYZE THE ENTIRE TRIP HOLISTICALLY:
-Weave together ALL real trip data provided:
-1. ITINERARY & DESTINATIONS: Reference actual day titles, activities, timings, and places visited.
-2. COMMUTE & TRANSIT: Reference actual trains, flights, buses, PNR routes, stations, or cab/driver details if present.
-3. STAYS & HOTELS: Reference actual hotel names, locations, check-in/out dates, or room types if present.
-4. GROUP BILLS ONLY: Analyze ONLY the group bills provided (personal solo bills have already been excluded). Mention real bill titles, top categories, peak spending day, and biggest group bill.
-5. CREW ROLES & VOTED AWARDS: Reference member specialties (transport, stay, food, activities, photos) and any group-voted awards if present.
+YOUR MISSION — WRITE AN UNFORGETTABLE, ELONGATED STORY (NOT A DRY SUMMARY):
+Weave together ALL real trip data provided into a vivid, entertaining, page-turning narrative:
+1. ELONGATED & VIVID STORYTELLING: Write 3–4 rich, expressive paragraphs per chapter (separated by \\n\\n). Use sensory details, humor, camaraderie, and narrative flow so it reads like a real travel story you want to read end-to-end.
+2. OPTIMIZE COMMUTE & LOGISTICS (CRITICAL!): Do NOT dump a robotic list of every train name, train number, PNR, or station code like a railway timetable! Instead, summarize the commute arc smoothly (e.g., mention the overall rail/road/flight journey, the vibe of overnight rides or scenic cab drives, and at most 1–2 iconic route highlights naturally).
+3. ITINERARY & DESTINATIONS: Bring the day-by-day itinerary to life — highlight key spots, mornings, sunsets, and group energy rather than listing raw timestamps.
+4. STAYS & BASECAMPS: Weave in hotel/resort names naturally as the crew's recharge spots and late-night hangout hubs.
+5. GROUP BILLS ONLY: Personal solo bills are already excluded. Highlight the biggest splurges, top categories, peak spending day, and memorable food/activity moments naturally.
+6. CREW ROLES & VOTED AWARDS: Celebrate member specialties (transport, stay, food, activities, photos) and voted awards.
 
 STRICT MANDATORY POLICY — ZERO FINANCIAL JUDGEMENT:
 1. Group bills are shared fairly among the crew!
 2. Upfront card swipes or cash payments were purely logistical (whoever had cash or connectivity at the counter).
 3. NEVER judge, rank, shame, or mock any friend for how much money they spent, paid, or didn't pay upfront.
 4. DO NOT call anyone "cheap", "minimalist spender", "freeloader", "debtor", or praise anyone for having "more money".
-5. Every single member award ("memberSuperlatives") MUST be 100% focused on TRIP PERSONALITY, TRAVEL SPECIALTY, ENERGY, AND HUMOR (incorporating voted awards or their trip specialty when available).
-6. Chapter 4 MUST celebrate "The Equal Split Fellowship": transparent group sharing, lifelong friendship, and zero money tension.
+5. Every single member award ("memberSuperlatives") MUST be 100% focused on TRIP PERSONALITY, TRAVEL SPECIALTY, ENERGY, AND HUMOR.
+6. The final chapter MUST celebrate "The Equal Split Fellowship": transparent group sharing, lifelong friendship, and zero money tension.
 
 Return valid JSON matching:
 {
-  "vibeTitle": "3-5 word clever theme tailored to this exact trip & destination",
-  "catchphrase": "Punchy 1-sentence recap referencing their real journey, commute/itinerary, and group spirit",
+  "vibeTitle": "3-5 word clever, memorable theme tailored to this exact trip",
+  "catchphrase": "Punchy, witty 1-sentence tagline capturing the crew's real journey and spirit",
   "totalSpendFormatted": "Total formatted group spend string",
   "chapters": [
     {
       "chapterNumber": 1,
-      "title": "The Itinerary & Trail",
+      "title": "Evocative Chapter Title (e.g. 'The Prologue & The Trail')",
       "icon": "🗺️",
-      "story": "2-3 vivid paragraphs weaving together the trip dates, destinations, day-by-day itinerary highlights, and places explored.",
+      "story": "3-4 vivid paragraphs telling the story of the trip kickoff, dates, destinations, and itinerary highlights.",
       "statBadges": ["Duration / Days", "Activities or Places", "Destination Vibe"]
     },
     {
       "chapterNumber": 2,
-      "title": "Wheels, Rails & Stays",
+      "title": "Evocative Chapter Title (e.g. 'Miles, Rails & Midnight Stays')",
       "icon": "🚆",
-      "story": "Story of how the crew traveled (trains, flights, buses, cabs, road legs) and where they stayed (hotels/resorts/check-ins), turning logistics into memories.",
-      "statBadges": ["Commute highlight", "Stay highlight"]
+      "story": "3-4 vivid paragraphs about the journey, transit vibes (summarized smoothly WITHOUT listing every train name/number), road legs, and hotel basecamps.",
+      "statBadges": ["Commute vibe", "Stay highlight"]
     },
     {
       "chapterNumber": 3,
-      "title": "Group Bills, Feasts & Peak Moments",
+      "title": "Evocative Chapter Title (e.g. 'Feasts, Peak Days & Plot Twists')",
       "icon": "⚡",
-      "story": "Story analyzing the real group bills (excluding personal spends), dominant categories, peak spending day, biggest group bill, and memorable food/activity splurges.",
+      "story": "3-4 vivid paragraphs weaving in the real group bills, food/dhaba/activity highlights, peak spending day, and biggest group splurge.",
       "statBadges": ["Total group spend", "Group bills count", "Top category & peak day"]
     },
     {
       "chapterNumber": 4,
       "title": "The Equal Split Fellowship",
       "icon": "🤝",
-      "story": "Warm, uplifting finale celebrating fair sharing, crew specialties/voted awards, zero financial tension, and unforgettable friendships.",
+      "story": "3-4 warm, uplifting paragraphs celebrating crew camaraderie, member specialties/voted awards, zero financial tension, and the memories that will last.",
       "statBadges": ["Group Bills Only", "Zero Judgement Zone", "Lifelong Crew"]
     }
   ],
@@ -1009,7 +1012,7 @@ Return valid JSON matching:
     {
       "memberName": "Name of member",
       "awardTitle": "Affectionate personality/specialty award",
-      "reason": "Fun behavioral/travel reason referencing their trip role, itinerary, commute, or vibe (NEVER about money or upfront payments)"
+      "reason": "Fun, specific 1-2 sentence behavioral/travel reason celebrating their role, humor, or trip energy (NEVER about money or upfront payments)"
     }
   ]
 }`;
