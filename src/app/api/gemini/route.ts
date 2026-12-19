@@ -285,12 +285,14 @@ async function discoverAvailableModels(apiKey: string): Promise<ModelEndpoint[]>
     }
   }
 
-  // Prioritize newest active text chat models: gemini-3.8-flash, gemini-2.5-flash
+  // Prioritize newest active text chat models: gemini-3.5-flash-lite, gemini-3.5-flash, etc.
   candidates.sort((a, b) => {
     const score = (ep: ModelEndpoint) => {
       const name = ep.model.toLowerCase();
       let s = 0;
-      if (name.includes('3.8-flash')) s += 140;
+      if (name.includes('3.5-flash-lite')) s += 160;
+      else if (name.includes('3.5-flash')) s += 150;
+      else if (name.includes('3.8-flash')) s += 140;
       else if (name.includes('3.0-flash') || name.includes('3-flash')) s += 130;
       else if (name.includes('2.5-flash')) s += 120;
       else if (name.includes('flash')) s += 90;
@@ -335,9 +337,10 @@ async function callGeminiApi(
 
   // 2. Direct Fast-Path: Active production Flash models
   const fastPriorityModels: ModelEndpoint[] = [
+    { version: 'v1beta', model: 'gemini-3.5-flash-lite' },
+    { version: 'v1beta', model: 'gemini-3.5-flash' },
     { version: 'v1beta', model: 'gemini-2.5-flash' },
     { version: 'v1', model: 'gemini-2.5-flash' },
-    { version: 'v1beta', model: 'gemini-2.0-flash' },
   ];
 
   let lastError: any = null;
@@ -373,7 +376,7 @@ async function callGeminiApi(
             prompt,
             systemInstruction,
             responseJson,
-            10000
+            22000
           );
           cachedWorkingEndpoint = endpoint;
           return result;
