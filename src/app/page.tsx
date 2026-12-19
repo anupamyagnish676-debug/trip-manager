@@ -15,6 +15,7 @@ import { formatMoney, getCurrencySymbol } from '@/lib/currency';
 import { AddExpenseModal } from '@/components/AddExpenseModal';
 import { SettleUpTab } from '@/components/SettleUpTab';
 import { QRCodeModal } from '@/components/QRCodeModal';
+import { PortalLoginQrModal } from '@/components/PortalLoginQrModal';
 import { WhatsAppExportModal } from '@/components/WhatsAppExportModal';
 import { TripSettingsModal } from '@/components/TripSettingsModal';
 import { TripGroupMembersModal } from '@/components/TripGroupMembersModal';
@@ -67,6 +68,7 @@ export default function TripFinancePortal() {
     payeeUpi: string; payeeName: string; amount?: number; note?: string;
   } | null>(null);
   const [copiedTripCode, setCopiedTripCode] = useState(false);
+  const [isPortalQrOpen, setIsPortalQrOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [isSyncingOffline, setIsSyncingOffline] = useState(false);
@@ -861,6 +863,15 @@ export default function TripFinancePortal() {
                     )}
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setIsPortalQrOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80 transition-all shadow-2xs active:scale-95 flex-shrink-0 touch-manipulation min-h-[26px]"
+                  title="Show Portal Login QR for friends to scan"
+                >
+                  <QrCode className="h-3 w-3" />
+                  <span className="hidden sm:inline">Portal QR</span>
+                </button>
                 {hasSupabase ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-extrabold text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                     <Cloud className="h-2.5 w-2.5" /> Live
@@ -1485,6 +1496,12 @@ export default function TripFinancePortal() {
           onSaveUpi={(newUpi) => handleUpdateMemberUpi(customQrModal.payeeName, newUpi)}
         />
       )}
+
+      <PortalLoginQrModal
+        isOpen={isPortalQrOpen}
+        onClose={() => setIsPortalQrOpen(false)}
+        trip={trip}
+      />
 
       <TripSettingsModal
         isOpen={isSettingsOpen}

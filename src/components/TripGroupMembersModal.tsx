@@ -16,7 +16,9 @@ import {
   Wallet,
   Crown,
   Search,
+  QrCode,
 } from 'lucide-react';
+import { PortalLoginQrModal } from '@/components/PortalLoginQrModal';
 import { Trip, Member, MemberRole, TripSpecialty } from '@/types';
 import {
   getMemberFinancialSummary,
@@ -77,6 +79,7 @@ export function TripGroupMembersModal({
     upiId: string;
   }>({ name: '', phone: '', email: '', loginId: '', password: '', upiId: '' });
   const [savedSuccessId, setSavedSuccessId] = useState<string | null>(null);
+  const [showPortalQr, setShowPortalQr] = useState(false);
 
   // New member inputs
   const [name, setName] = useState('');
@@ -343,6 +346,16 @@ export function TripGroupMembersModal({
                 <Share2 className="h-3.5 w-3.5 text-emerald-500" />
               )}
               <span>{copiedId === 'all' ? 'Invites Copied!' : 'Copy Group Invites'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowPortalQr(true)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 transition-all min-h-[38px] touch-manipulation active:scale-[0.98]"
+              title="Show scannable QR code for friends to open the trip login page"
+            >
+              <QrCode className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Portal QR</span>
             </button>
 
             {isTripManager && (
@@ -904,6 +917,12 @@ export function TripGroupMembersModal({
           </div>
         </div>
       )}
+
+      <PortalLoginQrModal
+        isOpen={showPortalQr}
+        onClose={() => setShowPortalQr(false)}
+        trip={trip}
+      />
     </div>
   );
 }
