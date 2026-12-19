@@ -54,6 +54,7 @@ export interface TripWrappedResponse {
   catchphrase: string;
   totalSpendFormatted?: string;
   isFallback?: boolean;
+  fallbackReason?: string;
   chapters: {
     chapterNumber: number;
     title: string;
@@ -132,6 +133,7 @@ export async function getGeminiTripWrapped(options: {
   return {
     ...response.data,
     isFallback: Boolean(response.isFallback),
+    fallbackReason: response.fallbackReason,
   };
 }
 

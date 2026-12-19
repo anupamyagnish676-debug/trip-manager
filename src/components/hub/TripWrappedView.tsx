@@ -313,7 +313,7 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
         financialSummary,
         tripContext,
         storyStyle: chosenStyle,
-        variationSeed: Date.now(),
+        variationSeed: nextGenCount,
       });
       setGeminiStory(story);
       setStoryMode('gemini');
@@ -704,11 +704,19 @@ export function TripWrappedView({ trip }: TripWrappedViewProps) {
                 OFFICIAL GROUP VIBE
               </span>
               {geminiStory.isFallback && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                <span
+                  title={geminiStory.fallbackReason || 'Gemini API unavailable'}
+                  className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30"
+                >
                   Smart Offline Story
                 </span>
               )}
             </div>
+            {geminiStory.isFallback && geminiStory.fallbackReason && (
+              <p className="text-[10px] text-amber-200/80 mt-0.5">
+                Gemini note: {geminiStory.fallbackReason}
+              </p>
+            )}
             <h3 className="text-base sm:text-lg font-black mt-0.5">
               &quot;{geminiStory.vibeTitle}&quot;
             </h3>

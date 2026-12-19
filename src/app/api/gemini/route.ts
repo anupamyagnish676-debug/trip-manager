@@ -575,7 +575,7 @@ function generateFallbackItinerary(destination: string, dayNum: number, userProm
   };
 }
 
-function generateFallbackTripWrapped(summary: any, tripName: string, destination: string, tripContext?: any) {
+function generateFallbackTripWrapped(summary: any, tripName: string, destination: string, tripContext?: any, variationSeed?: number) {
   const total = summary?.totalSpend || 0;
   const count = summary?.expenseCount || 0;
   const cur = summary?.currency || 'INR';
@@ -593,6 +593,11 @@ function generateFallbackTripWrapped(summary: any, tripName: string, destination
   const votedAwards = Array.isArray(tripContext?.votedAwards) ? tripContext.votedAwards : [];
 
   const totalActivities = itinerary.reduce((acc: number, d: any) => acc + (d.activities?.length || 0), 0);
+  const sampleSpots = itinerary
+    .flatMap((d: any) => (d.activities || []).map((a: any) => a.title || a.location))
+    .filter(Boolean)
+    .slice(0, 5)
+    .join(', ');
   const dayTitles = itinerary.map((d: any) => `Day ${d.dayNumber}: ${d.title}`).slice(0, 4).join(' → ');
   const uniqueModes = Array.from(new Set(tickets.map((t: any) => String(t.mode || 'transit').toUpperCase())));
   const firstLeg = tickets[0] ? `${tickets[0].from} to ${tickets[tickets.length - 1]?.to || tickets[0].to}` : '';
@@ -605,9 +610,27 @@ function generateFallbackTripWrapped(summary: any, tripName: string, destination
     : '';
   const stayNames = stays.map((s: any) => `${s.hotelName}${s.location ? ` in ${s.location}` : ''}`).slice(0, 3).join(', ');
 
+  const vIdx = Math.abs(Number(variationSeed || 0)) % 3;
+  const vibeOptions = [
+    tickets.length > 0 && stays.length > 0
+      ? `${tripName}: Rails, Stays & Memories`
+      : itinerary.length > 0
+        ? `${tripName}: ${itinerary.length}-Day ${destination} Trail`
+        : `${tripName}: ${destination} Unwrapped`,
+    `${destination} Diaries: The ${memberCount}-Friend Cut`,
+    `No Plans Wasted: ${tripName} Edition`,
+  ];
+  const dynamicVibeTitle = vibeOptions[vIdx];
+
+  const hooks = [
+    `Every unforgettable trip begins with a group chat that somehow actually makes it out of the planning phase.`,
+    `Some trips are just dates on a calendar — "${tripName}" turned into a full-blown core memory for all ${memberCount} friends.`,
+    `Bags packed, alarms ignored, and playlists queued — ${destination} had no idea what was coming.`,
+  ];
+
   const chapter1Story = itinerary.length > 0
-    ? `Every unforgettable trip begins with a group chat that somehow actually makes it out of the planning phase. Across ${itinerary.length} packed days in ${destination}${tripContext?.startDate ? ` (${tripContext.startDate} to ${tripContext.endDate || ''})` : ''}, the ${memberCount}-member crew of "${tripName}" turned plans into pure core memories.\n\nFrom ${dayTitles}, the crew checked off ${totalActivities} planned stops — trading morning alarms for scenic viewpoints, spontaneous detours, and non-stop banter. Each day had its own rhythm, blending must-see landmarks with unscripted moments that only happen when the whole squad is together.`
-    : `Every unforgettable trip begins with a group chat that somehow actually makes it out of the planning phase. Across this epic ${destination} journey, the ${memberCount}-member crew of "${tripName}" turned every mile into a story.\n\nFrom early departures to late-night recaps, the group stayed united through every single stop — trading routine schedules for spontaneous detours, endless laughs, and memories that will outlast every photo album.`;
+    ? `${hooks[vIdx]} Across ${itinerary.length} packed days in ${destination}${tripContext?.startDate ? ` (${tripContext.startDate} to ${tripContext.endDate || ''})` : ''}, the ${memberCount}-member crew turned plans into pure stories.\n\nFrom ${dayTitles}, the crew checked off ${totalActivities} planned stops${sampleSpots ? ` — including ${sampleSpots}` : ''} — trading morning routines for scenic viewpoints, spontaneous detours, and non-stop banter.`
+    : `${hooks[vIdx]} Across this epic ${destination} journey, the ${memberCount}-member crew turned every mile into a story.\n\nFrom early departures to late-night recaps, the group stayed united through every single stop — trading routine schedules for spontaneous detours and endless laughs.`;
 
   const chapter2Story =
     commuteSummaryText || cabSummaryText || stays.length > 0
@@ -643,13 +666,6 @@ function generateFallbackTripWrapped(summary: any, tripName: string, destination
     activities: { title: 'The Adventure & Plan Architect', reason: 'Kept the itinerary buzzing with must-visit spots and group activities.' },
     photos: { title: 'The Memory & Reel Director', reason: 'Captured the iconic frames and candid moments that defined the trip.' },
   };
-
-  const dynamicVibeTitle =
-    tickets.length > 0 && stays.length > 0
-      ? `${tripName}: Rails, Stays & Memories`
-      : itinerary.length > 0
-        ? `${tripName}: ${itinerary.length}-Day ${destination} Trail`
-        : `${tripName}: ${destination} Unwrapped`;
 
   return {
     vibeTitle: dynamicVibeTitle,
@@ -1049,6 +1065,8 @@ All Group Bills: ${JSON.stringify((summary?.expenses || []).slice(0, 80))}.
 
 IMPORTANT REMINDER: Use specific names of places, trains/cabs, hotels, and group bills from the data above. Assign superlatives purely for travel personality, specialty, navigation, music, food love, and trip vibes — ZERO money-based awards!`;
 
+      let fallbackReason = !apiKey ? 'GEMINI_API_KEY is not configured in server environment variables.' : '';
+
       if (apiKey) {
         try {
           const result = await callGeminiApi(apiKey, prompt, systemInstruction, true);
@@ -1056,15 +1074,17 @@ IMPORTANT REMINDER: Use specific names of places, trains/cabs, hotels, and group
           if (parsed && Array.isArray(parsed.chapters) && parsed.chapters.length > 0) {
             return NextResponse.json({ success: true, data: parsed });
           }
+          fallbackReason = 'Gemini returned an unexpected JSON format.';
           console.warn('Gemini trip_wrapped returned unparseable JSON, falling back. Length:', result?.length);
         } catch (apiErr: any) {
+          fallbackReason = apiErr?.message || 'Gemini API request failed.';
           console.warn('Gemini trip_wrapped failed, using local smart generator:', apiErr.message);
         }
       }
 
       // High-quality local storyteller fallback
-      const fallbackStory = generateFallbackTripWrapped(summary, tripName, destination, tripContext);
-      return NextResponse.json({ success: true, data: fallbackStory, isFallback: true });
+      const fallbackStory = generateFallbackTripWrapped(summary, tripName, destination, tripContext, Number(variationSeed));
+      return NextResponse.json({ success: true, data: fallbackStory, isFallback: true, fallbackReason });
     }
 
     // ── 5. FREE-FORM TOUR GUIDE CHAT ──
