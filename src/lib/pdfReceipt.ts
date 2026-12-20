@@ -1739,3 +1739,543 @@ export function downloadTripItineraryPdf(trip: Trip, itineraryDays: ItineraryDay
   doc.save(`Itinerary_${cleanTripName}.pdf`);
 }
 
+
+// ─────────────────────────────────────────────────────────────────────────────
+// THERMAL PAPER PDF GENERATORS (7.45 cm × 14.5 cm = 74.5 mm × 145 mm)
+// Designed for A4-cut-into-6-pieces printing with auto-pagination at ~14 cm
+// ─────────────────────────────────────────────────────────────────────────────
+
+const THERMAL_W = 74.5;
+const THERMAL_H = 145;
+const THERMAL_MARGIN = 4.5;
+const THERMAL_CONTENT_W = THERMAL_W - THERMAL_MARGIN * 2;
+const THERMAL_BOTTOM_LIMIT = 138; // ~13.8-14.0 cm cutoff before footer
+
+function formatThermalDate(raw?: string): string {
+  if (!raw) return '-';
+  const parsed = new Date(raw);
+  if (!isNaN(parsed.getTime())) {
+    return parsed.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: '2-digit',
+    });
+  }
+  return String(raw).slice(0, 10);
+}
+
+function sanitizeThermalText(str: string): string {
+  return (str || '')
+    .replace(/₹/g, 'Rs.')
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[—–]/g, '-')
+    .replace(/[^\x20-\x7E]/g, '')
+    .trim();
+}
+
+function createThermalDoc() {
+  return new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: [THERMAL_W, THERMAL_H],
+  });
+}
+
+function drawThermalDashedLine(doc: jsPDF, yPos: number) {
+  doc.setDrawColor(120, 120, 120);
+  doc.setLineDashPattern([1.2, 1.2], 0);
+  doc.line(THERMAL_MARGIN, yPos, THERMAL_W - THERMAL_MARGIN, yPos);
+  doc.setLineDashPattern([], 0);
+}
+
+function drawThermalFooter(doc: jsPDF, pageNum: number) {
+  doc.setDrawColor(180, 180, 180);
+  doc.line(THERMAL_MARGIN, THERMAL_H - 6.5, THERMAL_W - THERMAL_MARGIN, THERMAL_H - 6.5);
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(6.5);
+  doc.setTextColor(90, 90, 90);
+  doc.text(`TripSplit UPI  |  Page ${pageNum}`, THERMAL_W / 2, THERMAL_H - 3, { align: 'center' });
+}
+
+/**
+ * Thermal Receipt PDF (7.45 × 14.5 cm) for a single bill/expense
+ */
+export function generateThermalExpenseInvoicePdf(
+  trip: Trip,
+  expense: Expense,
+  currentMember?: Member
+): jsPDF {
+  const doc = createThermalDoc();
+  const currency = trip.currency || 'INR';
+  const isPersonalExp = isExpensePersonal(expense);
+  const payer = trip.members.find((m) => m.id === expense.paidBy) || { name: 'Friend', id: '' };
+  const invoiceNumber = `INV-${(trip.inviteCode || 'TRIP').toUpperCase()}-${expense.id.slice(-6).toUpperCase()}`;
+
+  let y = 7;
+  let pageNum = 1;
+
+  const ensureSpace = (neededMm: number, contLabel?: string) => {
+    if (y + neededMm > THERMAL_BOTTOM_LIMIT) {
+      drawThermalFooter(doc, pageNum);
+      doc.addPage([THERMAL_W, THERMAL_H], 'portrait');
+      pageNum += 1;
+      y = 7;
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(40, 40, 40);
+      doc.text(
+        sanitizeThermalText(`${trip.name.toUpperCase().slice(0, 24)} (${contLabel || `P.${pageNum}`})`),
+        THERMAL_W / 2,
+        y,
+        { align: 'center' }
+      );
+      y += 3.5;
+      drawThermalDashedLine(doc, y);
+      y += 4;
+    }
+  };
+
+  // Header
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(0, 0, 0);
+  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, 24)), THERMAL_W / 2, y, { align: 'center' });
+  y += 4;
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(50, 50, 50);
+  doc.text(sanitizeThermalText(trip.destination.slice(0, 32)), THERMAL_W / 2, y, { align: 'center' });
+  y += 3.5;
+  doc.text(isPersonalExp ? '*** PERSONAL RECEIPT ***' : '*** BILL RECEIPT ***', THERMAL_W / 2, y, { align: 'center' });
+  y += 3;
+  drawThermalDashedLine(doc, y);
+  y += 4.5;
+
+  // Meta rows
+  const drawMeta = (label: string, val: string) => {
+    ensureSpace(4.5);
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(7.2);
+    doc.setTextColor(60, 60, 60);
+    doc.text(label, THERMAL_MARGIN, y);
+    doc.setFont('courier', 'bold');
+    doc.setTextColor(0, 0, 0);
+    doc.text(sanitizeThermalText(val), THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+    y += 4;
+  };
+
+  drawMeta('RCPT #:', invoiceNumber);
+  drawMeta('DATE:', formatThermalDate(expense.paidAt));
+  drawMeta('CAT:', expense.category.toUpperCase());
+  drawMeta('PAID BY:', isPersonalExp ? `${payer.name} (Solo)` : payer.name.slice(0, 20));
+
+  y += 1;
+  drawThermalDashedLine(doc, y);
+  y += 4;
+
+  // Bill Title
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(0, 0, 0);
+  const titleLines = doc.splitTextToSize(sanitizeThermalText(expense.title), THERMAL_CONTENT_W);
+  ensureSpace(titleLines.length * 3.8 + 7);
+  doc.text(titleLines, THERMAL_MARGIN, y);
+  y += titleLines.length * 3.8 + 1.5;
+
+  doc.setFontSize(9.5);
+  doc.text('TOTAL:', THERMAL_MARGIN, y);
+  doc.text(sanitizeThermalText(formatSafePdfMoney(expense.amount, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+    align: 'right',
+  });
+  y += 4;
+  drawThermalDashedLine(doc, y);
+  y += 4.5;
+
+  // Splits
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(7.5);
+  doc.text(isPersonalExp ? 'SOLO EXPENSE' : `SPLITS (${expense.splits.length} MEMBERS)`, THERMAL_MARGIN, y);
+  y += 4;
+
+  if (isPersonalExp) {
+    ensureSpace(5);
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(7.2);
+    doc.text(sanitizeThermalText(payer.name.slice(0, 22)), THERMAL_MARGIN, y);
+    doc.setFont('courier', 'bold');
+    doc.text(sanitizeThermalText(formatSafePdfMoney(expense.amount, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+      align: 'right',
+    });
+    y += 4.5;
+  } else {
+    expense.splits.forEach((s) => {
+      ensureSpace(4.5, 'SPLITS CONT.');
+      const m = trip.members.find((mem) => mem.id === s.memberId) || { name: 'Friend', id: '' };
+      const isMe = currentMember && m.id === currentMember.id;
+      doc.setFont('courier', isMe ? 'bold' : 'normal');
+      doc.setFontSize(7.2);
+      doc.setTextColor(0, 0, 0);
+      doc.text(sanitizeThermalText(`${m.name.slice(0, 18)}${isMe ? ' *' : ''}`), THERMAL_MARGIN, y);
+      doc.text(sanitizeThermalText(formatSafePdfMoney(s.amount, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+        align: 'right',
+      });
+      y += 4;
+    });
+  }
+
+  if (expense.notes) {
+    y += 1;
+    drawThermalDashedLine(doc, y);
+    y += 4;
+    const noteLines = doc.splitTextToSize(sanitizeThermalText(`NOTE: ${expense.notes}`), THERMAL_CONTENT_W);
+    ensureSpace(noteLines.length * 3.5 + 3);
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(6.8);
+    doc.setTextColor(60, 60, 60);
+    doc.text(noteLines, THERMAL_MARGIN, y);
+    y += noteLines.length * 3.5 + 1;
+  }
+
+  ensureSpace(10);
+  y += 1;
+  drawThermalDashedLine(doc, y);
+  y += 4.5;
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text('THANK YOU! SAFE TRAVELS', THERMAL_W / 2, y, { align: 'center' });
+
+  drawThermalFooter(doc, pageNum);
+  return doc;
+}
+
+export function downloadThermalExpenseInvoice(trip: Trip, expense: Expense, currentMember?: Member) {
+  const doc = generateThermalExpenseInvoicePdf(trip, expense, currentMember);
+  const cleanTitle = expense.title.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 20);
+  doc.save(`Thermal_Bill_${cleanTitle}_${expense.id.slice(-4)}.pdf`);
+}
+
+/**
+ * Thermal Statement PDF (7.45 × 14.5 cm) for Overview page (member statement)
+ */
+export function generateThermalMemberStatementPdf(trip: Trip, currentMember: Member): jsPDF {
+  const doc = createThermalDoc();
+  const currency = trip.currency || 'INR';
+
+  const myExpenses = trip.expenses.filter((e) => {
+    const isPersonal = isExpensePersonal(e);
+    if (isPersonal) {
+      return e.paidBy === currentMember.id || e.splits.some((s) => s.memberId === currentMember.id);
+    }
+    return e.splits.some((s) => s.memberId === currentMember.id) || e.paidBy === currentMember.id;
+  });
+
+  let groupShareConsumed = 0;
+  let personalSpend = 0;
+  myExpenses.forEach((exp) => {
+    const isPersonal = isExpensePersonal(exp);
+    if (isPersonal) {
+      personalSpend += exp.amount;
+    } else {
+      const mySplit = exp.splits.find((s) => s.memberId === currentMember.id);
+      if (mySplit) groupShareConsumed += mySplit.amount;
+    }
+  });
+  const grandTotalCost = groupShareConsumed + personalSpend;
+
+  let y = 7;
+  let pageNum = 1;
+
+  const drawContHeader = () => {
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(7.2);
+    doc.setTextColor(0, 0, 0);
+    doc.text(
+      sanitizeThermalText(`${trip.name.toUpperCase().slice(0, 20)} - STATEMENT P.${pageNum}`),
+      THERMAL_W / 2,
+      y,
+      { align: 'center' }
+    );
+    y += 3.5;
+    drawThermalDashedLine(doc, y);
+    y += 4;
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(6.8);
+    doc.text('#  DATE / BILL', THERMAL_MARGIN, y);
+    doc.text('MY SHARE', THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+    y += 3;
+    drawThermalDashedLine(doc, y);
+    y += 3.5;
+  };
+
+  const ensureSpace = (neededMm: number, withTableHeader: boolean = true) => {
+    if (y + neededMm > THERMAL_BOTTOM_LIMIT) {
+      drawThermalFooter(doc, pageNum);
+      doc.addPage([THERMAL_W, THERMAL_H], 'portrait');
+      pageNum += 1;
+      y = 7;
+      if (withTableHeader) {
+        drawContHeader();
+      }
+    }
+  };
+
+  // Page 1 Header
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, 24)), THERMAL_W / 2, y, { align: 'center' });
+  y += 4;
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(50, 50, 50);
+  doc.text('MEMBER THERMAL STATEMENT', THERMAL_W / 2, y, { align: 'center' });
+  y += 3.5;
+  drawThermalDashedLine(doc, y);
+  y += 4;
+
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(0, 0, 0);
+  doc.text(sanitizeThermalText(currentMember.name.toUpperCase().slice(0, 26)), THERMAL_MARGIN, y);
+  y += 3.8;
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(6.8);
+  doc.setTextColor(70, 70, 70);
+  doc.text(sanitizeThermalText(`ID: @${currentMember.loginId || 'member'} | ${myExpenses.length} Bills`), THERMAL_MARGIN, y);
+  y += 3.5;
+  drawThermalDashedLine(doc, y);
+  y += 4;
+
+  // Summary lines
+  const drawSumLine = (label: string, val: number, bold: boolean = false) => {
+    doc.setFont('courier', bold ? 'bold' : 'normal');
+    doc.setFontSize(bold ? 7.8 : 7);
+    doc.setTextColor(0, 0, 0);
+    doc.text(label, THERMAL_MARGIN, y);
+    doc.text(sanitizeThermalText(formatSafePdfMoney(val, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+      align: 'right',
+    });
+    y += 4;
+  };
+  drawSumLine('Group Share:', groupShareConsumed);
+  drawSumLine('Personal Spend:', personalSpend);
+  drawSumLine('Total Cost:', grandTotalCost, true);
+
+  drawThermalDashedLine(doc, y);
+  y += 4;
+
+  // Table header
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(6.8);
+  doc.setTextColor(0, 0, 0);
+  doc.text('#  DATE / BILL', THERMAL_MARGIN, y);
+  doc.text('MY SHARE', THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+  y += 3;
+  drawThermalDashedLine(doc, y);
+  y += 3.5;
+
+  // Bill rows
+  myExpenses.forEach((exp, idx) => {
+    const isPersonal = isExpensePersonal(exp);
+    const payer = trip.members.find((m) => m.id === exp.paidBy) || { name: 'Friend' };
+    const mySplit = exp.splits.find((s) => s.memberId === currentMember.id);
+    const isPayer = exp.paidBy === currentMember.id;
+    const myShareAmount = isPersonal ? exp.amount : mySplit?.amount || 0;
+
+    const isLast = idx === myExpenses.length - 1;
+    const rowHeight = 8;
+    ensureSpace(isLast ? rowHeight + 9 : rowHeight, true);
+
+    const titleText = sanitizeThermalText(isPersonal ? `[P] ${exp.title}` : exp.title).slice(0, 21);
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(7.2);
+    doc.setTextColor(0, 0, 0);
+    doc.text(`${idx + 1}. ${titleText}`, THERMAL_MARGIN, y);
+    doc.text(sanitizeThermalText(formatSafePdfMoney(myShareAmount, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+      align: 'right',
+    });
+    y += 3.5;
+
+    const dateStr = formatThermalDate(exp.paidAt);
+    const paidByStr = isPersonal ? 'Self' : isPayer ? 'You' : payer.name.split(' ')[0];
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(6.3);
+    doc.setTextColor(80, 80, 80);
+    doc.text(
+      sanitizeThermalText(`${dateStr} | By:${paidByStr} | Bill:${formatSafePdfMoney(exp.amount, currency)}`),
+      THERMAL_MARGIN + 2,
+      y
+    );
+    y += 4.5;
+  });
+
+  // Grand total
+  ensureSpace(9, false);
+  drawThermalDashedLine(doc, y);
+  y += 4;
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(0, 0, 0);
+  doc.text('GRAND TOTAL:', THERMAL_MARGIN, y);
+  doc.text(sanitizeThermalText(formatSafePdfMoney(grandTotalCost, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+    align: 'right',
+  });
+
+  drawThermalFooter(doc, pageNum);
+  return doc;
+}
+
+export function downloadThermalMemberStatement(trip: Trip, member: Member) {
+  const doc = generateThermalMemberStatementPdf(trip, member);
+  const cleanName = member.name.replace(/[^a-zA-Z0-9]/g, '_');
+  doc.save(`Thermal_Statement_${trip.name.replace(/[^a-zA-Z0-9]/g, '_')}_${cleanName}.pdf`);
+}
+
+/**
+ * Thermal Trip Bills Report PDF (7.45 × 14.5 cm) for Bills section
+ */
+export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: Member): jsPDF {
+  const doc = createThermalDoc();
+  const currency = trip.currency || 'INR';
+  const reportExpenses = trip.expenses.filter((e) => !isExpensePersonal(e));
+  const totalGroupSpend = reportExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const memberCount = trip.members.length || 1;
+  const avgPerPerson = totalGroupSpend / memberCount;
+
+  let y = 7;
+  let pageNum = 1;
+
+  const ensureSpace = (neededMm: number, contTitle: string = 'BILLS CONT.') => {
+    if (y + neededMm > THERMAL_BOTTOM_LIMIT) {
+      drawThermalFooter(doc, pageNum);
+      doc.addPage([THERMAL_W, THERMAL_H], 'portrait');
+      pageNum += 1;
+      y = 7;
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(7.2);
+      doc.setTextColor(0, 0, 0);
+      doc.text(
+        sanitizeThermalText(`${trip.name.toUpperCase().slice(0, 20)} - ${contTitle} P.${pageNum}`),
+        THERMAL_W / 2,
+        y,
+        { align: 'center' }
+      );
+      y += 3.5;
+      drawThermalDashedLine(doc, y);
+      y += 4;
+    }
+  };
+
+  // Header
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, 24)), THERMAL_W / 2, y, { align: 'center' });
+  y += 4;
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(50, 50, 50);
+  doc.text('GROUP BILLS THERMAL REPORT', THERMAL_W / 2, y, { align: 'center' });
+  y += 3.5;
+  if (viewerMember) {
+    doc.text(sanitizeThermalText(`Viewer: ${viewerMember.name.slice(0, 26)}`), THERMAL_W / 2, y, {
+      align: 'center',
+    });
+    y += 3.5;
+  }
+  drawThermalDashedLine(doc, y);
+  y += 4;
+
+  // Totals
+  const drawStat = (label: string, val: string, bold: boolean = false) => {
+    doc.setFont('courier', bold ? 'bold' : 'normal');
+    doc.setFontSize(bold ? 7.8 : 7);
+    doc.setTextColor(0, 0, 0);
+    doc.text(label, THERMAL_MARGIN, y);
+    doc.text(sanitizeThermalText(val), THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+    y += 4;
+  };
+
+  drawStat('Group Bills:', `${reportExpenses.length} bills`);
+  drawStat('Avg / Friend:', formatSafePdfMoney(avgPerPerson, currency));
+  drawStat('Total Spend:', formatSafePdfMoney(totalGroupSpend, currency), true);
+
+  drawThermalDashedLine(doc, y);
+  y += 4;
+
+  // Bills List Header
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(6.8);
+  doc.text('#  BILL TITLE', THERMAL_MARGIN, y);
+  doc.text('AMOUNT', THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+  y += 3;
+  drawThermalDashedLine(doc, y);
+  y += 3.5;
+
+  reportExpenses.forEach((exp, idx) => {
+    const payer = trip.members.find((m) => m.id === exp.paidBy) || { name: 'Friend' };
+    const isLast = idx === reportExpenses.length - 1;
+    ensureSpace(isLast ? 14 : 8, 'BILLS CONT.');
+
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(7.2);
+    doc.setTextColor(0, 0, 0);
+    doc.text(`${idx + 1}. ${sanitizeThermalText(exp.title).slice(0, 21)}`, THERMAL_MARGIN, y);
+    doc.text(sanitizeThermalText(formatSafePdfMoney(exp.amount, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+      align: 'right',
+    });
+    y += 3.5;
+
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(6.3);
+    doc.setTextColor(80, 80, 80);
+    doc.text(
+      sanitizeThermalText(`${formatThermalDate(exp.paidAt)} | ${exp.category.toUpperCase()} | By:${payer.name.split(' ')[0]}`),
+      THERMAL_MARGIN + 2,
+      y
+    );
+    y += 4.5;
+  });
+
+  // Member Balances Summary
+  const balances = calculateMemberBalances(trip);
+  ensureSpace(14, 'BALANCES');
+  drawThermalDashedLine(doc, y);
+  y += 4;
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text('MEMBER NET BALANCES', THERMAL_MARGIN, y);
+  y += 4;
+
+  balances.forEach((b) => {
+    ensureSpace(4.5, 'BALANCES CONT.');
+    const netText =
+      b.netBalance > 0.01
+        ? `+${formatSafePdfMoney(b.netBalance, currency)}`
+        : b.netBalance < -0.01
+          ? `-${formatSafePdfMoney(Math.abs(b.netBalance), currency)}`
+          : 'SETTLED';
+    doc.setFont('courier', 'normal');
+    doc.setFontSize(7);
+    doc.setTextColor(0, 0, 0);
+    doc.text(sanitizeThermalText(b.member.name.slice(0, 20)), THERMAL_MARGIN, y);
+    doc.setFont('courier', 'bold');
+    doc.text(sanitizeThermalText(netText), THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+    y += 4;
+  });
+
+  drawThermalFooter(doc, pageNum);
+  return doc;
+}
+
+export function downloadThermalOverallTripReport(trip: Trip, viewerMember?: Member) {
+  const doc = generateThermalOverallTripReportPdf(trip, viewerMember);
+  doc.save(`Thermal_Bills_${trip.name.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
+}

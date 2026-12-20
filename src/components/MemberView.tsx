@@ -25,7 +25,12 @@ import confetti from 'canvas-confetti';
 import { Member, Trip, SettlementTransfer } from '@/types';
 import { calculateMemberBalances, simplifyDebts, generateUpiUrl, isExpensePersonal } from '@/lib/calculations';
 import { formatMoney } from '@/lib/currency';
-import { downloadExpenseInvoice, downloadMemberStatement } from '@/lib/pdfReceipt';
+import {
+  downloadExpenseInvoice,
+  downloadMemberStatement,
+  downloadThermalExpenseInvoice,
+  downloadThermalMemberStatement,
+} from '@/lib/pdfReceipt';
 import { RequestUpiModal } from '@/components/RequestUpiModal';
 
 interface MemberViewProps {
@@ -612,15 +617,26 @@ export function MemberView({
           </div>
 
           {myExpenses.length > 0 && (
-            <button
-              type="button"
-              onClick={() => downloadMemberStatement(trip, currentMember)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 px-3 py-2 sm:py-1.5 text-xs font-bold transition-all border border-emerald-200 dark:border-emerald-800 shadow-sm active:scale-95 touch-manipulation min-h-[36px]"
-              title="Download Full Personal Expense Statement (PDF)"
-            >
-              <Download className="h-3.5 w-3.5 shrink-0" />
-              <span>Download Statement (PDF)</span>
-            </button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => downloadMemberStatement(trip, currentMember)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 px-3 py-2 sm:py-1.5 text-xs font-bold transition-all border border-emerald-200 dark:border-emerald-800 shadow-sm active:scale-95 touch-manipulation min-h-[36px]"
+                title="Download Full Personal Expense Statement (A4 PDF)"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                <span>Download Statement (PDF)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadThermalMemberStatement(trip, currentMember)}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 sm:py-1.5 text-xs font-bold transition-all border border-slate-200 dark:border-slate-700 shadow-sm active:scale-95 touch-manipulation min-h-[36px]"
+                title="Download Thermal Cut Statement (7.45 × 14.5 cm)"
+              >
+                <Receipt className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
+                <span>Thermal (7.5×14.5cm)</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -700,15 +716,26 @@ export function MemberView({
                         </span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => downloadExpenseInvoice(trip, exp, currentMember)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold shadow-sm transition-all active:scale-95 shrink-0 min-h-[34px] touch-manipulation"
-                        title="Download Official PDF Invoice Slip"
-                      >
-                        <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        <span>Invoice Slip</span>
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => downloadExpenseInvoice(trip, exp, currentMember)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold shadow-sm transition-all active:scale-95 shrink-0 min-h-[34px] touch-manipulation"
+                          title="Download Official PDF Invoice Slip"
+                        >
+                          <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>Invoice Slip</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => downloadThermalExpenseInvoice(trip, exp, currentMember)}
+                          className="inline-flex items-center gap-1 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold shadow-sm transition-all active:scale-95 shrink-0 min-h-[34px] touch-manipulation"
+                          title="Download Thermal Paper Bill (7.45 × 14.5 cm)"
+                        >
+                          <Receipt className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
+                          <span>Thermal</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
