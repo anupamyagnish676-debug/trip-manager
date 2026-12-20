@@ -1131,7 +1131,7 @@ export default function TripFinancePortal() {
                       type="button"
                       onClick={() => downloadThermalOverallTripReport(trip, currentMember || undefined)}
                       className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 px-2.5 sm:px-3 py-2 text-xs font-semibold shadow-2xs transition-colors touch-manipulation min-h-[38px]"
-                      title="Download Thermal Cut Bills PDF (7.45 × 14.5 cm)"
+                      title="Download Thermal Cut Bills PDF (5.25 × 14.85 cm)"
                     >
                       <Receipt className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                       <span className="hidden sm:inline">Thermal PDF</span>
@@ -1248,7 +1248,7 @@ export default function TripFinancePortal() {
                       <button
                         type="button"
                         onClick={() => downloadThermalExpenseInvoice(trip, exp, currentMember || undefined)}
-                        title="Download Thermal Paper Bill (7.45 × 14.5 cm)"
+                        title="Download Thermal Paper Bill (5.25 × 14.85 cm)"
                         className="inline-flex items-center gap-1 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 px-2.5 py-1.5 text-[11px] font-semibold transition-colors touch-manipulation min-h-[32px]"
                       >
                         <Receipt className="h-3 w-3 text-slate-500 dark:text-slate-400 shrink-0" />

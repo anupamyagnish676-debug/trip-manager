@@ -631,10 +631,10 @@ export function MemberView({
                 type="button"
                 onClick={() => downloadThermalMemberStatement(trip, currentMember)}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 sm:py-1.5 text-xs font-bold transition-all border border-slate-200 dark:border-slate-700 shadow-sm active:scale-95 touch-manipulation min-h-[36px]"
-                title="Download Thermal Cut Statement (7.45 × 14.5 cm)"
+                title="Download Thermal Cut Statement (5.25 × 14.85 cm)"
               >
                 <Receipt className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
-                <span>Thermal (7.5×14.5cm)</span>
+                <span>Thermal (5.25×14.85cm)</span>
               </button>
             </div>
           )}
@@ -730,7 +730,7 @@ export function MemberView({
                           type="button"
                           onClick={() => downloadThermalExpenseInvoice(trip, exp, currentMember)}
                           className="inline-flex items-center gap-1 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold shadow-sm transition-all active:scale-95 shrink-0 min-h-[34px] touch-manipulation"
-                          title="Download Thermal Paper Bill (7.45 × 14.5 cm)"
+                          title="Download Thermal Paper Bill (5.25 × 14.85 cm)"
                         >
                           <Receipt className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                           <span>Thermal</span>
