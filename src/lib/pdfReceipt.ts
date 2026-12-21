@@ -2029,10 +2029,18 @@ export function generateThermalMemberStatementPdf(trip: Trip, currentMember: Mem
   doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, 20)), THERMAL_W / 2, y, { align: 'center' });
   y += 3.8;
 
+  const generatedAt = new Date().toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
   doc.setFont('courier', 'normal');
   doc.setFontSize(6.2);
   doc.setTextColor(50, 50, 50);
-  doc.text('MEMBER THERMAL STATEMENT', THERMAL_W / 2, y, { align: 'center' });
+  doc.text(sanitizeThermalText(generatedAt), THERMAL_W / 2, y, { align: 'center' });
   y += 3.2;
   drawThermalDashedLine(doc, y);
   y += 3.6;
