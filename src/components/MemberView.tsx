@@ -22,16 +22,17 @@ import {
   Trash2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { Member, Trip, SettlementTransfer } from '@/types';
+import { Member, Trip, SettlementTransfer, Expense } from '@/types';
 import { calculateMemberBalances, simplifyDebts, generateUpiUrl, isExpensePersonal } from '@/lib/calculations';
 import { formatMoney } from '@/lib/currency';
 import {
-  downloadExpenseInvoice,
-  downloadMemberStatement,
-  downloadThermalExpenseInvoice,
-  downloadThermalMemberStatement,
+  generateExpenseInvoicePdf,
+  generateMemberStatementPdf,
+  generateThermalExpenseInvoicePdf,
+  generateThermalMemberStatementPdf,
 } from '@/lib/pdfReceipt';
 import { RequestUpiModal } from '@/components/RequestUpiModal';
+import { PdfPrintOptionModal } from '@/components/PdfPrintOptionModal';
 
 interface MemberViewProps {
   trip: Trip;
@@ -64,6 +65,11 @@ export function MemberView({
   const [isEditingMyUpi, setIsEditingMyUpi] = useState(false);
   const [myUpiInput, setMyUpiInput] = useState(currentMember.upiId || '');
   const [savedUpiSuccess, setSavedUpiSuccess] = useState(false);
+  const [pdfModalTarget, setPdfModalTarget] = useState<
+    | { type: 'statement' }
+    | { type: 'expense'; expense: Expense }
+    | null
+  >(null);
 
   const balances = calculateMemberBalances(trip);
   const myBalance = balances.find((b) => b.member.id === currentMember.id);
@@ -617,26 +623,15 @@ export function MemberView({
           </div>
 
           {myExpenses.length > 0 && (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={() => downloadMemberStatement(trip, currentMember)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 px-3 py-2 sm:py-1.5 text-xs font-bold transition-all border border-emerald-200 dark:border-emerald-800 shadow-sm active:scale-95 touch-manipulation min-h-[36px]"
-                title="Download Full Personal Expense Statement (A4 PDF)"
-              >
-                <Download className="h-3.5 w-3.5 shrink-0" />
-                <span>Download Statement (PDF)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadThermalMemberStatement(trip, currentMember)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 sm:py-1.5 text-xs font-bold transition-all border border-slate-200 dark:border-slate-700 shadow-sm active:scale-95 touch-manipulation min-h-[36px]"
-                title="Download Thermal Cut Statement (5.25 × 14.85 cm)"
-              >
-                <Receipt className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
-                <span>Thermal (5.25×14.85cm)</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setPdfModalTarget({ type: 'statement' })}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 px-3 py-2 sm:py-1.5 text-xs font-bold transition-all border border-emerald-200 dark:border-emerald-800 shadow-sm active:scale-95 touch-manipulation min-h-[36px]"
+              title="Download or Print Statement (Normal A4 / Thermal)"
+            >
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              <span>Download / Print Statement</span>
+            </button>
           )}
         </div>
 
@@ -716,26 +711,15 @@ export function MemberView({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => downloadExpenseInvoice(trip, exp, currentMember)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold shadow-sm transition-all active:scale-95 shrink-0 min-h-[34px] touch-manipulation"
-                          title="Download Official PDF Invoice Slip"
-                        >
-                          <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span>Invoice Slip</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => downloadThermalExpenseInvoice(trip, exp, currentMember)}
-                          className="inline-flex items-center gap-1 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold shadow-sm transition-all active:scale-95 shrink-0 min-h-[34px] touch-manipulation"
-                          title="Download Thermal Paper Bill (5.25 × 14.85 cm)"
-                        >
-                          <Receipt className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                          <span>Thermal</span>
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPdfModalTarget({ type: 'expense', expense: exp })}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-300 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold shadow-sm transition-all active:scale-95 shrink-0 min-h-[34px] touch-manipulation"
+                        title="Download or Print Bill Receipt (Normal A4 / Thermal)"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span>Invoice / Print</span>
+                      </button>
                     </div>
                   </div>
                 );
@@ -760,6 +744,38 @@ export function MemberView({
               const noteText = `${trip.name}_Settlement_${currentMember.name}`;
               onOpenQR(savedUpi, requestUpiTarget.toMember.name, requestUpiTarget.amount, noteText);
             }
+          }}
+        />
+      )}
+
+      {pdfModalTarget && (
+        <PdfPrintOptionModal
+          isOpen={true}
+          onClose={() => setPdfModalTarget(null)}
+          title={
+            pdfModalTarget.type === 'statement'
+              ? 'Expense Statement'
+              : pdfModalTarget.expense.title
+          }
+          subtitle={
+            pdfModalTarget.type === 'statement'
+              ? `${currentMember.name} • ${trip.name}`
+              : `${trip.name} • Bill Receipt`
+          }
+          filenameBase={
+            pdfModalTarget.type === 'statement'
+              ? `Statement_${trip.name.replace(/[^a-zA-Z0-9]/g, '_')}_${currentMember.name.replace(/[^a-zA-Z0-9]/g, '_')}`
+              : `Invoice_${pdfModalTarget.expense.title.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 20)}_${pdfModalTarget.expense.id.slice(-4)}`
+          }
+          onGeneratePdf={(format) => {
+            if (pdfModalTarget.type === 'statement') {
+              return format === 'thermal'
+                ? generateThermalMemberStatementPdf(trip, currentMember)
+                : generateMemberStatementPdf(trip, currentMember);
+            }
+            return format === 'thermal'
+              ? generateThermalExpenseInvoicePdf(trip, pdfModalTarget.expense, currentMember)
+              : generateExpenseInvoicePdf(trip, pdfModalTarget.expense, currentMember);
           }}
         />
       )}

@@ -2279,3 +2279,42 @@ export function downloadThermalOverallTripReport(trip: Trip, viewerMember?: Memb
   const doc = generateThermalOverallTripReportPdf(trip, viewerMember);
   doc.save(`Thermal_Bills_${trip.name.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
 }
+
+/**
+ * Trigger direct browser/system printing for a jsPDF document without forcing a download.
+ */
+export function printPdfDocument(doc: jsPDF) {
+  if (typeof window === 'undefined') return;
+  try {
+    doc.autoPrint();
+    const blob = doc.output('blob');
+    const url = URL.createObjectURL(blob);
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.src = url;
+
+    iframe.onload = () => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        window.open(url, '_blank');
+      }
+      setTimeout(() => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        URL.revokeObjectURL(url);
+      }, 60000);
+    };
+
+    document.body.appendChild(iframe);
+  } catch {
+    const fallbackUrl = doc.output('bloburl');
+    window.open(fallbackUrl, '_blank');
+  }
+}

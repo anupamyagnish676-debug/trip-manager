@@ -16,6 +16,7 @@ import { AddExpenseModal } from '@/components/AddExpenseModal';
 import { SettleUpTab } from '@/components/SettleUpTab';
 import { QRCodeModal } from '@/components/QRCodeModal';
 import { PortalLoginQrModal } from '@/components/PortalLoginQrModal';
+import { PdfPrintOptionModal } from '@/components/PdfPrintOptionModal';
 import { WhatsAppExportModal } from '@/components/WhatsAppExportModal';
 import { TripSettingsModal } from '@/components/TripSettingsModal';
 import { TripGroupMembersModal } from '@/components/TripGroupMembersModal';
@@ -27,11 +28,10 @@ import { calculateMemberBalances, simplifyDebts, isExpensePersonal } from '@/lib
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { getSession, saveSession, clearSession } from '@/lib/session';
 import {
-  downloadExpenseInvoice,
-  downloadOverallTripReport,
-  downloadThermalExpenseInvoice,
-  downloadThermalOverallTripReport,
   generateExpenseInvoicePdf,
+  generateOverallTripReportPdf,
+  generateThermalExpenseInvoicePdf,
+  generateThermalOverallTripReportPdf,
 } from '@/lib/pdfReceipt';
 import {
   fetchTripFromSupabase, seedTripToSupabase, insertExpenseToSupabase,
@@ -75,6 +75,11 @@ export default function TripFinancePortal() {
   } | null>(null);
   const [copiedTripCode, setCopiedTripCode] = useState(false);
   const [isPortalQrOpen, setIsPortalQrOpen] = useState(false);
+  const [billsPdfModalTarget, setBillsPdfModalTarget] = useState<
+    | { type: 'overall' }
+    | { type: 'expense'; expense: Expense }
+    | null
+  >(null);
   const [isOnline, setIsOnline] = useState(true);
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [isSyncingOffline, setIsSyncingOffline] = useState(false);
@@ -1117,26 +1122,15 @@ export default function TripFinancePortal() {
               </div>
               <div className="flex items-center gap-2">
                 {visibleExpenses.length > 0 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => downloadOverallTripReport(trip, currentMember || undefined)}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 px-3 py-2 text-xs font-semibold shadow-2xs transition-colors touch-manipulation min-h-[38px]"
-                      title="Download consolidated A4 PDF statement of trip bills"
-                    >
-                      <Download className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                      <span className="hidden sm:inline">Export PDF</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => downloadThermalOverallTripReport(trip, currentMember || undefined)}
-                      className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 px-2.5 sm:px-3 py-2 text-xs font-semibold shadow-2xs transition-colors touch-manipulation min-h-[38px]"
-                      title="Download Thermal Cut Bills PDF (5.25 × 14.85 cm)"
-                    >
-                      <Receipt className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-                      <span className="hidden sm:inline">Thermal PDF</span>
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => setBillsPdfModalTarget({ type: 'overall' })}
+                    className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 px-3 py-2 text-xs font-semibold shadow-2xs transition-colors touch-manipulation min-h-[38px]"
+                    title="Download or Print Trip Bills PDF (Normal A4 / Thermal)"
+                  >
+                    <Download className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                    <span className="hidden sm:inline">Export / Print PDF</span>
+                  </button>
                 )}
 
                 <button
@@ -1237,22 +1231,12 @@ export default function TripFinancePortal() {
                     <div className="flex items-center justify-end gap-1.5 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex-wrap">
                       <button
                         type="button"
-                        onClick={() => downloadExpenseInvoice(trip, exp, currentMember || undefined)}
-                        title="Download PDF Invoice Slip"
+                        onClick={() => setBillsPdfModalTarget({ type: 'expense', expense: exp })}
+                        title="Download or Print Bill Receipt (Normal A4 / Thermal)"
                         className="inline-flex items-center gap-1 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 px-2.5 py-1.5 text-[11px] font-semibold transition-colors touch-manipulation min-h-[32px]"
                       >
                         <FileText className="h-3 w-3 text-slate-500 dark:text-slate-400 shrink-0" />
-                        <span>Invoice</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => downloadThermalExpenseInvoice(trip, exp, currentMember || undefined)}
-                        title="Download Thermal Paper Bill (5.25 × 14.85 cm)"
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/80 px-2.5 py-1.5 text-[11px] font-semibold transition-colors touch-manipulation min-h-[32px]"
-                      >
-                        <Receipt className="h-3 w-3 text-slate-500 dark:text-slate-400 shrink-0" />
-                        <span>Thermal</span>
+                        <span>Invoice / Print</span>
                       </button>
 
                       {isTripManager && (
@@ -1529,6 +1513,38 @@ export default function TripFinancePortal() {
         onClose={() => setIsPortalQrOpen(false)}
         trip={trip}
       />
+
+      {billsPdfModalTarget && (
+        <PdfPrintOptionModal
+          isOpen={true}
+          onClose={() => setBillsPdfModalTarget(null)}
+          title={
+            billsPdfModalTarget.type === 'overall'
+              ? 'Trip Bills Report'
+              : billsPdfModalTarget.expense.title
+          }
+          subtitle={
+            billsPdfModalTarget.type === 'overall'
+              ? `${trip.name} • Group Bills Summary`
+              : `${trip.name} • Bill Receipt`
+          }
+          filenameBase={
+            billsPdfModalTarget.type === 'overall'
+              ? `Bills_${trip.name.replace(/[^a-zA-Z0-9]/g, '_')}`
+              : `Invoice_${billsPdfModalTarget.expense.title.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 20)}_${billsPdfModalTarget.expense.id.slice(-4)}`
+          }
+          onGeneratePdf={(format) => {
+            if (billsPdfModalTarget.type === 'overall') {
+              return format === 'thermal'
+                ? generateThermalOverallTripReportPdf(trip, currentMember || undefined)
+                : generateOverallTripReportPdf(trip, currentMember || undefined);
+            }
+            return format === 'thermal'
+              ? generateThermalExpenseInvoicePdf(trip, billsPdfModalTarget.expense, currentMember || undefined)
+              : generateExpenseInvoicePdf(trip, billsPdfModalTarget.expense, currentMember || undefined);
+          }}
+        />
+      )}
 
       <TripSettingsModal
         isOpen={isSettingsOpen}
