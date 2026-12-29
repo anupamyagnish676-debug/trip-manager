@@ -18,6 +18,9 @@ import {
   Search,
   QrCode,
   Printer,
+  Mail,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { PortalLoginQrModal } from '@/components/PortalLoginQrModal';
 import { MembersExportModal } from '@/components/MembersExportModal';
@@ -83,6 +86,8 @@ export function TripGroupMembersModal({
   const [savedSuccessId, setSavedSuccessId] = useState<string | null>(null);
   const [showPortalQr, setShowPortalQr] = useState(false);
   const [showMembersExport, setShowMembersExport] = useState(false);
+  const [revealedPasswordIds, setRevealedPasswordIds] = useState<Record<string, boolean>>({});
+  const [filterMissingUpi, setFilterMissingUpi] = useState(false);
 
   // New member inputs
   const [name, setName] = useState('');
@@ -94,17 +99,24 @@ export function TripGroupMembersModal({
   const [role, setRole] = useState<MemberRole>('member');
   const [upiId, setUpiId] = useState('');
 
+  const upiReadyCount = useMemo(() => members.filter((m) => Boolean(m.upiId?.trim())).length, [members]);
+  const emailReadyCount = useMemo(() => members.filter((m) => Boolean(m.email?.trim())).length, [members]);
+  const missingUpiCount = members.length - upiReadyCount;
+
   const filteredMembers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter(
-      (m) =>
+    return members.filter((m) => {
+      if (filterMissingUpi && m.upiId?.trim()) return false;
+      if (!q) return true;
+      return (
         m.name.toLowerCase().includes(q) ||
         m.loginId.toLowerCase().includes(q) ||
         (m.phone && m.phone.includes(q)) ||
+        (m.email && m.email.toLowerCase().includes(q)) ||
         (m.upiId && m.upiId.toLowerCase().includes(q))
-    );
-  }, [members, searchQuery]);
+      );
+    });
+  }, [members, searchQuery, filterMissingUpi]);
 
   if (!isOpen) return null;
 
@@ -332,11 +344,11 @@ export function TripGroupMembersModal({
           </div>
 
           {/* Action Bar */}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-3 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={copyAllGroupCredentials}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border transition-all min-h-[38px] touch-manipulation active:scale-[0.98] ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold border transition-all min-h-[38px] touch-manipulation active:scale-[0.98] ${
                 copiedId === 'all'
                   ? 'bg-emerald-600 text-white border-emerald-600'
                   : 'bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
@@ -344,45 +356,72 @@ export function TripGroupMembersModal({
               title="Copy WhatsApp invite message for the entire group"
             >
               {copiedId === 'all' ? (
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-3.5 w-3.5 shrink-0" />
               ) : (
-                <Share2 className="h-3.5 w-3.5 text-emerald-500" />
+                <Share2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
               )}
-              <span>{copiedId === 'all' ? 'Invites Copied!' : 'Copy Group Invites'}</span>
+              <span className="truncate">{copiedId === 'all' ? 'Invites Copied!' : 'Copy Invites'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowPortalQr(true)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 transition-all min-h-[38px] touch-manipulation active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold border bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800 transition-all min-h-[38px] touch-manipulation active:scale-[0.98]"
               title="Show scannable QR code for friends to open the trip login page"
             >
-              <QrCode className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Portal QR</span>
+              <QrCode className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="truncate">Portal QR</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowMembersExport(true)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 transition-all min-h-[38px] touch-manipulation active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold border bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 transition-all min-h-[38px] touch-manipulation active:scale-[0.98]"
               title="Export or print PDF containing selected member details"
             >
-              <Printer className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-              <span>Members PDF / Print</span>
+              <Printer className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+              <span className="truncate">PDF / Print</span>
             </button>
 
             {isTripManager && (
               <button
                 type="button"
                 onClick={() => setShowAddForm((prev) => !prev)}
-                className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition-all min-h-[38px] touch-manipulation active:scale-[0.98] ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold shadow-sm transition-all min-h-[38px] touch-manipulation active:scale-[0.98] ${
                   showAddForm
                     ? 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     : 'bg-sky-600 hover:bg-sky-700 text-white'
                 }`}
               >
-                <UserPlus className="h-3.5 w-3.5" />
-                <span>{showAddForm ? 'Cancel Add' : 'Add Member'}</span>
+                <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{showAddForm ? 'Cancel Add' : 'Add Member'}</span>
+              </button>
+            )}
+          </div>
+
+          {/* Readiness Summary Strip */}
+          <div className="mt-2.5 flex items-center justify-between gap-2 flex-wrap text-[11px]">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/70 px-2.5 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
+                <Wallet className="h-3 w-3" />
+                UPI Ready: {upiReadyCount}/{members.length}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 dark:bg-sky-950/50 border border-sky-200/80 dark:border-sky-800/70 px-2.5 py-0.5 font-semibold text-sky-700 dark:text-sky-300">
+                <Mail className="h-3 w-3" />
+                Email Set: {emailReadyCount}/{members.length}
+              </span>
+            </div>
+            {missingUpiCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setFilterMissingUpi((v) => !v)}
+                className={`rounded-full px-2.5 py-0.5 font-bold border transition-colors touch-manipulation ${
+                  filterMissingUpi
+                    ? 'bg-amber-500 text-white border-amber-500'
+                    : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 hover:bg-amber-100'
+                }`}
+              >
+                {filterMissingUpi ? `Showing Missing UPI (${missingUpiCount})` : `${missingUpiCount} Missing UPI`}
               </button>
             )}
           </div>
@@ -724,6 +763,11 @@ export function TripGroupMembersModal({
                                     You
                                   </span>
                                 )}
+                                {member.specialty && member.specialty !== 'none' && (
+                                  <span className="rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/70 px-2 py-0.5 text-[10px] font-semibold capitalize text-indigo-700 dark:text-indigo-300">
+                                    {member.specialty}
+                                  </span>
+                                )}
                                 {savedSuccessId === member.id && (
                                   <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 animate-in fade-in">
                                     <Check className="h-2.5 w-2.5" /> Saved
@@ -731,7 +775,7 @@ export function TripGroupMembersModal({
                                 )}
                               </div>
 
-                              {/* Contact & UPI */}
+                              {/* Contact, Email & UPI */}
                               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                                 <span className="inline-flex items-center gap-1">
                                   <Phone className="h-3 w-3 text-slate-400 shrink-0" />
@@ -743,12 +787,18 @@ export function TripGroupMembersModal({
                                     className={
                                       member.upiId
                                         ? 'font-mono font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[180px] sm:max-w-none'
-                                        : 'italic text-slate-400'
+                                        : 'italic text-amber-600 dark:text-amber-400'
                                     }
                                   >
                                     {member.upiId || 'UPI not set'}
                                   </span>
                                 </span>
+                                {member.email && (
+                                  <span className="inline-flex items-center gap-1 min-w-0">
+                                    <Mail className="h-3 w-3 text-slate-400 shrink-0" />
+                                    <span className="truncate max-w-[190px] sm:max-w-none">{member.email}</span>
+                                  </span>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -778,9 +828,27 @@ export function TripGroupMembersModal({
                               <span>
                                 Pass:{' '}
                                 <strong className="text-slate-900 dark:text-white">
-                                  {member.password}
+                                  {revealedPasswordIds[member.id] ? member.password : '••••••'}
                                 </strong>
                               </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRevealedPasswordIds((prev) => ({
+                                    ...prev,
+                                    [member.id]: !prev[member.id],
+                                  }))
+                                }
+                                className="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 touch-manipulation"
+                                title={revealedPasswordIds[member.id] ? 'Hide password' : 'Show password'}
+                                aria-label={revealedPasswordIds[member.id] ? 'Hide password' : 'Show password'}
+                              >
+                                {revealedPasswordIds[member.id] ? (
+                                  <EyeOff className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Eye className="h-3.5 w-3.5" />
+                                )}
+                              </button>
                             </div>
                           ) : (
                             <span className="text-[11px] text-slate-400 dark:text-slate-500 italic">
