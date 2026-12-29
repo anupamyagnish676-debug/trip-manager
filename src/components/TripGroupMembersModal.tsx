@@ -17,8 +17,10 @@ import {
   Crown,
   Search,
   QrCode,
+  Printer,
 } from 'lucide-react';
 import { PortalLoginQrModal } from '@/components/PortalLoginQrModal';
+import { MembersExportModal } from '@/components/MembersExportModal';
 import { Trip, Member, MemberRole, TripSpecialty } from '@/types';
 import {
   getMemberFinancialSummary,
@@ -80,6 +82,7 @@ export function TripGroupMembersModal({
   }>({ name: '', phone: '', email: '', loginId: '', password: '', upiId: '' });
   const [savedSuccessId, setSavedSuccessId] = useState<string | null>(null);
   const [showPortalQr, setShowPortalQr] = useState(false);
+  const [showMembersExport, setShowMembersExport] = useState(false);
 
   // New member inputs
   const [name, setName] = useState('');
@@ -356,6 +359,16 @@ export function TripGroupMembersModal({
             >
               <QrCode className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Portal QR</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowMembersExport(true)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold border bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 transition-all min-h-[38px] touch-manipulation active:scale-[0.98]"
+              title="Export or print PDF containing selected member details"
+            >
+              <Printer className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+              <span>Members PDF / Print</span>
             </button>
 
             {isTripManager && (
@@ -922,6 +935,13 @@ export function TripGroupMembersModal({
         isOpen={showPortalQr}
         onClose={() => setShowPortalQr(false)}
         trip={trip}
+      />
+
+      <MembersExportModal
+        isOpen={showMembersExport}
+        onClose={() => setShowMembersExport(false)}
+        trip={{ ...trip, members }}
+        isTripManager={isTripManager}
       />
     </div>
   );

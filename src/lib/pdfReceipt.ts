@@ -2334,3 +2334,288 @@ export function printPdfDocument(doc: jsPDF) {
     window.open(fallbackUrl, '_blank');
   }
 }
+
+export type MemberExportField =
+  | 'name'
+  | 'phone'
+  | 'email'
+  | 'loginId'
+  | 'password'
+  | 'upiId'
+  | 'role';
+
+const MEMBER_FIELD_META: Record<MemberExportField, { label: string; weight: number }> = {
+  name: { label: 'NAME', weight: 2.2 },
+  phone: { label: 'PHONE', weight: 1.7 },
+  email: { label: 'EMAIL', weight: 2.5 },
+  loginId: { label: 'LOGIN ID', weight: 1.5 },
+  password: { label: 'PASSWORD', weight: 1.5 },
+  upiId: { label: 'UPI ID', weight: 2.2 },
+  role: { label: 'ROLE / DUTY', weight: 1.8 },
+};
+
+function getMemberFieldValue(member: Member, field: MemberExportField): string {
+  switch (field) {
+    case 'name':
+      return member.name || '-';
+    case 'phone':
+      return member.phone || '-';
+    case 'email':
+      return member.email || '-';
+    case 'loginId':
+      return member.loginId || '-';
+    case 'password':
+      return member.password || '-';
+    case 'upiId':
+      return member.upiId || '-';
+    case 'role': {
+      const roleLabel =
+        member.role === 'trip_manager'
+          ? 'Trip Manager'
+          : member.role === 'finance_manager'
+            ? 'Finance Lead'
+            : 'Member';
+      const spec = member.specialty && member.specialty !== 'none' ? ` (${member.specialty})` : '';
+      return `${roleLabel}${spec}`;
+    }
+  }
+}
+
+/**
+ * Generates an A4 PDF directory of trip members with user-selected fields.
+ */
+export function generateMembersDirectoryPdf(
+  trip: Trip,
+  selectedFields: MemberExportField[],
+  canIncludePassword: boolean = false
+): jsPDF {
+  const safeFields = selectedFields.filter((f) => f !== 'password' || canIncludePassword);
+  const fields: MemberExportField[] = safeFields.length > 0 ? safeFields : ['name'];
+  const isLandscape = fields.length >= 5;
+
+  const doc = new jsPDF({
+    orientation: isLandscape ? 'landscape' : 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 15;
+  const contentWidth = pageWidth - margin * 2;
+  const generatedAt = new Date().toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+  let pageNum = 1;
+  const drawFooter = () => {
+    doc.setDrawColor(226, 232, 240);
+    doc.line(margin, pageHeight - 14, pageWidth - margin, pageHeight - 14);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      `Generated using TripSplit UPI  •  ${generatedAt}  •  Page ${pageNum}`,
+      pageWidth / 2,
+      pageHeight - 8.5,
+      { align: 'center' }
+    );
+  };
+
+  // Header
+  doc.setFillColor(15, 23, 42);
+  doc.rect(margin, 14, contentWidth, 2.2, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(15, 23, 42);
+  doc.text(sanitizeThermalText(trip.name.toUpperCase()), margin, 24);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    sanitizeThermalText(`MEMBERS DIRECTORY  •  ${trip.destination}  •  ${trip.members.length} Members`),
+    margin,
+    30
+  );
+
+  doc.setFontSize(8);
+  doc.text(sanitizeThermalText(`Code: ${trip.inviteCode || 'N/A'}`), pageWidth - margin, 24, { align: 'right' });
+  doc.text(sanitizeThermalText(generatedAt), pageWidth - margin, 30, { align: 'right' });
+
+  // Column widths
+  const numColW = 9;
+  const availW = contentWidth - numColW;
+  const totalWeight = fields.reduce((sum, f) => sum + MEMBER_FIELD_META[f].weight, 0);
+  const colWidths = fields.map((f) => (MEMBER_FIELD_META[f].weight / totalWeight) * availW);
+
+  let y = 38;
+  const drawTableHeader = () => {
+    doc.setFillColor(241, 245, 249);
+    doc.rect(margin, y, contentWidth, 8, 'F');
+    doc.setDrawColor(15, 23, 42);
+    doc.line(margin, y, pageWidth - margin, y);
+    doc.line(margin, y + 8, pageWidth - margin, y + 8);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text('#', margin + 2.5, y + 5.3);
+
+    let x = margin + numColW;
+    fields.forEach((f, i) => {
+      doc.text(MEMBER_FIELD_META[f].label, x + 2, y + 5.3);
+      x += colWidths[i];
+    });
+    y += 8;
+  };
+
+  drawTableHeader();
+
+  trip.members.forEach((member, idx) => {
+    const cellLines = fields.map((f, i) => {
+      const val = sanitizeThermalText(getMemberFieldValue(member, f));
+      return doc.splitTextToSize(val, Math.max(12, colWidths[i] - 4));
+    });
+    const maxLines = Math.max(1, ...cellLines.map((l) => l.length));
+    const rowH = Math.max(8, maxLines * 4.2 + 3.5);
+
+    if (y + rowH > pageHeight - 20) {
+      drawFooter();
+      doc.addPage(isLandscape ? 'a4' : 'a4', isLandscape ? 'landscape' : 'portrait');
+      pageNum += 1;
+      y = 16;
+      drawTableHeader();
+    }
+
+    if (idx % 2 === 1) {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(margin, y, contentWidth, rowH, 'F');
+    }
+
+    doc.setDrawColor(226, 232, 240);
+    doc.line(margin, y + rowH, pageWidth - margin, y + rowH);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(String(idx + 1), margin + 2.5, y + 5);
+
+    let x = margin + numColW;
+    fields.forEach((f, i) => {
+      doc.setFont('helvetica', f === 'name' ? 'bold' : 'normal');
+      doc.setTextColor(15, 23, 42);
+      doc.text(cellLines[i], x + 2, y + 5);
+      x += colWidths[i];
+    });
+
+    y += rowH;
+  });
+
+  drawFooter();
+  return doc;
+}
+
+/**
+ * Generates a Thermal Cut Paper (5.25 × 14.85 cm) PDF directory of trip members.
+ */
+export function generateThermalMembersDirectoryPdf(
+  trip: Trip,
+  selectedFields: MemberExportField[],
+  canIncludePassword: boolean = false
+): jsPDF {
+  const safeFields = selectedFields.filter((f) => f !== 'password' || canIncludePassword);
+  const fields: MemberExportField[] = safeFields.length > 0 ? safeFields : ['name'];
+
+  const doc = createThermalDoc();
+  const generatedAt = new Date().toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+  let y = 7;
+  let pageNum = 1;
+
+  const ensureSpace = (neededMm: number) => {
+    if (y + neededMm > THERMAL_BOTTOM_LIMIT) {
+      drawThermalFooter(doc, pageNum);
+      doc.addPage([THERMAL_W, THERMAL_H], 'portrait');
+      pageNum += 1;
+      y = 7;
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(6.2);
+      doc.setTextColor(0, 0, 0);
+      doc.text(
+        sanitizeThermalText(`${trip.name.toUpperCase().slice(0, 15)} - MEMBERS P.${pageNum}`),
+        THERMAL_W / 2,
+        y,
+        { align: 'center' }
+      );
+      y += 3.2;
+      drawThermalDashedLine(doc, y);
+      y += 3.6;
+    }
+  };
+
+  // Header
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(0, 0, 0);
+  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, 20)), THERMAL_W / 2, y, { align: 'center' });
+  y += 3.8;
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(6.2);
+  doc.setTextColor(50, 50, 50);
+  doc.text(sanitizeThermalText(generatedAt), THERMAL_W / 2, y, { align: 'center' });
+  y += 3.2;
+  doc.text(`MEMBERS (${trip.members.length})`, THERMAL_W / 2, y, { align: 'center' });
+  y += 3.2;
+  drawThermalDashedLine(doc, y);
+  y += 3.8;
+
+  trip.members.forEach((member, idx) => {
+    const otherFields = fields.filter((f) => f !== 'name');
+    const blockHeight = 5 + otherFields.length * 3.5 + 2.5;
+    ensureSpace(blockHeight);
+
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(0, 0, 0);
+    const headerStr = fields.includes('name')
+      ? `${idx + 1}. ${sanitizeThermalText(member.name).slice(0, 22)}`
+      : `Member #${idx + 1}`;
+    doc.text(headerStr, THERMAL_MARGIN, y);
+    y += 3.6;
+
+    otherFields.forEach((f) => {
+      const label = MEMBER_FIELD_META[f].label.slice(0, 8);
+      const val = sanitizeThermalText(getMemberFieldValue(member, f));
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(6);
+      doc.setTextColor(60, 60, 60);
+      doc.text(`${label}:`, THERMAL_MARGIN + 1.5, y);
+      doc.setFont('courier', 'bold');
+      doc.setTextColor(0, 0, 0);
+      doc.text(val.slice(0, 20), THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+      y += 3.4;
+    });
+
+    y += 1;
+    drawThermalDashedLine(doc, y);
+    y += 3.4;
+  });
+
+  drawThermalFooter(doc, pageNum);
+  return doc;
+}
