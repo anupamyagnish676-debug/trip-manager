@@ -1061,7 +1061,7 @@ export default function TripFinancePortal() {
         key={activeTab}
         onTouchStart={handleMainTouchStart}
         onTouchEnd={handleMainTouchEnd}
-        className="mx-auto max-w-6xl w-full overflow-x-clip px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-28 sm:pb-8 animate-fadeIn"
+        className="mx-auto max-w-6xl w-full overflow-x-clip px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-28 sm:pb-8"
       >
         {/* ── OFFLINE / PENDING SYNC BANNER ── */}
         {(!isOnline || pendingSyncCount > 0) && (

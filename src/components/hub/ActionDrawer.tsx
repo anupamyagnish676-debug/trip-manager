@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export interface DrawerActionItem {
@@ -33,7 +34,7 @@ export function ActionDrawer({
   const mainActions = actions.filter((a) => a.variant !== 'danger');
   const dangerActions = actions.filter((a) => a.variant === 'danger');
 
-  return (
+  const drawerContent = (
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
@@ -140,4 +141,6 @@ export function ActionDrawer({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(drawerContent, document.body) : drawerContent;
 }
