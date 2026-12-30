@@ -1535,12 +1535,12 @@ export default function TripFinancePortal() {
           }
           onGeneratePdf={(format) => {
             if (billsPdfModalTarget.type === 'overall') {
-              return format === 'thermal'
-                ? generateThermalOverallTripReportPdf(trip, currentMember || undefined)
+              return format === 'thermal' || format === 'square95'
+                ? generateThermalOverallTripReportPdf(trip, currentMember || undefined, format)
                 : generateOverallTripReportPdf(trip, currentMember || undefined);
             }
-            return format === 'thermal'
-              ? generateThermalExpenseInvoicePdf(trip, billsPdfModalTarget.expense, currentMember || undefined)
+            return format === 'thermal' || format === 'square95'
+              ? generateThermalExpenseInvoicePdf(trip, billsPdfModalTarget.expense, currentMember || undefined, format)
               : generateExpenseInvoicePdf(trip, billsPdfModalTarget.expense, currentMember || undefined);
           }}
         />

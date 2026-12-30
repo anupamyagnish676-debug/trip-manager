@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, FileText, Receipt, Download, Printer, Check, Users, Lock } from 'lucide-react';
+import { X, FileText, Receipt, Download, Printer, Check, Users, Lock, Square } from 'lucide-react';
 import { Trip } from '@/types';
 import {
   MemberExportField,
@@ -57,14 +57,15 @@ export function MembersExportModal({
   };
 
   const buildDoc = () => {
-    return format === 'thermal'
-      ? generateThermalMembersDirectoryPdf(trip, selectedFields, isTripManager)
-      : generateMembersDirectoryPdf(trip, selectedFields, isTripManager);
+    if (format === 'thermal' || format === 'square95') {
+      return generateThermalMembersDirectoryPdf(trip, selectedFields, isTripManager, format);
+    }
+    return generateMembersDirectoryPdf(trip, selectedFields, isTripManager);
   };
 
   const handleDownload = () => {
     const doc = buildDoc();
-    const prefix = format === 'thermal' ? 'Thermal_' : '';
+    const prefix = format === 'square95' ? '95x95_' : format === 'thermal' ? 'Thermal_' : '';
     doc.save(`${prefix}Members_${trip.name.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
     onClose();
   };
@@ -167,7 +168,7 @@ export function MembersExportModal({
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
             Choose Paper Format
           </span>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => setFormat('normal')}
@@ -200,6 +201,24 @@ export function MembersExportModal({
                 <div className="text-xs font-bold text-slate-900 dark:text-white">Thermal Cut</div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                   5.25 × 14.85 cm
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFormat('square95')}
+              className={`flex items-center gap-2 rounded-xl p-2.5 border text-left transition-all touch-manipulation ${
+                format === 'square95'
+                  ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40'
+                  : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+              }`}
+            >
+              <Square className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-white">Square 9.5×9.5</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                  9.5 × 9.5 cm
                 </div>
               </div>
             </button>

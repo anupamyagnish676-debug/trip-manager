@@ -1741,15 +1741,53 @@ export function downloadTripItineraryPdf(trip: Trip, itineraryDays: ItineraryDay
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// THERMAL PAPER PDF GENERATORS (5.25 cm × 14.85 cm = 52.5 mm × 148.5 mm)
-// Designed for cut-A4 thermal-style printing with auto-pagination at ~14.15 cm
+// COMPACT CUT-PAPER PDF GENERATORS
+// - 'thermal':  5.25 cm × 14.85 cm (52.5 mm × 148.5 mm), page break at ~14.15 cm
+// - 'square95': 9.50 cm × 9.50 cm  (95.0 mm × 95.0 mm),  page break at ~8.85 cm
 // ─────────────────────────────────────────────────────────────────────────────
+
+export type CompactPaperPreset = 'thermal' | 'square95';
+
+interface CompactPaperLayout {
+  width: number;
+  height: number;
+  margin: number;
+  contentWidth: number;
+  bottomLimit: number;
+  titleMax: number;
+  nameMax: number;
+}
+
+const COMPACT_LAYOUTS: Record<CompactPaperPreset, CompactPaperLayout> = {
+  thermal: {
+    width: 52.5,
+    height: 148.5,
+    margin: 3,
+    contentWidth: 46.5,
+    bottomLimit: 141.5,
+    titleMax: 14,
+    nameMax: 15,
+  },
+  square95: {
+    width: 95,
+    height: 95,
+    margin: 5,
+    contentWidth: 85,
+    bottomLimit: 88.5,
+    titleMax: 28,
+    nameMax: 24,
+  },
+};
 
 const THERMAL_W = 52.5;
 const THERMAL_H = 148.5;
 const THERMAL_MARGIN = 3;
-const THERMAL_CONTENT_W = THERMAL_W - THERMAL_MARGIN * 2; // 46.5 mm
-const THERMAL_BOTTOM_LIMIT = 141.5; // ~14.15 cm cutoff before footer
+const THERMAL_CONTENT_W = 46.5;
+const THERMAL_BOTTOM_LIMIT = 141.5;
+
+function getCompactLayout(preset: CompactPaperPreset = 'thermal'): CompactPaperLayout {
+  return COMPACT_LAYOUTS[preset] || COMPACT_LAYOUTS.thermal;
+}
 
 function formatThermalDate(raw?: string): string {
   if (!raw) return '-';
@@ -1774,39 +1812,41 @@ function sanitizeThermalText(str: string): string {
     .trim();
 }
 
-function createThermalDoc() {
+function createThermalDoc(layout: CompactPaperLayout = COMPACT_LAYOUTS.thermal) {
   return new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
-    format: [THERMAL_W, THERMAL_H],
+    format: [layout.width, layout.height],
   });
 }
 
-function drawThermalDashedLine(doc: jsPDF, yPos: number) {
+function drawThermalDashedLine(doc: jsPDF, yPos: number, layout: CompactPaperLayout = COMPACT_LAYOUTS.thermal) {
   doc.setDrawColor(120, 120, 120);
   doc.setLineDashPattern([1.2, 1.2], 0);
-  doc.line(THERMAL_MARGIN, yPos, THERMAL_W - THERMAL_MARGIN, yPos);
+  doc.line(layout.margin, yPos, layout.width - layout.margin, yPos);
   doc.setLineDashPattern([], 0);
 }
 
-function drawThermalFooter(doc: jsPDF, pageNum: number) {
+function drawThermalFooter(doc: jsPDF, pageNum: number, layout: CompactPaperLayout = COMPACT_LAYOUTS.thermal) {
   doc.setDrawColor(180, 180, 180);
-  doc.line(THERMAL_MARGIN, THERMAL_H - 6, THERMAL_W - THERMAL_MARGIN, THERMAL_H - 6);
+  doc.line(layout.margin, layout.height - 6, layout.width - layout.margin, layout.height - 6);
   doc.setFont('courier', 'normal');
   doc.setFontSize(5.8);
   doc.setTextColor(90, 90, 90);
-  doc.text(`TripSplit UPI | Page ${pageNum}`, THERMAL_W / 2, THERMAL_H - 2.8, { align: 'center' });
+  doc.text(`TripSplit UPI | Page ${pageNum}`, layout.width / 2, layout.height - 2.8, { align: 'center' });
 }
 
 /**
- * Thermal Receipt PDF (7.45 × 14.5 cm) for a single bill/expense
+ * Compact Cut-Paper Receipt PDF (5.25 × 14.85 cm or 9.5 × 9.5 cm) for a single bill/expense
  */
 export function generateThermalExpenseInvoicePdf(
   trip: Trip,
   expense: Expense,
-  currentMember?: Member
+  currentMember?: Member,
+  preset: CompactPaperPreset = 'thermal'
 ): jsPDF {
-  const doc = createThermalDoc();
+  const layout = getCompactLayout(preset);
+  const doc = createThermalDoc(layout);
   const currency = trip.currency || 'INR';
   const isPersonalExp = isExpensePersonal(expense);
   const payer = trip.members.find((m) => m.id === expense.paidBy) || { name: 'Friend', id: '' };
@@ -1816,22 +1856,22 @@ export function generateThermalExpenseInvoicePdf(
   let pageNum = 1;
 
   const ensureSpace = (neededMm: number, contLabel?: string) => {
-    if (y + neededMm > THERMAL_BOTTOM_LIMIT) {
-      drawThermalFooter(doc, pageNum);
-      doc.addPage([THERMAL_W, THERMAL_H], 'portrait');
+    if (y + neededMm > layout.bottomLimit) {
+      drawThermalFooter(doc, pageNum, layout);
+      doc.addPage([layout.width, layout.height], 'portrait');
       pageNum += 1;
       y = 7;
       doc.setFont('courier', 'bold');
       doc.setFontSize(6.2);
       doc.setTextColor(40, 40, 40);
       doc.text(
-        sanitizeThermalText(`${trip.name.toUpperCase().slice(0, 16)} (${contLabel || `P.${pageNum}`})`),
-        THERMAL_W / 2,
+        sanitizeThermalText(`${trip.name.toUpperCase().slice(0, layout.nameMax)} (${contLabel || `P.${pageNum}`})`),
+        layout.width / 2,
         y,
         { align: 'center' }
       );
       y += 3.5;
-      drawThermalDashedLine(doc, y);
+      drawThermalDashedLine(doc, y, layout);
       y += 4;
     }
   };
@@ -1840,17 +1880,17 @@ export function generateThermalExpenseInvoicePdf(
   doc.setFont('courier', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(0, 0, 0);
-  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, 22)), THERMAL_W / 2, y, { align: 'center' });
+  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, layout.nameMax + 6)), layout.width / 2, y, { align: 'center' });
   y += 3.8;
 
   doc.setFont('courier', 'normal');
   doc.setFontSize(6.2);
   doc.setTextColor(50, 50, 50);
-  doc.text(sanitizeThermalText(trip.destination.slice(0, 28)), THERMAL_W / 2, y, { align: 'center' });
+  doc.text(sanitizeThermalText(trip.destination.slice(0, layout.nameMax + 12)), layout.width / 2, y, { align: 'center' });
   y += 3.3;
-  doc.text(isPersonalExp ? '*** PERSONAL RECEIPT ***' : '*** BILL RECEIPT ***', THERMAL_W / 2, y, { align: 'center' });
+  doc.text(isPersonalExp ? '*** PERSONAL RECEIPT ***' : '*** BILL RECEIPT ***', layout.width / 2, y, { align: 'center' });
   y += 2.8;
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 4;
 
   // Meta rows
@@ -1859,53 +1899,53 @@ export function generateThermalExpenseInvoicePdf(
     doc.setFont('courier', 'normal');
     doc.setFontSize(6.4);
     doc.setTextColor(60, 60, 60);
-    doc.text(label, THERMAL_MARGIN, y);
+    doc.text(label, layout.margin, y);
     doc.setFont('courier', 'bold');
     doc.setTextColor(0, 0, 0);
-    doc.text(sanitizeThermalText(val), THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+    doc.text(sanitizeThermalText(val), layout.width - layout.margin, y, { align: 'right' });
     y += 3.8;
   };
 
   drawMeta('RCPT:', invoiceNumber);
   drawMeta('DATE:', formatThermalDate(expense.paidAt));
   drawMeta('CAT:', expense.category.toUpperCase());
-  drawMeta('PAID:', isPersonalExp ? `${payer.name.split(' ')[0]} (Solo)` : payer.name.slice(0, 16));
+  drawMeta('PAID:', isPersonalExp ? `${payer.name.split(' ')[0]} (Solo)` : payer.name.slice(0, layout.nameMax));
 
   y += 1;
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.8;
 
   // Bill Title
   doc.setFont('courier', 'bold');
   doc.setFontSize(7.2);
   doc.setTextColor(0, 0, 0);
-  const titleLines = doc.splitTextToSize(sanitizeThermalText(expense.title), THERMAL_CONTENT_W);
+  const titleLines = doc.splitTextToSize(sanitizeThermalText(expense.title), layout.contentWidth);
   ensureSpace(titleLines.length * 3.5 + 7);
-  doc.text(titleLines, THERMAL_MARGIN, y);
+  doc.text(titleLines, layout.margin, y);
   y += titleLines.length * 3.5 + 1.5;
 
   doc.setFontSize(8.2);
-  doc.text('TOTAL:', THERMAL_MARGIN, y);
-  doc.text(sanitizeThermalText(formatSafePdfMoney(expense.amount, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+  doc.text('TOTAL:', layout.margin, y);
+  doc.text(sanitizeThermalText(formatSafePdfMoney(expense.amount, currency)), layout.width - layout.margin, y, {
     align: 'right',
   });
   y += 3.8;
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 4;
 
   // Splits
   doc.setFont('courier', 'bold');
   doc.setFontSize(6.6);
-  doc.text(isPersonalExp ? 'SOLO EXPENSE' : `SPLITS (${expense.splits.length} MEMBERS)`, THERMAL_MARGIN, y);
+  doc.text(isPersonalExp ? 'SOLO EXPENSE' : `SPLITS (${expense.splits.length} MEMBERS)`, layout.margin, y);
   y += 3.8;
 
   if (isPersonalExp) {
     ensureSpace(5);
     doc.setFont('courier', 'normal');
     doc.setFontSize(6.4);
-    doc.text(sanitizeThermalText(payer.name.slice(0, 15)), THERMAL_MARGIN, y);
+    doc.text(sanitizeThermalText(payer.name.slice(0, layout.nameMax)), layout.margin, y);
     doc.setFont('courier', 'bold');
-    doc.text(sanitizeThermalText(formatSafePdfMoney(expense.amount, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+    doc.text(sanitizeThermalText(formatSafePdfMoney(expense.amount, currency)), layout.width - layout.margin, y, {
       align: 'right',
     });
     y += 4;
@@ -1917,8 +1957,8 @@ export function generateThermalExpenseInvoicePdf(
       doc.setFont('courier', isMe ? 'bold' : 'normal');
       doc.setFontSize(6.4);
       doc.setTextColor(0, 0, 0);
-      doc.text(sanitizeThermalText(`${m.name.slice(0, 13)}${isMe ? '*' : ''}`), THERMAL_MARGIN, y);
-      doc.text(sanitizeThermalText(formatSafePdfMoney(s.amount, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+      doc.text(sanitizeThermalText(`${m.name.slice(0, layout.nameMax - 2)}${isMe ? '*' : ''}`), layout.margin, y);
+      doc.text(sanitizeThermalText(formatSafePdfMoney(s.amount, currency)), layout.width - layout.margin, y, {
         align: 'right',
       });
       y += 3.8;
@@ -1927,27 +1967,27 @@ export function generateThermalExpenseInvoicePdf(
 
   if (expense.notes) {
     y += 1;
-    drawThermalDashedLine(doc, y);
+    drawThermalDashedLine(doc, y, layout);
     y += 4;
-    const noteLines = doc.splitTextToSize(sanitizeThermalText(`NOTE: ${expense.notes}`), THERMAL_CONTENT_W);
+    const noteLines = doc.splitTextToSize(sanitizeThermalText(`NOTE: ${expense.notes}`), layout.contentWidth);
     ensureSpace(noteLines.length * 3.5 + 3);
     doc.setFont('courier', 'normal');
     doc.setFontSize(6.8);
     doc.setTextColor(60, 60, 60);
-    doc.text(noteLines, THERMAL_MARGIN, y);
+    doc.text(noteLines, layout.margin, y);
     y += noteLines.length * 3.5 + 1;
   }
 
   ensureSpace(10);
   y += 1;
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 4.5;
   doc.setFont('courier', 'bold');
   doc.setFontSize(7.5);
   doc.setTextColor(0, 0, 0);
-  doc.text('THANK YOU! SAFE TRAVELS', THERMAL_W / 2, y, { align: 'center' });
+  doc.text('THANK YOU! SAFE TRAVELS', layout.width / 2, y, { align: 'center' });
 
-  drawThermalFooter(doc, pageNum);
+  drawThermalFooter(doc, pageNum, layout);
   return doc;
 }
 
@@ -1958,10 +1998,15 @@ export function downloadThermalExpenseInvoice(trip: Trip, expense: Expense, curr
 }
 
 /**
- * Thermal Statement PDF (7.45 × 14.5 cm) for Overview page (member statement)
+ * Compact Cut-Paper Statement PDF (5.25 × 14.85 cm or 9.5 × 9.5 cm) for Overview page
  */
-export function generateThermalMemberStatementPdf(trip: Trip, currentMember: Member): jsPDF {
-  const doc = createThermalDoc();
+export function generateThermalMemberStatementPdf(
+  trip: Trip,
+  currentMember: Member,
+  preset: CompactPaperPreset = 'thermal'
+): jsPDF {
+  const layout = getCompactLayout(preset);
+  const doc = createThermalDoc(layout);
   const currency = trip.currency || 'INR';
 
   const myExpenses = trip.expenses.filter((e) => {
@@ -1993,27 +2038,27 @@ export function generateThermalMemberStatementPdf(trip: Trip, currentMember: Mem
     doc.setFontSize(6.2);
     doc.setTextColor(0, 0, 0);
     doc.text(
-      sanitizeThermalText(`${trip.name.toUpperCase().slice(0, 15)} - P.${pageNum}`),
-      THERMAL_W / 2,
+      sanitizeThermalText(`${trip.name.toUpperCase().slice(0, layout.nameMax)} - P.${pageNum}`),
+      layout.width / 2,
       y,
       { align: 'center' }
     );
     y += 3.2;
-    drawThermalDashedLine(doc, y);
+    drawThermalDashedLine(doc, y, layout);
     y += 3.6;
     doc.setFont('courier', 'bold');
     doc.setFontSize(6);
-    doc.text('#  BILL / DATE', THERMAL_MARGIN, y);
-    doc.text('SHARE', THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+    doc.text('#  BILL / DATE', layout.margin, y);
+    doc.text('SHARE', layout.width - layout.margin, y, { align: 'right' });
     y += 2.8;
-    drawThermalDashedLine(doc, y);
+    drawThermalDashedLine(doc, y, layout);
     y += 3.2;
   };
 
   const ensureSpace = (neededMm: number, withTableHeader: boolean = true) => {
-    if (y + neededMm > THERMAL_BOTTOM_LIMIT) {
-      drawThermalFooter(doc, pageNum);
-      doc.addPage([THERMAL_W, THERMAL_H], 'portrait');
+    if (y + neededMm > layout.bottomLimit) {
+      drawThermalFooter(doc, pageNum, layout);
+      doc.addPage([layout.width, layout.height], 'portrait');
       pageNum += 1;
       y = 7;
       if (withTableHeader) {
@@ -2026,7 +2071,7 @@ export function generateThermalMemberStatementPdf(trip: Trip, currentMember: Mem
   doc.setFont('courier', 'bold');
   doc.setFontSize(8.2);
   doc.setTextColor(0, 0, 0);
-  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, 20)), THERMAL_W / 2, y, { align: 'center' });
+  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, layout.nameMax + 5)), layout.width / 2, y, { align: 'center' });
   y += 3.8;
 
   const generatedAt = new Date().toLocaleString('en-IN', {
@@ -2040,23 +2085,23 @@ export function generateThermalMemberStatementPdf(trip: Trip, currentMember: Mem
   doc.setFont('courier', 'normal');
   doc.setFontSize(6.2);
   doc.setTextColor(50, 50, 50);
-  doc.text(sanitizeThermalText(generatedAt), THERMAL_W / 2, y, { align: 'center' });
+  doc.text(sanitizeThermalText(generatedAt), layout.width / 2, y, { align: 'center' });
   y += 3.2;
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.6;
 
   doc.setFont('courier', 'bold');
   doc.setFontSize(7.2);
   doc.setTextColor(0, 0, 0);
-  doc.text(sanitizeThermalText(currentMember.name.toUpperCase().slice(0, 22)), THERMAL_MARGIN, y);
+  doc.text(sanitizeThermalText(currentMember.name.toUpperCase().slice(0, layout.nameMax + 7)), layout.margin, y);
   y += 3.5;
 
   doc.setFont('courier', 'normal');
   doc.setFontSize(6);
   doc.setTextColor(70, 70, 70);
-  doc.text(sanitizeThermalText(`@${currentMember.loginId || 'member'} | ${myExpenses.length} Bills`), THERMAL_MARGIN, y);
+  doc.text(sanitizeThermalText(`@${currentMember.loginId || 'member'} | ${myExpenses.length} Bills`), layout.margin, y);
   y += 3.2;
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.6;
 
   // Summary lines
@@ -2064,8 +2109,8 @@ export function generateThermalMemberStatementPdf(trip: Trip, currentMember: Mem
     doc.setFont('courier', bold ? 'bold' : 'normal');
     doc.setFontSize(bold ? 7 : 6.4);
     doc.setTextColor(0, 0, 0);
-    doc.text(label, THERMAL_MARGIN, y);
-    doc.text(sanitizeThermalText(formatSafePdfMoney(val, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+    doc.text(label, layout.margin, y);
+    doc.text(sanitizeThermalText(formatSafePdfMoney(val, currency)), layout.width - layout.margin, y, {
       align: 'right',
     });
     y += 3.6;
@@ -2074,17 +2119,17 @@ export function generateThermalMemberStatementPdf(trip: Trip, currentMember: Mem
   drawSumLine('Personal:', personalSpend);
   drawSumLine('Total Cost:', grandTotalCost, true);
 
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.6;
 
   // Table header
   doc.setFont('courier', 'bold');
   doc.setFontSize(6);
   doc.setTextColor(0, 0, 0);
-  doc.text('#  BILL / DATE', THERMAL_MARGIN, y);
-  doc.text('SHARE', THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+  doc.text('#  BILL / DATE', layout.margin, y);
+  doc.text('SHARE', layout.width - layout.margin, y, { align: 'right' });
   y += 2.8;
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.2;
 
   // Bill rows
@@ -2099,24 +2144,24 @@ export function generateThermalMemberStatementPdf(trip: Trip, currentMember: Mem
     const rowHeight = 7.4;
     ensureSpace(isLast ? rowHeight + 8 : rowHeight, true);
 
-    const titleText = sanitizeThermalText(isPersonal ? `[P] ${exp.title}` : exp.title).slice(0, 14);
+    const titleText = sanitizeThermalText(isPersonal ? `[P] ${exp.title}` : exp.title).slice(0, layout.titleMax);
     doc.setFont('courier', 'bold');
     doc.setFontSize(6.4);
     doc.setTextColor(0, 0, 0);
-    doc.text(`${idx + 1}.${titleText}`, THERMAL_MARGIN, y);
-    doc.text(sanitizeThermalText(formatSafePdfMoney(myShareAmount, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+    doc.text(`${idx + 1}.${titleText}`, layout.margin, y);
+    doc.text(sanitizeThermalText(formatSafePdfMoney(myShareAmount, currency)), layout.width - layout.margin, y, {
       align: 'right',
     });
     y += 3.2;
 
     const dateStr = formatThermalDate(exp.paidAt);
-    const paidByStr = isPersonal ? 'Self' : isPayer ? 'You' : payer.name.split(' ')[0].slice(0, 8);
+    const paidByStr = isPersonal ? 'Self' : isPayer ? 'You' : payer.name.split(' ')[0].slice(0, 12);
     doc.setFont('courier', 'normal');
     doc.setFontSize(5.5);
     doc.setTextColor(80, 80, 80);
     doc.text(
       sanitizeThermalText(`${dateStr} | ${paidByStr} | ${formatSafePdfMoney(exp.amount, currency)}`),
-      THERMAL_MARGIN + 1.5,
+      layout.margin + 1.5,
       y
     );
     y += 4.2;
@@ -2124,17 +2169,17 @@ export function generateThermalMemberStatementPdf(trip: Trip, currentMember: Mem
 
   // Grand total
   ensureSpace(8, false);
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.6;
   doc.setFont('courier', 'bold');
   doc.setFontSize(7.2);
   doc.setTextColor(0, 0, 0);
-  doc.text('GRAND TOTAL:', THERMAL_MARGIN, y);
-  doc.text(sanitizeThermalText(formatSafePdfMoney(grandTotalCost, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+  doc.text('GRAND TOTAL:', layout.margin, y);
+  doc.text(sanitizeThermalText(formatSafePdfMoney(grandTotalCost, currency)), layout.width - layout.margin, y, {
     align: 'right',
   });
 
-  drawThermalFooter(doc, pageNum);
+  drawThermalFooter(doc, pageNum, layout);
   return doc;
 }
 
@@ -2145,10 +2190,15 @@ export function downloadThermalMemberStatement(trip: Trip, member: Member) {
 }
 
 /**
- * Thermal Trip Bills Report PDF (7.45 × 14.5 cm) for Bills section
+ * Compact Cut-Paper Trip Bills Report PDF (5.25 × 14.85 cm or 9.5 × 9.5 cm) for Bills section
  */
-export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: Member): jsPDF {
-  const doc = createThermalDoc();
+export function generateThermalOverallTripReportPdf(
+  trip: Trip,
+  viewerMember?: Member,
+  preset: CompactPaperPreset = 'thermal'
+): jsPDF {
+  const layout = getCompactLayout(preset);
+  const doc = createThermalDoc(layout);
   const currency = trip.currency || 'INR';
   const reportExpenses = trip.expenses.filter((e) => !isExpensePersonal(e));
   const totalGroupSpend = reportExpenses.reduce((sum, e) => sum + e.amount, 0);
@@ -2159,22 +2209,22 @@ export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: M
   let pageNum = 1;
 
   const ensureSpace = (neededMm: number, contTitle: string = 'BILLS CONT.') => {
-    if (y + neededMm > THERMAL_BOTTOM_LIMIT) {
-      drawThermalFooter(doc, pageNum);
-      doc.addPage([THERMAL_W, THERMAL_H], 'portrait');
+    if (y + neededMm > layout.bottomLimit) {
+      drawThermalFooter(doc, pageNum, layout);
+      doc.addPage([layout.width, layout.height], 'portrait');
       pageNum += 1;
       y = 7;
       doc.setFont('courier', 'bold');
       doc.setFontSize(6.2);
       doc.setTextColor(0, 0, 0);
       doc.text(
-        sanitizeThermalText(`${trip.name.toUpperCase().slice(0, 15)} - ${contTitle} P.${pageNum}`),
-        THERMAL_W / 2,
+        sanitizeThermalText(`${trip.name.toUpperCase().slice(0, layout.nameMax)} - ${contTitle} P.${pageNum}`),
+        layout.width / 2,
         y,
         { align: 'center' }
       );
       y += 3.2;
-      drawThermalDashedLine(doc, y);
+      drawThermalDashedLine(doc, y, layout);
       y += 3.6;
     }
   };
@@ -2183,7 +2233,7 @@ export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: M
   doc.setFont('courier', 'bold');
   doc.setFontSize(8.2);
   doc.setTextColor(0, 0, 0);
-  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, 20)), THERMAL_W / 2, y, { align: 'center' });
+  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, layout.nameMax + 5)), layout.width / 2, y, { align: 'center' });
   y += 3.8;
 
   const generatedAt = new Date().toLocaleString('en-IN', {
@@ -2197,15 +2247,15 @@ export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: M
   doc.setFont('courier', 'normal');
   doc.setFontSize(6.2);
   doc.setTextColor(50, 50, 50);
-  doc.text(sanitizeThermalText(generatedAt), THERMAL_W / 2, y, { align: 'center' });
+  doc.text(sanitizeThermalText(generatedAt), layout.width / 2, y, { align: 'center' });
   y += 3.2;
   if (viewerMember) {
-    doc.text(sanitizeThermalText(`Viewer: ${viewerMember.name.slice(0, 20)}`), THERMAL_W / 2, y, {
+    doc.text(sanitizeThermalText(`Viewer: ${viewerMember.name.slice(0, layout.nameMax + 5)}`), layout.width / 2, y, {
       align: 'center',
     });
     y += 3.2;
   }
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.6;
 
   // Totals
@@ -2213,8 +2263,8 @@ export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: M
     doc.setFont('courier', bold ? 'bold' : 'normal');
     doc.setFontSize(bold ? 7 : 6.4);
     doc.setTextColor(0, 0, 0);
-    doc.text(label, THERMAL_MARGIN, y);
-    doc.text(sanitizeThermalText(val), THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+    doc.text(label, layout.margin, y);
+    doc.text(sanitizeThermalText(val), layout.width - layout.margin, y, { align: 'right' });
     y += 3.6;
   };
 
@@ -2222,16 +2272,16 @@ export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: M
   drawStat('Avg/Friend:', formatSafePdfMoney(avgPerPerson, currency));
   drawStat('Total Spend:', formatSafePdfMoney(totalGroupSpend, currency), true);
 
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.6;
 
   // Bills List Header
   doc.setFont('courier', 'bold');
   doc.setFontSize(6);
-  doc.text('#  BILL TITLE', THERMAL_MARGIN, y);
-  doc.text('AMOUNT', THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+  doc.text('#  BILL TITLE', layout.margin, y);
+  doc.text('AMOUNT', layout.width - layout.margin, y, { align: 'right' });
   y += 2.8;
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.2;
 
   reportExpenses.forEach((exp, idx) => {
@@ -2242,8 +2292,8 @@ export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: M
     doc.setFont('courier', 'bold');
     doc.setFontSize(6.4);
     doc.setTextColor(0, 0, 0);
-    doc.text(`${idx + 1}.${sanitizeThermalText(exp.title).slice(0, 14)}`, THERMAL_MARGIN, y);
-    doc.text(sanitizeThermalText(formatSafePdfMoney(exp.amount, currency)), THERMAL_W - THERMAL_MARGIN, y, {
+    doc.text(`${idx + 1}.${sanitizeThermalText(exp.title).slice(0, layout.titleMax)}`, layout.margin, y);
+    doc.text(sanitizeThermalText(formatSafePdfMoney(exp.amount, currency)), layout.width - layout.margin, y, {
       align: 'right',
     });
     y += 3.2;
@@ -2252,8 +2302,8 @@ export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: M
     doc.setFontSize(5.5);
     doc.setTextColor(80, 80, 80);
     doc.text(
-      sanitizeThermalText(`${formatThermalDate(exp.paidAt)} | ${exp.category.toUpperCase()} | ${payer.name.split(' ')[0].slice(0, 8)}`),
-      THERMAL_MARGIN + 1.5,
+      sanitizeThermalText(`${formatThermalDate(exp.paidAt)} | ${exp.category.toUpperCase()} | ${payer.name.split(' ')[0].slice(0, 12)}`),
+      layout.margin + 1.5,
       y
     );
     y += 4.2;
@@ -2262,12 +2312,12 @@ export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: M
   // Member Balances Summary
   const balances = calculateMemberBalances(trip);
   ensureSpace(13, 'BALANCES');
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.6;
   doc.setFont('courier', 'bold');
   doc.setFontSize(6.6);
   doc.setTextColor(0, 0, 0);
-  doc.text('MEMBER NET BALANCES', THERMAL_MARGIN, y);
+  doc.text('MEMBER NET BALANCES', layout.margin, y);
   y += 3.6;
 
   balances.forEach((b) => {
@@ -2281,13 +2331,13 @@ export function generateThermalOverallTripReportPdf(trip: Trip, viewerMember?: M
     doc.setFont('courier', 'normal');
     doc.setFontSize(6.2);
     doc.setTextColor(0, 0, 0);
-    doc.text(sanitizeThermalText(b.member.name.slice(0, 14)), THERMAL_MARGIN, y);
+    doc.text(sanitizeThermalText(b.member.name.slice(0, layout.nameMax)), layout.margin, y);
     doc.setFont('courier', 'bold');
-    doc.text(sanitizeThermalText(netText), THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+    doc.text(sanitizeThermalText(netText), layout.width - layout.margin, y, { align: 'right' });
     y += 3.6;
   });
 
-  drawThermalFooter(doc, pageNum);
+  drawThermalFooter(doc, pageNum, layout);
   return doc;
 }
 
@@ -2523,17 +2573,19 @@ export function generateMembersDirectoryPdf(
 }
 
 /**
- * Generates a Thermal Cut Paper (5.25 × 14.85 cm) PDF directory of trip members.
+ * Generates a Compact Cut-Paper (5.25 × 14.85 cm or 9.5 × 9.5 cm) PDF directory of trip members.
  */
 export function generateThermalMembersDirectoryPdf(
   trip: Trip,
   selectedFields: MemberExportField[],
-  canIncludePassword: boolean = false
+  canIncludePassword: boolean = false,
+  preset: CompactPaperPreset = 'thermal'
 ): jsPDF {
+  const layout = getCompactLayout(preset);
   const safeFields = selectedFields.filter((f) => f !== 'password' || canIncludePassword);
   const fields: MemberExportField[] = safeFields.length > 0 ? safeFields : ['name'];
 
-  const doc = createThermalDoc();
+  const doc = createThermalDoc(layout);
   const generatedAt = new Date().toLocaleString('en-IN', {
     day: '2-digit',
     month: 'short',
@@ -2547,22 +2599,22 @@ export function generateThermalMembersDirectoryPdf(
   let pageNum = 1;
 
   const ensureSpace = (neededMm: number) => {
-    if (y + neededMm > THERMAL_BOTTOM_LIMIT) {
-      drawThermalFooter(doc, pageNum);
-      doc.addPage([THERMAL_W, THERMAL_H], 'portrait');
+    if (y + neededMm > layout.bottomLimit) {
+      drawThermalFooter(doc, pageNum, layout);
+      doc.addPage([layout.width, layout.height], 'portrait');
       pageNum += 1;
       y = 7;
       doc.setFont('courier', 'bold');
       doc.setFontSize(6.2);
       doc.setTextColor(0, 0, 0);
       doc.text(
-        sanitizeThermalText(`${trip.name.toUpperCase().slice(0, 15)} - MEMBERS P.${pageNum}`),
-        THERMAL_W / 2,
+        sanitizeThermalText(`${trip.name.toUpperCase().slice(0, layout.nameMax)} - MEMBERS P.${pageNum}`),
+        layout.width / 2,
         y,
         { align: 'center' }
       );
       y += 3.2;
-      drawThermalDashedLine(doc, y);
+      drawThermalDashedLine(doc, y, layout);
       y += 3.6;
     }
   };
@@ -2571,17 +2623,17 @@ export function generateThermalMembersDirectoryPdf(
   doc.setFont('courier', 'bold');
   doc.setFontSize(8.2);
   doc.setTextColor(0, 0, 0);
-  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, 20)), THERMAL_W / 2, y, { align: 'center' });
+  doc.text(sanitizeThermalText(trip.name.toUpperCase().slice(0, layout.nameMax + 5)), layout.width / 2, y, { align: 'center' });
   y += 3.8;
 
   doc.setFont('courier', 'normal');
   doc.setFontSize(6.2);
   doc.setTextColor(50, 50, 50);
-  doc.text(sanitizeThermalText(generatedAt), THERMAL_W / 2, y, { align: 'center' });
+  doc.text(sanitizeThermalText(generatedAt), layout.width / 2, y, { align: 'center' });
   y += 3.2;
-  doc.text(`MEMBERS (${trip.members.length})`, THERMAL_W / 2, y, { align: 'center' });
+  doc.text(`MEMBERS (${trip.members.length})`, layout.width / 2, y, { align: 'center' });
   y += 3.2;
-  drawThermalDashedLine(doc, y);
+  drawThermalDashedLine(doc, y, layout);
   y += 3.8;
 
   trip.members.forEach((member, idx) => {
@@ -2593,9 +2645,9 @@ export function generateThermalMembersDirectoryPdf(
     doc.setFontSize(7);
     doc.setTextColor(0, 0, 0);
     const headerStr = fields.includes('name')
-      ? `${idx + 1}. ${sanitizeThermalText(member.name).slice(0, 22)}`
+      ? `${idx + 1}. ${sanitizeThermalText(member.name).slice(0, layout.nameMax + 7)}`
       : `Member #${idx + 1}`;
-    doc.text(headerStr, THERMAL_MARGIN, y);
+    doc.text(headerStr, layout.margin, y);
     y += 3.6;
 
     otherFields.forEach((f) => {
@@ -2604,18 +2656,18 @@ export function generateThermalMembersDirectoryPdf(
       doc.setFont('courier', 'normal');
       doc.setFontSize(6);
       doc.setTextColor(60, 60, 60);
-      doc.text(`${label}:`, THERMAL_MARGIN + 1.5, y);
+      doc.text(`${label}:`, layout.margin + 1.5, y);
       doc.setFont('courier', 'bold');
       doc.setTextColor(0, 0, 0);
-      doc.text(val.slice(0, 20), THERMAL_W - THERMAL_MARGIN, y, { align: 'right' });
+      doc.text(val.slice(0, layout.titleMax + 6), layout.width - layout.margin, y, { align: 'right' });
       y += 3.4;
     });
 
     y += 1;
-    drawThermalDashedLine(doc, y);
+    drawThermalDashedLine(doc, y, layout);
     y += 3.4;
   });
 
-  drawThermalFooter(doc, pageNum);
+  drawThermalFooter(doc, pageNum, layout);
   return doc;
 }

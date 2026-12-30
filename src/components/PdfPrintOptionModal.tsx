@@ -2,10 +2,10 @@
 
 import React, { useState } from 'react';
 import { jsPDF } from 'jspdf';
-import { X, FileText, Receipt, Download, Printer, Check } from 'lucide-react';
+import { X, FileText, Receipt, Download, Printer, Check, Square } from 'lucide-react';
 import { printPdfDocument } from '@/lib/pdfReceipt';
 
-export type PdfPaperFormat = 'normal' | 'thermal';
+export type PdfPaperFormat = 'normal' | 'thermal' | 'square95';
 
 interface PdfPrintOptionModalProps {
   isOpen: boolean;
@@ -30,7 +30,7 @@ export function PdfPrintOptionModal({
 
   const handleDownload = () => {
     const doc = onGeneratePdf(format);
-    const prefix = format === 'thermal' ? 'Thermal_' : '';
+    const prefix = format === 'square95' ? '95x95_' : format === 'thermal' ? 'Thermal_' : '';
     doc.save(`${prefix}${filenameBase}.pdf`);
     onClose();
   };
@@ -135,6 +135,39 @@ export function PdfPrintOptionModal({
                 </div>
               </div>
               {format === 'thermal' && (
+                <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFormat('square95')}
+              className={`flex items-center justify-between gap-3 rounded-2xl p-3 border text-left transition-all touch-manipulation ${
+                format === 'square95'
+                  ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 ring-1 ring-emerald-500/40'
+                  : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                    format === 'square95'
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  <Square className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white">
+                    Square Paper (9.5 × 9.5 cm)
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    9.5 × 9.5 cm • Auto-paginates at ~8.8 cm
+                  </div>
+                </div>
+              </div>
+              {format === 'square95' && (
                 <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               )}
             </button>

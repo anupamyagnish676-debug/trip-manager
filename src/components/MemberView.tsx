@@ -769,12 +769,12 @@ export function MemberView({
           }
           onGeneratePdf={(format) => {
             if (pdfModalTarget.type === 'statement') {
-              return format === 'thermal'
-                ? generateThermalMemberStatementPdf(trip, currentMember)
+              return format === 'thermal' || format === 'square95'
+                ? generateThermalMemberStatementPdf(trip, currentMember, format)
                 : generateMemberStatementPdf(trip, currentMember);
             }
-            return format === 'thermal'
-              ? generateThermalExpenseInvoicePdf(trip, pdfModalTarget.expense, currentMember)
+            return format === 'thermal' || format === 'square95'
+              ? generateThermalExpenseInvoicePdf(trip, pdfModalTarget.expense, currentMember, format)
               : generateExpenseInvoicePdf(trip, pdfModalTarget.expense, currentMember);
           }}
         />
